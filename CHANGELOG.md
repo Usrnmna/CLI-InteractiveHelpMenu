@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Alt-H now highlights an exact option or keyword first, followed in priority by the same name with a trailing `=`, then a prefix match. Both layouts retain all description matches in their original order. [Opening selection](docs/usage.md#which-option-opens-highlighted)
+
 ## Version 0.6.0 - Alpha
 
 - Browse Categories, Options and Details on separate screens at 60–79 columns with `CLI_HELP_NARROW_MENU=1`. Wider terminals use the split view. Shift+D cycles the detail level while preserving the selected option and filter.

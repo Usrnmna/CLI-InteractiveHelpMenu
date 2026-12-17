@@ -19,6 +19,9 @@ The maintainer owns commits, pushes, tags, release edits and uploads. Both relea
 
 ### Phase 2 · Decide the narrow layout and search behavior
 
+- [x] Implement [S1 initial option selection](docs/development-recommendations.md#s1-initial-option-selection). Alt-H prefers an exact spelling, then the same name with `=`, then a prefix, then the first search match. The bundled survey fell from 608 spelling differences to zero across 3,067 cases. Explicit search and the separate Escape decision below are unchanged. [Verification record](docs/audit-history.md#s1-initial-option-selection)
+- [x] Verify S1 on all three local targets. Each full offline run completed 2,092 tests with zero failures. The host skipped three checks and each Noble target skipped one. [Results and skip reasons](docs/audit-history.md#final-s1-offline-runs)
+
 #### Narrow terminal navigation preview
 
 The maintainer accepted Categories → Options → Details for the preview, the split view for wide terminals and all six resize cases. Verification at `266e756` closed that review. Case B preserves the reading phrase and case F closes with Ctrl-L at the Bash prompt. In v0.6.0-alpha, the preview requires `CLI_HELP_NARROW_MENU=1` and switches to split view at 80 columns. [Preview controls](docs/usage.md#narrow-menu-preview) · [Completed resize verification](docs/terminal-resize-review.md#phase-4--verify-the-accepted-changes-together)

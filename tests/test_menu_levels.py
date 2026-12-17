@@ -224,6 +224,29 @@ class MenuLevelTests(unittest.TestCase):
 
 @unittest.skipUnless(TMUX_AVAILABLE, "Rendered menu checks require Linux and tmux")
 class TerminalMenuLevelTests(TerminalTestCase):
+    def test_initial_highlight_survives_layout_changes_and_midline_insertion(self):
+        """Read the actual highlighted cells before accepting an equals spelling."""
+        shell = self.start()
+        shell.text("export CLI_HELP_NARROW_MENU=1")
+        shell.keys("Enter")
+        prefix, suffix = "rsync --bwlimit", ' "café path"'
+        shell.text(prefix + suffix)
+        shell.keys(*(["Left"] * len(suffix)))
+        wide = shell.open_menu()
+        self.assertTrue(wide.selected_row.startswith("> --bwlimit=RATE"), wide.cells)
+        for width, height in ((79, 24), (60, 16), (80, 24)):
+            frame = shell.resize(width, height)
+            rows = (frame.selected_row,) if width >= 80 else frame.cells
+            self.assertTrue(any(row.startswith("> --bwlimit=RATE") for row in rows), frame.cells)
+        shell.cancel()
+        self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+        shell.resize(60, 16)
+        narrow = shell.open_menu()
+        self.assertTrue(any(row.startswith("> --bwlimit=RATE") for row in narrow.cells), narrow.cells)
+        shell.cancel("Enter")
+        self.assertEqual(shell.read_buffer(), (prefix + "=" + suffix, len(prefix) + 1))
+        self.assertFalse(shell.executed.exists())
+
     def test_ffmpeg_views_and_search_at_both_sizes(self):
         """Drive the real Bash shortcut and verify selection, layout and cancellation."""
         shell = self.start()

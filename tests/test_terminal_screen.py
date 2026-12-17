@@ -626,7 +626,7 @@ class UbuntuCoverageScreenTests(TerminalTestCase):
                 self.assertEqual(shell.read_buffer(), ("apt install --purge" + suffix, len("apt install --purge ")))
 
     def test_builtin_midline_cancel_and_insert(self):
-        """Check a Bash-owned option in a real pending line with quoted text after the cursor."""
+        """Keep the exact builtin flag selected while an earlier prose match stays reachable."""
         shell = self.start()
         shell.text("export CLI_HELP_DISCOVERY=auto")
         shell.keys("Enter")
@@ -636,10 +636,15 @@ class UbuntuCoverageScreenTests(TerminalTestCase):
         shell.keys(*(["Left"] * len(suffix)))
         for key in ("Escape", "Enter"):
             frame = shell.open_menu()
-            self.assertIn("-P", "\n".join(frame.cells))
-            self.assertIn("> -L ", frame.cells[4])
+            self.assertIn("  -L ", frame.cells[4])
+            self.assertTrue(frame.selected_row.startswith("> -P "), frame.cells)
             shell.cancel(key)
-            line, point = shell.read_buffer()
-            self.assertEqual(line, (prefix if key == "Escape" else "builtin cd -L") + suffix)
-            self.assertEqual(point, len(prefix) + (key == "Enter"))
+            self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix) + (key == "Enter")))
+        # Accepting -P moved the cursor past the existing separator. Reopen on the flag.
+        shell.keys("Left")
+        shell.open_menu()
+        shell.keys("Up")
+        shell.wait_for(lambda state: state.selected_row.startswith("> -L "))
+        shell.cancel("Enter")
+        self.assertEqual(shell.read_buffer(), ("builtin cd -L" + suffix, len("builtin cd -L ")))
         self.assertFalse(shell.executed.exists())

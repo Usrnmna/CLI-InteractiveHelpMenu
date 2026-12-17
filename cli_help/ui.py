@@ -109,18 +109,36 @@ class Browser:
     _text: dict = field(default_factory=dict, init=False, repr=False)
 
     def __post_init__(self):
-        # A modal browser holds one read-only profile. Reopening, including a
-        # preview after editing, derives fresh text; nothing is persisted.
+        """Build fresh text for this read-only profile and highlight the pending token."""
         positional = value_text(self.profile, self.profile, positional=True)
         shared_values = {}
         for category in self.profile["categories"]:
             for option in category["options"]:
                 self._text[id(option)] = option_text(self.profile, category, option, positional=positional,
                                                      shared_values=shared_values)
-        for index in range(len(self.profile["categories"])):
-            if self.options(index):
-                self.category = index
-                break
+        if self.query:
+            self.category, self.selected = self._initial_selection()
+
+    def _initial_selection(self) -> tuple[int, int]:
+        """Prefer literal spellings on open, keeping filtered rows in profile order.
+
+        The pending token is case-sensitive even though full-text filtering is
+        case-insensitive. Explicit searches continue to navigate via set_query.
+        """
+        first_match = prefix = with_equals = None
+        equals_spelling = self.query + "="
+        for category in range(len(self.profile["categories"])):
+            for row, option in enumerate(self.options(category)):
+                flag = option["flag"]
+                if flag == self.query:
+                    return category, row
+                if with_equals is None and flag == equals_spelling:
+                    with_equals = (category, row)
+                if prefix is None and flag.startswith(self.query):
+                    prefix = (category, row)
+                if first_match is None:
+                    first_match = (category, row)
+        return with_equals or prefix or first_match or (0, 0)
 
     def options(self, category=None):
         """Match the existing case-insensitive substring query against display text."""

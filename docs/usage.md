@@ -45,6 +45,20 @@ press Enter to replace the partial flag and return to `rsync --archive `.
 The inserted flag has a trailing space; the command remains pending at the Bash
 prompt. This bundled static profile does not require an installed `rsync`.
 
+### Which option opens highlighted
+
+Alt-H uses the token at the cursor as the initial filter. Across all categories,
+the browser prefers an exact spelling, then the typed text followed by `=`,
+then the first name starting with the typed text. These comparisons are
+case-sensitive. Ties follow display order. If no spelling qualifies, the first
+ordinary search match is highlighted. An empty filter opens normal browsing.
+
+For example, `rsync --force` highlights `--force` even though another option's
+description mentions it. Accepting `rsync --bwlimit` inserts `--bwlimit=` and
+leaves the cursor after the equals sign. The same rule applies to supported
+keywords and both menu layouts. Other matches stay in place and category
+counts include them.
+
 Press Ctrl-U in the browser to clear the initial filter and browse all categories.
 To search descriptions, press `/`, type a term, and press Enter to apply it;
 press Enter again to select an option. Escape or Ctrl-C outside search entry
@@ -129,8 +143,10 @@ names, original summaries and descriptions, argument placeholders, and numerical
 explanations, including units, scales, accepted forms and source qualifications.
 Source evidence remains searchable even when omitted from the concise display.
 While a filter is active, each category displays its matching count.
-When a new search has no matches in the current category, the first matching
-category is selected automatically.
+Editing the filter with `/` keeps the current category while it has matches
+and starts at its first matching row. Otherwise the first matching category
+is selected automatically. The [opening highlight](#which-option-opens-highlighted)
+applies only when the browser opens.
 
 Simple opens with a one-line purpose for each option and gives spare rows to the
 option list. Detailed adds a short explanation of the selection. Expanded includes

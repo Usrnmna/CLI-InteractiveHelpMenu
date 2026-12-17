@@ -1,6 +1,6 @@
 # Development recommendations after v0.6.0-alpha
 
-**Start with the initial highlight.** At `c1dd558`, opening help on `rsync --force` highlights `--delete-missing-args`. Its description mentions `--force`. Accepting that row replaces the typed flag with a different operation. The command stays pending. Prefer an exact spelling while retaining the ability to search descriptions and units.
+**S1 is implemented in the working tree.** Alt-H now highlights `--force` for `rsync --force`. Earlier rows that mention the flag remain searchable. [S2](#s2-search-cancellation) and [S3](#s3-aws-description-boundaries) remain separate proposals.
 
 This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes shipped controls. A proposed feature, key or version here carries no implementation or release approval.
 
@@ -54,25 +54,22 @@ The clean checkout at `c1dd558` reported `0.6.0-alpha`. Its runtime, Bash adapte
 
 ## S1 Initial option selection
 
-**High priority.** [Browser initialization and filtering](../cli_help/ui.py) choose the first category with matches and its first row. [Option text](../cli_help/presentation.py) includes descriptions, argument placeholders, numerical guidance and source evidence in the searchable text. A reference in an earlier row can outrank the literal flag.
+**Implemented, unreleased.** [Browser initialization](../cli_help/ui.py) now chooses a highlight across the existing filtered rows. Previously the first match in profile order won, even when it matched only a reference in [searchable text](../cli_help/presentation.py). See [verification results](audit-history.md#s1-initial-option-selection).
 
-| Pending input | Highlight observed in Bash | Proposed highlight |
+| Pending input | Earlier Bash highlight | Verified S1 highlight |
 | --- | --- | --- |
 | `rsync --force` | `--delete-missing-args` | `--force` |
 | `git commit --amend` | `--no-edit` | `--amend` |
 | `rsync --bwlimit` | `--human-readable` | `--bwlimit=` |
 | `rsync --ar` | `--archive` | `--archive` |
 
-1. Start at [find_context](../cli_help/core.py) and trace the initial query into `Browser`. Separate the initial highlight from the ordered set of matching rows. Keep profile and category order, counts and full-text matches intact.
-2. Prefer the case-sensitive exact spelling across all categories, then the declared spelling with a missing trailing `=`, then a name prefix, then the existing search result. Resolve ties in existing display order. Preserve case-sensitive distinctions such as `-v` and `-V`. Do not strip user values or infer new aliases.
-3. Select the winning category and its index within the filtered rows. Keep the selected row visible. Preserve normal browsing for empty queries. Treat explicit `/` search as a separate decision so typing a word or unit continues to find descriptive matches.
-4. Exercise the examples, same-category collisions, declared aliases, custom profiles, no matches and initial filters with a quoted suffix. Confirm [insert_option](../cli_help/core.py) still owns separators, argument syntax and cursor placement.
-
-**Acceptance.** Each example highlights the proposed spelling. Choosing `--bwlimit=` leaves the cursor immediately after `=`. Each eligible exact name has a matching highlight or a reviewed exception. Preserve `KiB/s`, `bps`, cross-field matches and category counts. Cover [legacy search behavior](../tests/test_numerical_presentation.py) and [real Bash edits](../tests/test_bash_pty.py).
+1. [find_context](../cli_help/core.py) supplies the pending token. The [opening priority](usage.md#which-option-opens-highlighted) applies across all categories and distinguishes `-v` from `-V`. No values are stripped or aliases inferred.
+2. The selected position is relative to the filtered category. Empty queries open normal browsing. Explicit `/` edits retain the [existing search behavior](../tests/test_numerical_presentation.py), including units and cross-field matches.
+3. [Core tests](../tests/test_core.py) exercise the four examples, same-category collisions, a custom profile, no matches and quoted suffixes. [Terminal checks](../tests/test_menu_levels.py) cover resizing, cancellation and insertion with the cursor immediately after `--bwlimit=`.
 
 ### Reproduce the selection survey
 
-The baseline found **608 different first spellings across 51 command paths**. Of 2,746 literal names, 537 differed. Of 321 names with a trailing equals sign omitted, 71 differed. Some differences are equivalent aliases. This measures spelling differences, not the frequency of mistaken user actions.
+The baseline found **608 different first spellings across 51 command paths**. Of 2,746 literal names, 537 differed. Of 321 names with a trailing equals sign omitted, 71 differed. Some differences were equivalent aliases. S1 produced **zero differences across the same 3,067 cases**. This measures spelling differences, not the frequency of mistaken user actions.
 
 Run from the repository root. This read-only model check constructs a new browser per name and can take several minutes. It excludes identity-guarded profiles, short flags, custom providers and discovery. Inspect exceptions or missing matches before comparing totals. It prints tab-separated differences followed by totals.
 

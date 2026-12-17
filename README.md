@@ -28,7 +28,7 @@ To obtain the public checkout, use `git clone https://github.com/Usrnmna/CLI-Int
 ### Insert the first option
 
 1. Type `rsync --ar` and leave the cursor at the end.
-2. Press **Alt-H**. The partial flag filters the bundled rsync menu to matching options.
+2. Press **Alt-H**. The menu highlights `--archive` ahead of options that mention it in their descriptions. A complete flag such as `--force` gets the first highlight even if another row mentions it.
 3. Select **`--archive`** and press **Enter**. Bash returns to `rsync --archive `, ready for source and destination paths.
 
 This example works from the bundled profile even without rsync installed. If your terminal intercepts Alt-H, press **Esc**, then **h**.

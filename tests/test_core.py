@@ -33,6 +33,23 @@ class EditingTests(unittest.TestCase):
     def test_append_literal_option(self):
         self.assertEqual(self.edit("rsync ", "--archive"), ("rsync --archive ", 16))
 
+    def test_initial_selection_edits_the_typed_option_before_a_quoted_suffix(self):
+        """Accept the opening highlight without navigating past earlier prose matches."""
+        suffix = ' "café path"'
+        for pending, flag, replacement in (
+            ("rsync --force", "--force", "rsync --force"),
+            ("git commit --amend", "--amend", "git commit --amend"),
+            ("rsync --bwlimit", "--bwlimit=", "rsync --bwlimit="),
+            ("rsync --ar", "--archive", "rsync --archive"),
+        ):
+            with self.subTest(pending=pending):
+                context = self.context(pending + suffix, len(pending))
+                browser = Browser(context.profile, context.query)
+                selected = browser.options()[browser.selected]
+                self.assertEqual(selected["flag"], flag)
+                cursor = len(replacement) + int(not flag.endswith("="))
+                self.assertEqual(insert_option(context, selected), (replacement + suffix, cursor))
+
     def test_replace_whole_partial_token_at_middle_cursor(self):
         line = 'rsync --arch source "destination folder"'
         edited, point = self.edit(line, "--archive", len("rsync --ar"))
@@ -146,6 +163,39 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(browser.options(), [])
         browser.set_query("")
         self.assertTrue(browser.options())
+
+    def test_initial_spelling_priority_preserves_filtered_order_and_explicit_search(self):
+        """A custom profile can mention a later flag in several earlier rows."""
+        profile = {"command": ["example"], "description": "Custom command", "categories": [
+            {"name": "General", "options": [
+                {"flag": "--info", "summary": "See --format, --color or install for details."},
+                {"flag": "--format-long", "summary": "Long output"},
+                {"flag": "--color-mode", "summary": "Color mode"},
+                {"flag": "-v", "summary": "Verbose"},
+            ]},
+            {"name": "Output", "options": [
+                {"flag": "--other", "summary": "See --format."},
+                {"flag": "--format=", "argument": "STYLE", "summary": "Choose a style"},
+                {"flag": "--format", "summary": "Use the default style"},
+                {"flag": "--color=", "argument": "WHEN", "summary": "Set color"},
+                {"flag": "-V", "summary": "Version"},
+                {"flag": "install", "kind": "keyword", "summary": "Install packages"},
+            ]},
+        ]}
+        validate_profile(profile, Path("example.json"))
+        for query, expected in (("--format", "--format"), ("--color", "--color="),
+                                ("--for", "--format-long"), ("-V", "-V"), ("-v", "-v"),
+                                ("ins", "install"), ("details", "--info"), ("", "--info")):
+            with self.subTest(query=query):
+                browser = Browser(profile, query)
+                self.assertEqual(browser.options()[browser.selected]["flag"], expected)
+        browser = Browser(profile, "--format")
+        self.assertEqual((browser.category, browser.selected), (1, 2))
+        self.assertEqual([row["flag"] for row in browser.options(0)], ["--info", "--format-long"])
+        self.assertEqual([row["flag"] for row in browser.options(1)], ["--other", "--format=", "--format"])
+        browser.set_query("--format")
+        self.assertEqual((browser.category, browser.selected), (1, 0))
+        self.assertEqual(Browser(profile, "--unknown").options(), [])
 
     def test_config_validation(self):
         for keys in [{"accept": ["j"]}, {"cancel": []}, {"unknown": ["x"]}, {"accept": ["esc"]}]:

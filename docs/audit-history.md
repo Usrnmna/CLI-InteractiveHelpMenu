@@ -2,6 +2,35 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## S1 initial option selection
+
+The change based on `9a12029` affects the opening highlight in [Browser](../cli_help/ui.py). The [selection survey](development-recommendations.md#reproduce-the-selection-survey) found 0 differences across 2,746 literal and 321 equals-form names after the change, down from 537 and 71 respectively. The numerical inventory identified a single stale source fingerprint for `cli_help/ui.py`. Review confirmed the selector reads existing filtered rows without changing numerical facts, formatting or search. Only that fingerprint changed.
+
+Before and after the change, private Bash/tmux sessions displayed all four [S1 examples](development-recommendations.md#s1-initial-option-selection) at 80×24, 79×24, 60×16 and 100×24 with the narrow preview disabled and enabled. All 32 updated frames showed the intended option. Cancellation preserved the line, quoted Unicode suffix and cursor. The new terminal regression also accepts `--bwlimit=` after reopening at minimum size and checks that the pending command never ran.
+
+Focused checks ran on Ubuntu 26.04.1 with Python 3.14.4 and Ubuntu 24.04.5 with Python 3.10.20 and 3.12.3. Each target passed 113 tests with one Windows-only skip. The selection covered core edits, menu rendering, the new terminal regression, numerical presentation and the functional matrix.
+
+A separate selector check reused one browser per bundled profile and compared every nonempty name prefix with an independent lookup in profile order. Across 76 profiles it matched 6,487 literal names, 328 omitted equals signs and 34,749 other prefixes. This check bypassed executable identity and command resolution. A custom 60×16 Bash menu in both layouts opened on the exact match at row 19 of 19 and allowed navigation to the preceding row and back.
+
+The first full offline runs each found one outdated expectation in [the builtin terminal test](../tests/test_terminal_screen.py). For `builtin cd -P`, the test expected the earlier description match `-L` to be inserted. The revised check confirms that `-P` is highlighted and accepted directly, cancellation preserves the quoted suffix and moving up explicitly selects `-L`. No runtime changes followed the first runs. All 55 core, terminal-screen and menu-level tests passed on each target after the test correction.
+
+### Final S1 offline runs
+
+The corrected snapshot passed three unsharded [offline suites](test-selection-plan.md#reproduce-the-paired-offline-baseline). All three logs contained the same 2,092 unique test IDs in the same order, including dynamically named command tests. The reviewed UI source SHA-256 was `1b67c1f903815de078d6f714c4904da804b34df8e82369213e875f89611c504a`. The local logs are under `tests/reports/s1-final-wt1GJPfD/`. The verification record was added after the runs.
+
+| Target | Python | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 3.14.4 | 2,089 | 0 | 3 | 2,803.741 | 0 |
+| noble310 | 3.10.20 | 2,091 | 0 | 1 | 3,133.695 | 0 |
+| noble312 | 3.12.3 | 2,091 | 0 | 1 | 2,811.193 | 0 |
+
+All targets skipped the Windows-only probe. Two additional host comparisons required matching package versions. Separate checks investigated both without changing the fixtures.
+
+- The installed rsync 3.5.2 has no matching saved help capture. The fixed client and daemon help produced 157 and 16 declaration lines. Excluding the generic `--no-OPTION` template, the [manual inventory](rsync-manual-coverage.md) matched their spellings and operand requirements. The selector and insertion checks passed for the resulting 152 client and 16 daemon canonical names.
+- The installed APT 3.2.2 differs from the 3.2.1 capture. The five APT tools differed only in their first version line. The other three package help replies and all 61 Bash builtin replies matched the host fixtures.
+
+Both driver configurations validated all 76 profiles. The strict numerical gate passed all 4,426 required records. These results cover local S1 development. No release number was assigned.
+
 ## Hosted sharding comparison at v0.5.0-alpha
 
 **Keep the unsharded CI default.** All nine shard jobs succeeded. The required comparison job failed because the hosted runner images differed. The recorded test IDs, outcomes and skip reasons agreed. This single pair does not establish the time savings on matching images.
