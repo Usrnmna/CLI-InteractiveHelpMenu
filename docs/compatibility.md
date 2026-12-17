@@ -192,7 +192,7 @@ tracked and are included in source releases.
 ## Coverage and remaining limits
 
 The corpus covers nested command resolution, global option values, alias spacing,
-boolean negation shorthand, defaults printed by kubectl, AWS typed declarations,
+boolean negation shorthand, defaults printed by kubectl, [AWS typed declarations and shortened help excerpts](discovery-and-safety.md#aws-help-excerpts),
 jq's two-value options, optional Cargo arguments, and yt-dlp's required template
 with an optional type prefix. It also checks Unicode edits, end-of-options markers,
 and runner boundaries for `uv run`, `npm run`, and Docker execution commands.

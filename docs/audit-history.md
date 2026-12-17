@@ -2,6 +2,38 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## S3 AWS description boundaries
+
+At `45eb852`, the [normalized captures](../tests/fixtures/help/captured.json) retained selected lines under `Options:` without the original example heading. For `aws s3 cp`, the generic reader interpreted 14 lines as declarations. Merging repeated flags placed output labels in all three descriptions, including `--include`, and shell continuations in `--exclude` and `--recursive`. Full manuals already used section boundaries.
+
+The [AWS excerpt reader](discovery-and-safety.md#aws-help-excerpts) retains the examples with their source and starting line. The original fixture files and general merge rules are unchanged. The six affected rows changed only in their detail text. The normalized profiles kept all 11 options in order with the same summaries and argument metadata.
+
+| Command | First detached line | Changed option details | Complete cloud capture | Complete Resolute capture |
+| --- | ---: | --- | ---: | ---: |
+| `aws s3 cp` | 14 | `--include`, `--exclude`, `--recursive` | 52 | 57 |
+| `aws s3 sync` | 12 | `--delete`, `--exclude` | 53 | 58 |
+| `aws ec2 describe-instances` | 14 | `--filters` | 26 | 28 |
+
+The last two columns count selectable options. All six profiles from the [complete manuals](../tests/test_discovery_cloud_tools.py) matched their pre-change profiles in full. In the shortened copy capture, three bracketed syntax lines and three typed declarations merge into three options. Both pattern flags require one argument. The recursive switch takes none.
+
+Private Bash/tmux sessions opened each copy option from all three sources at 60×16 and 100×24. The 18 cases covered 26 Expanded pages before and 24 after the change. Every page from the complete manuals matched its baseline. The shortened copy menu retained the option syntax and argument guidance through the last page without output labels or continuation fragments. Cancellation preserved the quoted Unicode suffix and cursor. Discovery was disabled for these fixture checks.
+
+All three local targets passed 117 focused tests, including [association and cache checks](../tests/test_parser_association.py), [terminal cells](../tests/test_display_regression_terminal.py) and complete inventories. The numerical review updated six option fingerprints and two runtime source fingerprints. Strict coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. The local evidence is under `tests/reports/s3-eneua0xj/`.
+
+### Final S3 offline runs
+
+A comparison against `45eb852` covered all 59 entries in `captured.json`. Only the three AWS excerpts changed. Parsed documents and any generated profiles for the other 56 entries matched. The [Ubuntu inventory replay](ubuntu-coverage-audit.md#reproducing-coverage-checks) passed for 2,454 Resolute and 2,014 Noble reference names.
+
+Three unsharded [offline suites](test-selection-plan.md#reproduce-the-paired-offline-baseline) ran on unchanged inputs. The SHA-256 prefixes were `da2933041cf6` for `discovery.py` and `ea64a095983a` for `discovery_cloud.py`. The [S2 fixture manifests](#final-s2-offline-runs) matched the local files before and after the runs. Logs are in `tests/reports/s3-eneua0xj/full/`. This summary and the roadmap result were added after verification.
+
+| Target | Python | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 3.14.4 | 2,100 | 0 | 3 | 2,815.189 | 0 |
+| noble310 | 3.10.20 | 2,102 | 0 | 1 | 3,148.149 | 0 |
+| noble312 | 3.12.3 | 2,102 | 0 | 1 | 2,831.544 | 0 |
+
+Each target ran the same 2,103 unique test IDs. Removing the six new passing AWS tests reproduced the previous 2,097 IDs in order. Linux skipped the Windows-only probe. The host also skipped two comparisons because the installed rsync 3.5.2 and APT editions lacked matching captures. All skip reasons matched S2.
+
 ## S2 search cancellation
 
 At `34e268a`, a private Bash/tmux session opened bundled rsync with the cursor between two spaces before a quoted operand. After `/zz` and Escape, Comparison replaced Transfer. The split view highlighted `--checksum` in place of `--archive`. This occurred at 60×16, 79×24, 80×24 and 100×24 with the narrow preview disabled and enabled. Summary motion was disabled for cell comparisons.

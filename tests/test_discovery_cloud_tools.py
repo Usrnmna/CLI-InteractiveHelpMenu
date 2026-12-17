@@ -48,6 +48,24 @@ class CloudToolDiscoveryTests(unittest.TestCase):
         self.assertTrue(rows["--sse-c"]["argument_optional"])
         self.assertIn("[--grants <value> [<value>...]]", rows["--grants"]["detail"])
 
+    def test_aws_copy_native_manuals_keep_option_prose_and_synopsis(self):
+        """Both complete manuals retain their own typed arguments, syntax and source."""
+        resolute = json.loads((FIXTURES / "cloud-captures/aws-resolute.json").read_text())
+        for records in (CASES, resolute):
+            profile = profile_for("aws s3 cp", records["aws s3 cp"])
+            rows = {o["flag"]: o for c in profile["categories"] for o in c["options"]}
+            for flag, phrase in (("--include", "Use of Exclude and Include Filters"),
+                                 ("--exclude", "matches the specified pattern."),
+                                 ("--recursive", "the specified directory or prefix.")):
+                with self.subTest(options=len(rows), flag=flag):
+                    row = rows[flag]
+                    self.assertEqual(row["argument"], "" if flag == "--recursive" else "(string)")
+                    self.assertFalse(row["argument_optional"])
+                    self.assertIn(phrase, " ".join(row["detail"].split()))
+                    syntax = flag if flag == "--recursive" else flag + " <value>"
+                    self.assertTrue(row["detail"].endswith(f"Syntax: [{syntax}]\nSource: aws s3 cp help"))
+                    self.assertNotIn("Output:", row["detail"])
+
     def test_resolute_aws_title_case_manual_has_the_complete_distribution_set(self):
         records = json.loads((FIXTURES / "cloud-captures/aws-resolute.json").read_text())
         for name, record in records.items():

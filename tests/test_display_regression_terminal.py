@@ -26,6 +26,49 @@ CASES = (
 
 @unittest.skipUnless(TMUX_AVAILABLE, "Captured-description screen checks require Linux and tmux")
 class CapturedDescriptionScreenTests(unittest.TestCase):
+    def test_aws_copy_expanded_through_last_page(self):
+        """Read every page from the complete normalized menu and cancel before a quoted operand."""
+        captures = json.loads((ROOT / "tests/fixtures/help/captured.json").read_text(encoding="utf-8"))
+        profile = build_profile(["aws", "s3", "cp"], [("captured fixture", captures["aws s3 cp"]["text"])])
+        folder = tempfile.TemporaryDirectory(prefix="cli-help-aws-screen-")
+        self.addCleanup(folder.cleanup)
+        profiles = Path(folder.name) / "profiles"
+        profiles.mkdir()
+        (profiles / "aws.json").write_text(json.dumps(profile), encoding="utf-8")
+        shell = TmuxShell(folder.name, profile_directory=profiles)
+        self.addCleanup(shell.close)
+        shell.text("aws() { rsync; }; export CLI_HELP_SCROLL_SUMMARIES=0")
+        shell.keys("Enter")
+        shell.resize(60, 16)
+        for flag, phrase in (("--include", "Use of Exclude and Include Filters"),
+                             ("--exclude", "matches the specified pattern."),
+                             ("--recursive", "the specified directory or prefix.")):
+            with self.subTest(flag=flag):
+                shell.keys("C-e", "C-u")
+                prefix, suffix = "aws s3 cp " + flag, ' "café path"'
+                shell.text(prefix + suffix)
+                shell.keys(*(["Left"] * len(suffix)))
+                state = shell.expanded_menu()
+                rows = []
+                while True:
+                    self.assertTrue(state.selected_row.startswith("> " + flag), state.cells)
+                    first, last, total = state.detail_range
+                    # The last page can overlap the preceding one.
+                    rows.extend(state.detail_body[len(rows) - first + 1:])
+                    if last == total:
+                        break
+                    shell.keys("Space")
+                    state = shell.wait_for(lambda s: s.detail_range[0] > first)
+                shell.cancel()
+                self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+                self.assertFalse(shell.executed.exists())
+                body = " ".join(" ".join(rows).split())
+                self.assertIn(phrase, body)
+                self.assertIn("Syntax: [" + flag + (" <value>]" if flag != "--recursive" else "]"), body)
+                self.assertEqual("Argument required." in body, flag != "--recursive")
+                for fragment in ("Output:", "\\", '"*"', "Documented option", "Source:"):
+                    self.assertNotIn(fragment, body)
+
     def test_opening_description_and_spacing_survive_real_rendering(self):
         """Check actual cells, narrow/wide redraws and cancellation for seven families."""
         captures = json.loads((ROOT / "tests/fixtures/help/captured.json").read_text(encoding="utf-8"))

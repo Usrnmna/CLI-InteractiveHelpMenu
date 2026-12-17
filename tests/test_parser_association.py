@@ -145,6 +145,90 @@ class ParserAssociationTests(unittest.TestCase):
         self.assertIn("matches the specified pattern.", option["detail"])
         self.assertIn("Exclude all files or objects from the", option["detail"])
 
+    def test_aws_excerpt_keeps_declarations_and_detaches_only_the_example_tail(self):
+        """Compare the unchanged captures with their independently located declaration sections."""
+        captures = json.loads(self.capture("captured.json"))
+        for command, start in (("aws s3 cp", 14), ("aws s3 sync", 12), ("aws ec2 describe-instances", 14)):
+            with self.subTest(command=command):
+                text = captures[command]["text"]
+                lines = text.splitlines()
+                words = command.split()
+                source = "captured help"
+                parsed = discovery.parse_command_help(text, source, words)
+                prefix = discovery.parse_help_document("\n".join(lines[:start - 1]), source)
+                self.assertEqual(parsed["option_lines"], prefix["option_lines"])
+                self.assertEqual(parsed["options"], prefix["options"])
+                profile = discovery.build_profile(words, [(source, text)])
+                context, = profile["documentation"]["shared"]
+                self.assertEqual(context["source"], source)
+                self.assertEqual(context["line"], start)
+                self.assertEqual(context["text"], "\n".join(lines[start - 1:]).strip())
+                self.assertEqual(context["association"], "unassigned")
+                self.assertEqual(context["options"], [])
+                for row in options(profile).values():
+                    self.assertIn("Source: captured help", row["detail"])
+                    self.assertNotIn("Documented option", row["detail"])
+
+    def test_aws_copy_syntax_prose_search_and_operand_boundaries(self):
+        """Keep legitimate descriptions and syntax in every view and reject incomplete edits."""
+        text = json.loads(self.capture("captured.json"))["aws s3 cp"]["text"]
+        profile = discovery.build_profile(["aws", "s3", "cp"], [("captured help", text)])
+        category, = profile["categories"]
+        expected = {"--exclude": "matches the specified pattern.", "--include": "match the specified pattern.",
+                    "--recursive": "the specified directory or prefix."}
+        self.assertEqual(set(options(profile)), set(expected))
+        for flag, phrase in expected.items():
+            with self.subTest(flag=flag):
+                row = options(profile)[flag]
+                value = flag != "--recursive"
+                self.assertEqual(row["argument"], "<value>" if value else "")
+                self.assertFalse(row.get("argument_optional"))
+                self.assertEqual(row.get("argument_count", 1) if row["argument"] else 0, int(value))
+                syntax = "Syntax: [" + flag + (" <value>" if value else "") + "]"
+                view = presentation.option_text(profile, category, row)
+                for body in (row["detail"], "\n".join(view.details), "\n".join(view.expanded), view.searchable):
+                    self.assertIn(syntax.casefold(), body.casefold())
+                    self.assertIn(phrase.casefold(), body.casefold())
+                    for fragment in ("output:", "\\", '"*"', "*.jpg", "*.log", "another/*", "documented option"):
+                        self.assertNotIn(fragment, body.casefold())
+                pending = "aws s3 cp " + flag + " "
+                if value:
+                    with self.assertRaises(HelpError):
+                        find_context(pending, len(pending), [profile])
+                    pending += "'some pattern' "
+                self.assertEqual(find_context(pending, len(pending), [profile]).query, "")
+
+    def test_aws_excerpt_requires_evidence_before_detaching_repeated_flags(self):
+        """Preserve repeated declarations, qualified prose and unrecognized formats."""
+        prefix = "Options:\n       --select (string) Use --select for output.\n"
+        for tail in ("       --select (string) Another qualification.\n",
+                     "              --select VALUE  Additional guidance.\n       Output:\n",
+                     '              --select "sample"\n',
+                     '              --select "a"\n       Output:\n              --select (string) More prose.\n',
+                     '              --select "a"\n       Output:\n              --select Additional guidance.\n',
+                     '              --select "a"\n       Output:\n       --other (string) New option.\n',
+                     '              --select "a"\n       Output:\n              --new VALUE  Another flag.\n'):
+            with self.subTest(tail=tail):
+                text = prefix + tail
+                parsed = discovery.parse_command_help(text, "fixture", ["aws", "sample"])
+                generic = discovery.parse_help_document(text, "fixture")
+                self.assertEqual(parsed["options"], generic["options"])
+                self.assertEqual(parsed["shared"], generic["shared"])
+        text = json.loads(self.capture("captured.json"))["aws s3 cp"]["text"]
+        other = discovery.parse_command_help(text, "fixture", ["other"])
+        self.assertEqual(other["options"], discovery.parse_help_document(text, "fixture")["options"])
+
+    def test_aws_excerpt_cache_rejects_old_associations_and_retains_detached_text(self):
+        text = json.loads(self.capture("captured.json"))["aws s3 cp"]["text"]
+        command = ["aws", "s3", "cp"]
+        profile = discovery.build_profile(command, [("fixture", text)])
+        path = self.folder / "aws-cache.json"
+        identity = {"command": command, "version": discovery.CACHE_VERSION}
+        discovery.write_cache(path, {**identity, "version": 22}, profile)
+        self.assertIsNone(discovery.read_cache(path, identity, 60))
+        discovery.write_cache(path, identity, profile)
+        self.assertEqual(discovery.read_cache(path, identity, 60), profile)
+
     def test_description_spacing_preserves_aliases_values_and_continuations(self):
         """Prose spacing cannot change explicit operands or lose description text."""
         cases = [

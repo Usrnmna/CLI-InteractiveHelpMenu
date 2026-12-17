@@ -150,6 +150,25 @@ unsupported forms, including generic 7-Zip attached-value declarations. The
 [explicit syntax guide](argument-syntax.md) describes the curated static subset;
 it does not change generic discovery or its requests.
 
+### AWS help excerpts
+
+Complete AWS manuals use their Synopsis, Options and Global Options sections.
+Some shortened captures put synopsis lines, typed declarations and example
+commands together under `Options:`. In those excerpts the [AWS reader](../cli_help/discovery_cloud.py)
+checks for a final block of repeated flags indented 14 spaces after the last
+typed declaration indented seven spaces. A separate `Output:` line or at least
+two double-quoted operands must support the interpretation as examples.
+Unknown flags or ambiguous declarations in that block leave the excerpt with
+the general reader.
+
+The recognized block stays in shared documentation as unassigned text with its
+source and starting line. It contributes no options, arguments or search terms.
+For example, `aws s3 cp --exclude` still requires one pattern and retains the
+syntax `[--exclude <value>]`. The trailing shell examples no longer appear in
+Expanded. [Scope and verification](audit-history.md#s3-aws-description-boundaries)
+
+### Automatic subcommand discovery
+
 Automatic subcommand discovery uses the built-in Git, Docker and APT routes and any
 loaded [JSON compatibility drivers](profiles-and-drivers.md#loadable-compatibility-drivers).
 Other programs retain top-level discovery unless an explicit subcommand profile
@@ -242,9 +261,14 @@ profile; a successful partial profile is cached to avoid repeated probes.
 Parser-schema changes invalidate older entries. The cache TTL accepts integer
 seconds from 0 through 604800; its default is 86400.
 
-Generation revision 13 retains the shared documentation, optional numerical
+Parser revision 23 invalidates earlier discovery cache entries so previously
+merged AWS examples cannot persist in generated profiles. This shared revision
+applies to all discovery routes. Existing files expire through the normal cache
+identity check. Saved or imported profiles remain unchanged.
+
+Generation revision 13 retained the shared documentation, optional numerical
 metadata, definition references and source applicability preserved by revision 12,
-and invalidates older compound-operand and manual-association results. Cache reads and writes
+and invalidated older compound-operand and manual-association results. Cache reads and writes
 structurally check supplied numerical metadata; legacy profiles and incomplete
 but structurally valid semantics remain accepted. Numerical completeness is not
 required for browsing. Old cache files are left intact and become misses through

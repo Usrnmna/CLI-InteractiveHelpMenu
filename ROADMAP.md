@@ -33,6 +33,11 @@ The maintainer accepted Categories → Options → Details for the preview, the 
 
 ### Phase 3 · Reconcile provider evidence and discovery
 
+#### AWS help excerpts
+
+- [x] Implement [S3 description boundaries](docs/development-recommendations.md#s3-aws-description-boundaries). The normalized S3 copy, S3 sync and EC2 instance captures retain trailing examples as unassigned context. Option summaries, order and argument requirements are unchanged. Both complete manual sets produced identical profiles before and after the fix. [Verification record](docs/audit-history.md#s3-aws-description-boundaries) · [Recognition limits](docs/discovery-and-safety.md#aws-help-excerpts)
+- [x] Verify S3 on all three local targets. Each offline run completed 2,103 tests with zero failures. The 56 other normalized captures matched the earlier parser results. [Results and skip reasons](docs/audit-history.md#final-s3-offline-runs)
+
 #### Unresolved provider findings
 
 The Ubuntu audit and its reviewed usage guidance are complete. Reopen the affected invocation when its trigger below is met. Identify its edition, image, path, provider and revision, and record the matching source digest or fixed request and reply before proposing a declaration. Record a supported choice or retain guidance with the next reopening condition. [Invocation ledger](docs/ubuntu-command-coverage/phase1-review.tsv) · [Provider evidence](docs/ubuntu-coverage-audit.md#phase-2-follow-up-on-retained-guidance)
@@ -46,7 +51,6 @@ The Ubuntu audit and its reviewed usage guidance are complete. Reopen the affect
 | Delegated and compound arguments | Fixed evidence identifies the owning program, revision and argument form. A grammar change requires explicit approval. | Verify provider ownership, exact spelling and argument boundaries. Keep guidance where the owning provider varies or the spelling cannot be inserted faithfully. |
 | Noble optional packages | The matching archive publishes a package supplying `magick` at rank 62 or `starship` at rank 95. The Noble amd64 archive still showed ImageMagick 6 and no `imagemagick-7.q16` or `starship` publication on November 27, 2026. | Verify the executable, matching manual and option arity. Update the affected optional inventory row and installation guidance, then run the edition and optional-rank checks. [Ranked inventory](docs/ubuntu-command-coverage/optional.tsv) · [Ubuntu primary archive](https://launchpad.net/ubuntu/+archive/primary) |
 
-- [ ] Reproduce and scope the AWS discovery finding with the unchanged `aws s3 cp` capture. The `--exclude` description still includes example and output fragments. Compare the option-section text, summary, operand arity and Details before changing association or precedence. Exercise any fix with focused host parser and rendered Details checks. Use the AWS manual and neighboring declarations as controls for legitimate option prose and examples. Record a fix or a specific deferral. [Regression finding](docs/regression-review.md#lower-priority-findings) · [Parser association tests](tests/test_parser_association.py) · [Cloud discovery fixtures and checks](tests/test_discovery_cloud_tools.py)
 - [ ] Group eligible provider rows by matched source, fixture or argument boundary. Run focused host routing, provider revision, arity and pending-buffer checks as each group changes. Use the shared replay and verification in Phase 5 after evidence and changes are ready. [Provider root tests](tests/test_ubuntu_provider_roots.py) · [Provider argument tests](tests/test_ubuntu_provider_arguments.py) · [Edition and rank tests](tests/test_ubuntu_command_coverage.py)
 
 ### Phase 4 · Measure conditional improvements

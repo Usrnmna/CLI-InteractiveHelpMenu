@@ -14,6 +14,8 @@ _AZURE_VALUES = frozenset("""
 _AZURE_SWITCHES = frozenset("--debug --help --only-show-errors --verbose --show-details --show-next-marker".split())
 _AZURE_ROUTES = {("account", "show"), ("vm", "list"), ("storage", "blob", "list")}
 
+_AWS_DECLARATION = re.compile(r"^ {7}(--[\w-]+(?:\s+\|\s+--[\w-]+)*)\s+\((\w+)\)\s*(.*)$")
+
 
 # The leaf lists the SDK-wide names and refers readers to root help. Only
 # emitted names are activated, using the syntax of those common declarations.
@@ -139,6 +141,59 @@ def _rich_flash_document(lines, source, summarize):
     return {"options": rows, "option_lines": positions, "shared": []}
 
 
+def _aws_excerpt(lines, source, parse):
+    """Separate trailing invocations in an Options excerpt missing the manual's section headings.
+
+    Keep the generic reader's synopsis, typed arguments and source lines. Only
+    detach repeats in the deeper example column after the last typed row,
+    corroborated by output or multiple quoted operands. Return None on ambiguity.
+    """
+    declared = set()
+    last_declaration = None
+    for index, line in enumerate(lines):
+        if match := _AWS_DECLARATION.match(line):
+            declared.update(re.split(r"\s+\|\s+", match[1]))
+            last_declaration = index
+    if last_declaration is None:
+        return None
+
+    start = None
+    saw_output = False
+    quoted_operands = 0
+    for index in range(last_declaration + 1, len(lines)):
+        line = lines[index].rstrip()
+        if not line:
+            continue
+        invocation = re.fullmatch(r" {14}(--[\w-]+)(?: (.+))?", line)
+        if invocation:
+            if invocation[1] not in declared:
+                return None
+            # Inspect the argument without a trailing shell continuation.
+            operand = (invocation[2] or "").removesuffix(" \\").removesuffix(" ^")
+            if re.fullmatch(r'"[^"]+"', operand):
+                quoted_operands += 1
+            elif operand.startswith(("(", "<", "[")) or operand.isupper() or "  " in operand:
+                # A type, placeholder or aligned explanation could be another declaration.
+                return None
+            elif " " in operand and not (saw_output and "=" in operand):
+                # EC2 examples can pass several Name=... filters on one line.
+                return None
+            if start is None:
+                start = index
+        elif start is not None:
+            if line == "       Output:":
+                saw_output = True
+            elif not saw_output or not line.startswith("       ") or line.lstrip().startswith(("-", "[")):
+                return None
+
+    if start is None or not (saw_output or quoted_operands >= 2):
+        return None
+    result = parse("\n".join(lines[:start]), source)
+    result["shared"].append({"source": source, "line": start + 1, "section": "Examples",
+                             "text": "\n".join(lines[start:]).strip(), "options": [], "association": "unassigned"})
+    return result
+
+
 def _aws_document(lines, source, summarize):
     """Read typed AWS manual declarations in option sections, independently of synopsis and examples."""
     declarations = []
@@ -155,7 +210,7 @@ def _aws_document(lines, source, summarize):
                 synopsis[flag] = line.strip()
         if scope not in {"OPTIONS", "GLOBAL OPTIONS"}:
             continue
-        match = re.match(r"^       (--[\w-]+(?:\s+\|\s+--[\w-]+)*)\s+\((\w+)\)\s*(.*)$", line)
+        match = _AWS_DECLARATION.match(line)
         if match:
             declarations.append((index, scope, match))
     stops = sorted(sections | {i for i, _, _ in declarations} | {len(lines)})
@@ -198,6 +253,8 @@ def cloud_document(text, source, command, parse, summarize):
         return _rich_flash_document(lines, source, summarize)
     if name == "aws" and {"OPTIONS", "GLOBAL OPTIONS", "SYNOPSIS"}.issubset(line.upper() for line in lines):
         return _aws_document(lines, source, summarize)
+    if name == "aws" and lines and lines[0] == "Options:":
+        return _aws_excerpt(lines, source, parse)
     if name in {"helm", "arduino-cli"} and any("Flags:" == line for line in lines):
         # Cobra prints the value's type followed by the default selected by a
         # bare flag. Explicit values use an equals sign in pflag's grammar.

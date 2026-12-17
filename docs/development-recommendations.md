@@ -1,6 +1,6 @@
 # Development recommendations after v0.6.0-alpha
 
-**S1 and S2 are implemented and unreleased.** Alt-H highlights `--force` for `rsync --force`. Cancelling a search restores that highlight and the previous reading position. [S3](#s3-aws-description-boundaries) remains a proposal.
+**S1, S2 and S3 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS example blocks stay separate from option descriptions. [U1](#u1-show-why-an-option-matched) is the next proposal.
 
 This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes shipped controls. A proposed feature, key or version here carries no implementation or release approval.
 
@@ -127,13 +127,15 @@ PY
 
 ## S3 AWS description boundaries
 
-**Medium priority.** The [normalized capture](../tests/fixtures/help/captured.json) for `aws s3 cp` retains selected lines beneath `Options:`. Expanded text includes `Output:` and shell continuation fragments for both `--exclude` and `--recursive`. The two complete manual fixtures produced clean text in the review.
+**Implemented, unreleased.** The [normalized AWS capture](../tests/fixtures/help/captured.json) combines syntax, descriptions and examples under `Options:`. The generic reader treated eight example lines as additional declarations for `aws s3 cp`. The [AWS reader](../cli_help/discovery_cloud.py) now keeps the final example block as unassigned source documentation. This also separates examples in the shortened `aws s3 sync` and `aws ec2 describe-instances` captures. [Recognition limits](discovery-and-safety.md#aws-help-excerpts) · [Verification results](audit-history.md#s3-aws-description-boundaries)
 
-1. Use [build_profile](../cli_help/discovery.py) with the command words and unchanged normalized text. Compare the parsed declarations, merged records, `view.details`, `view.expanded` and `view.searchable`. Inspect `--include` as a neighboring control.
-2. Compare the [native AWS reader](../cli_help/discovery_cloud.py) using [both complete capture sets](../tests/test_discovery_cloud_tools.py). Trace where the generic parser associates example lines with earlier declarations. Preserve legitimate prose and source attribution.
-3. If the boundary is reliable, scope the correction to the affected association or merge rule. Keep ambiguous examples as detached context when appropriate. Avoid a global deletion of repeated lines. If the normalized evidence is insufficient, document the limitation and reopening condition.
+**Recheck a capture**
 
-**Acceptance.** Preserve one required value for `--exclude` and `--include`, zero for `--recursive`, valid syntax and the complete inventories. Check the entire Expanded pane through its last page. Add controls to [parser association](../tests/test_parser_association.py) and [rendered descriptions](../tests/test_display_regression_terminal.py).
+1. Use [parse_command_help and build_profile](../cli_help/discovery.py) with the command words and the unchanged captured text. Check the declaration lines, summary, full detail and the source and starting line of the detached block. For `aws s3 cp`, expect three synopsis entries, three typed declarations and three merged options. The examples start at line 14.
+2. Inspect `view.details`, `view.expanded` and `view.searchable`. Each of `--include` and `--exclude` requires one pattern. `--recursive` takes none. Preserve the syntax and wrapped explanations. Confirm that the example patterns, shell continuations and output labels stay out of the option text and search results.
+3. Follow the [focused host setup](#focused-host-checks) with `test_parser_association test_display_regression_terminal test_discovery_cloud_tools test_program_corpus`. The [rendered check](../tests/test_display_regression_terminal.py) uses a private Bash session and reads every Expanded page at 60×16. Compare the [complete manual inventories](../tests/test_discovery_cloud_tools.py) and check the quoted operand and cursor after cancellation.
+
+For an unfamiliar layout, retain the original capture and identify the last genuine declaration and the first example before changing the rule. Add a neighboring control for valid option prose. Avoid global deduplication or changes to unrelated readers.
 
 ## U1 Show why an option matched
 
@@ -314,7 +316,7 @@ For a smaller iteration, use the same command prefix through `--selected` follow
 | Work | Relevant modules |
 | --- | --- |
 | Selection, reading, layout and visible matches | `test_menu_levels test_numerical_presentation test_terminal_screen test_terminal_sanitization` |
-| Parser scope and descriptions | `test_parser_association test_discovery_cloud_tools test_display_regression_terminal test_documentation_preservation` |
+| Parser scope and descriptions | `test_parser_association test_discovery_cloud_tools test_display_regression_terminal test_documentation_preservation test_program_corpus` |
 | Argument forms and buffer edits | `test_argument_syntax test_invocation_expansion test_bash_pty test_syntax_terminal` |
 | Diagnostics, collections and edits | `test_context_diagnostics test_collection test_review_workflows test_numerical_authoring` |
 | Selector and workflow changes | `test_impacted_suite test_timed_unittest test_ci_shards test_documentation_links` |
