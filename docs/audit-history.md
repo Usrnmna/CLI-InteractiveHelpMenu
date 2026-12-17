@@ -2,6 +2,30 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## S2 search cancellation
+
+At `34e268a`, a private Bash/tmux session opened bundled rsync with the cursor between two spaces before a quoted operand. After `/zz` and Escape, Comparison replaced Transfer. The split view highlighted `--checksum` in place of `--archive`. This occurred at 60×16, 79×24, 80×24 and 100×24 with the narrow preview disabled and enabled. Summary motion was disabled for cell comparisons.
+
+With [S2](development-recommendations.md#s2-search-cancellation), the opening and search frames matched the baseline in all eight cases. The first Escape restored every opening cell. The second restored the pending command and character cursor without executing the command. The local captures are in `tests/reports/s2-c6tnVkP6/`.
+
+Five focused [menu](../tests/test_menu_levels.py) and [terminal](../tests/test_terminal_screen.py) regressions passed on each of the three local targets. They cover the S1 highlight, a remapped search key, clearing and replacing an applied filter, no results, category focus after growing from 79 to 80 columns, the final page and Ctrl-C. In Expanded, cancelling after shrinking through 80 and 79 columns to 60×16 matched an uninterrupted resize from 160×40. The same bandwidth phrase remained visible, Space paged forward and Enter inserted `=` before a quoted Unicode operand.
+
+Only the protected [UI source](../cli_help/ui.py) fingerprint changed in the numerical review. Strict coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics.
+
+An additional cell-recording check compared six navigation sequences in both layout settings for all 76 bundled profiles. Each sequence ran with and without an intervening cancelled search. All 912 pairs matched in final cells and returned option, including 336 pairs with no insertion. A separate monochrome Bash/tmux check in both settings cancelled a search at 59×15, recovered the opening cells at 100×24 and closed at 60×16. All five wrapped prompt rows, the cursor and 80 history markers were intact.
+
+### Final S2 offline runs
+
+Three unsharded [offline suites](test-selection-plan.md#reproduce-the-paired-offline-baseline) ran on the same working-tree inputs based on `34e268a`. The UI source SHA-256 was `0e62f3b07ede362bd36d7ecfbb9e35e665cdd72ea273c9314a17a993aff981ed`. The local fixture manifests under `tests/reports/ubuntu-phase3-70d2d29/` matched before and after the runs. Their SHA-256 prefixes were `f08addd63144` for host and `585b29b53ef0` for both Noble targets. Local logs are under `tests/reports/s2-c6tnVkP6/full/`. The result summary and roadmap entry were added after verification.
+
+| Target | Python | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 3.14.4 | 2,094 | 0 | 3 | 2,808.280 | 0 |
+| noble310 | 3.10.20 | 2,096 | 0 | 1 | 3,140.800 | 0 |
+| noble312 | 3.12.3 | 2,096 | 0 | 1 | 2,821.607 | 0 |
+
+All three logs contained the same 2,097 unique test IDs in the same order. Removing the five new passing cases reproduced the 2,092 S1 IDs in order. [Skip reasons](#final-s1-offline-runs) were unchanged. The Windows probe skipped on Linux. The host also lacked a release-matched rsync 3.5.2 capture and had a different APT edition from its fixture.
+
 ## S1 initial option selection
 
 The change based on `9a12029` affects the opening highlight in [Browser](../cli_help/ui.py). The [selection survey](development-recommendations.md#reproduce-the-selection-survey) found 0 differences across 2,746 literal and 321 equals-form names after the change, down from 537 and 71 respectively. The numerical inventory identified a single stale source fingerprint for `cli_help/ui.py`. Review confirmed the selector reads existing filtered rows without changing numerical facts, formatting or search. Only that fingerprint changed.

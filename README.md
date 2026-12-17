@@ -42,6 +42,7 @@ Linux, Bash 4.4+, Python 3.10+ with standard-library `curses`, a UTF-8 terminal 
 | While composing a command | Keys | Result |
 | --- | --- | --- |
 | Find an option or unit | **/**, type, **Enter** | Filter by spelling, description or value such as `KiB/s`. An arrow key moves the selection. |
+| Cancel a search | **Esc** while typing the filter | Return to the previous filter, selection and reading position. Press **Esc** again to return to Bash. |
 | Read the selected option | **Shift+D** | Cycle Simple → Detailed → Expanded while keeping the same selection and filter. |
 | Read more Details | **Space**, or **[** / **]** | Page overflowing text or scroll one line. Resizing rewraps the text around the reading position. |
 | Choose or cancel | **Enter** on an option, or **Esc** | Insert the literal spelling at the cursor, or restore the edit. A quoted operand after the cursor stays in place. |

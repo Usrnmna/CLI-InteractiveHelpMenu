@@ -60,10 +60,10 @@ keywords and both menu layouts. Other matches stay in place and category
 counts include them.
 
 Press Ctrl-U in the browser to clear the initial filter and browse all categories.
-To search descriptions, press `/`, type a term, and press Enter to apply it;
-press Enter again to select an option. Escape or Ctrl-C outside search entry
-closes the browser and retains the original command and cursor position. During
-search entry, Escape restores the previous filter. Alt-H can also be entered as
+To search descriptions, press `/`, type a term and press Enter to apply it.
+Press Enter again on an option to select it. While typing a search, press
+Escape to return to the previous selection. Press Escape again or use Ctrl-C
+at any time to restore the original command and cursor. Alt-H can also be entered as
 Escape followed by `h` in terminals that do not transmit Alt combinations directly.
 
 ### Other pending input examples
@@ -136,10 +136,19 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | Enter | Insert the selected option; in the category pane, focus its options |
 | Escape, Ctrl-C, or `q` | Cancel without changing the pending input |
 
-During search entry, Enter applies the filter, Escape restores the previous
-filter, Backspace removes a character, and Ctrl-U clears it. A second Enter is
-required to select an option after applying a search. Filtering matches option
-names, original summaries and descriptions, argument placeholders, and numerical
+While editing a search, Backspace removes one character and Ctrl-U clears the
+filter. Enter applies the filter. Escape restores the filter, category, option,
+focused pane or narrow screen, detail level and reading position from the start
+of that search. After a resize, Details rewraps around the saved phrase. If the
+reader was on the last page, Space still returns to the top. Ctrl-C closes the
+entire browser even during search.
+
+For example, open help after `rsync `, type `/zz` and press Escape. The browser
+returns to Transfer. Apply `/zz` with Enter, move down to `--no-fuzzy`, then
+start another search. Ctrl-U followed by Escape restores `zz` and `--no-fuzzy`.
+
+Filtering matches option names, original summaries and descriptions,
+argument placeholders, and numerical
 explanations, including units, scales, accepted forms and source qualifications.
 Source evidence remains searchable even when omitted from the concise display.
 While a filter is active, each category displays its matching count.
@@ -193,7 +202,7 @@ Use **→** to read the selected option at that level on the Details screen, whe
 
 | Screen | Actions |
 | --- | --- |
-| Categories | Select a category with ↑↓ and open it with → or Enter. A single category or an initial filter opens directly in Options. |
+| Categories | Select a category with ↑↓ and open it with → or Enter. Use / to search and Escape during search to return to Categories. A single category or an initial filter opens directly in Options. |
 | Options | Read short summaries. Press → for Details, Enter to insert, or ← for Categories. Use / to search. |
 | Details | Read the selected option at full width. Space pages through overflow, ← returns to the same option, and Esc cancels the entire menu. |
 

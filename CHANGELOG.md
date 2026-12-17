@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Escape during search restores the previous filter, category, option, focus and reading position in both layouts, including after a resize. A second Escape returns to the unchanged Bash line and cursor. [Browser controls](docs/usage.md#browser-controls)
 - Alt-H now highlights an exact option or keyword first, followed in priority by the same name with a trailing `=`, then a prefix match. Both layouts retain all description matches in their original order. [Opening selection](docs/usage.md#which-option-opens-highlighted)
 
 ## Version 0.6.0 - Alpha

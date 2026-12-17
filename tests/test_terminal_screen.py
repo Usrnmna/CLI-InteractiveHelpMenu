@@ -319,6 +319,50 @@ class TerminalTestCase(unittest.TestCase):
 
 @unittest.skipUnless(TMUX_AVAILABLE, "Rendered-screen tests require Linux and tmux")
 class OptionsLayoutTests(TerminalTestCase):
+    def test_search_escape_restores_transfer_then_the_pending_edit(self):
+        """Compare every menu cell before and after the rsync category change."""
+        for guided in (0, 1):
+            with self.subTest(guided=guided):
+                shell = self.start()
+                shell.text(f"export CLI_HELP_NARROW_MENU={guided} CLI_HELP_SCROLL_SUMMARIES=0")
+                shell.keys("Enter")
+                shell.resize(79, 24)
+                prefix, suffix = "rsync ", ' "café path"'
+                shell.text(prefix + suffix)
+                shell.keys(*(["Left"] * len(suffix)))
+                before = shell.open_menu()
+                self.assertTrue(any(row.startswith("> Transfer") for row in before.cells))
+                shell.text("/zz")
+                shell.wait_for(lambda s: "Search: zz" in s.cells and any("> --fuzzy" in row for row in s.cells))
+                shell.keys("Escape")
+                after = shell.wait_for(lambda s: "Search: zz" not in s.cells)
+                self.assertEqual(after.cells, before.cells)
+                shell.cancel()
+                self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+                shell.open_menu()
+                shell.text("/zz")
+                shell.wait_for(lambda s: "Search: zz" in s.cells)
+                shell.cancel("C-c")
+                self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+                self.assertFalse(shell.executed.exists())
+
+    def test_search_escape_restores_category_focus_after_growing(self):
+        """Down must still move categories after cancelling in the split view."""
+        shell = self.start()
+        shell.text("export CLI_HELP_NARROW_MENU=1")
+        shell.keys("Enter")
+        shell.resize(79, 24)
+        shell.text("rsync ")
+        shell.open_menu()
+        shell.text("/zz")
+        shell.wait_for(lambda s: "Search: zz" in s.cells)
+        shell.resize(80, 24)
+        shell.keys("Escape", "Down")
+        shell.wait_for(lambda s: s.cells[1].startswith("Category 2/"))
+        shell.cancel()
+        self.assertEqual(shell.read_buffer(), ("rsync ", 6))
+        self.assertFalse(shell.executed.exists())
+
     def test_openssh_forwarding_and_recursive_copy_guidance(self):
         """Distinguish forwarding direction and each transfer client's symlink policy."""
         cases = (("ssh", "remote listener", "-R", "remote SOCKS proxy."),

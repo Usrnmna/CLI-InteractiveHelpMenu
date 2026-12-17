@@ -1,6 +1,6 @@
 # Development recommendations after v0.6.0-alpha
 
-**S1 is implemented in the working tree.** Alt-H now highlights `--force` for `rsync --force`. Earlier rows that mention the flag remain searchable. [S2](#s2-search-cancellation) and [S3](#s3-aws-description-boundaries) remain separate proposals.
+**S1 and S2 are implemented and unreleased.** Alt-H highlights `--force` for `rsync --force`. Cancelling a search restores that highlight and the previous reading position. [S3](#s3-aws-description-boundaries) remains a proposal.
 
 This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes shipped controls. A proposed feature, key or version here carries no implementation or release approval.
 
@@ -115,13 +115,15 @@ PY
 
 ## S2 Search cancellation
 
-**High priority.** At 79×24 in both layouts, opening bundled rsync on Transfer, typing `/zz` and pressing Escape returned to Comparison. The split view changed from `--archive` to `--checksum`. Closing the browser still restored the pending line and cursor.
+**Implemented, unreleased.** In bundled rsync, typing `/zz` from Transfer and pressing Escape previously left Comparison selected. The split view changed from `--archive` to `--checksum`. Both layouts now return to Transfer. See [controls](usage.md#browser-controls) and [verification results](audit-history.md#s2-search-cancellation).
 
-1. In [run_browser](../cli_help/ui.py), capture the query, category, selected row, focus, compact page, level, scroll offset, reading anchor, end-of-page state and geometry before search changes focus.
-2. On Escape restore the saved state together. Calling `set_query` alone resets the selected row and reading position. Recompute the visible page around the saved phrase after a resize. Avoid restoring stale screen coordinates.
-3. Keep Enter as apply, Ctrl-U as clear and Ctrl-C as full cancellation. Check a second search after applying a first one, an empty result, a nonzero selection and an already filtered opening.
+[The browser loop](../cli_help/ui.py) keeps the original browser and summary scroll state before switching focus. A shallow copy handles search edits. The profile and prepared text are shared read-only. If navigation fields become mutable, keep edits isolated from the saved values.
 
-**Acceptance.** Compare before and after cells, including the reading phrase when resizing across 79/80 columns. Verify the next arrow, page and Enter operations act on the restored row. A second Escape returns the exact pending line and cursor. Extend [menu interaction tests](../tests/test_menu_levels.py) and [terminal tests](../tests/test_terminal_screen.py).
+- Enter keeps the edited state. The next search starts from the latest applied filter and navigation. Ctrl-U clears the filter and Ctrl-C closes the menu.
+- Escape restores the query, category, option, focus, compact screen and detail level together. Reapplying the query with `set_query` would reset the selected row and scroll position.
+- On redraw, the saved offset, phrase, end-of-text marker and previous dimensions allow Details to reflow at the current size. The next Space uses the new page capacity.
+
+**Regression checks.** Run the [menu interaction](../tests/test_menu_levels.py) and [terminal screen](../tests/test_terminal_screen.py) tests. Compare cells before and after cancellation. Include a filtered opening, a second search after applying the first, no matches and a nonzero selection. Cross 79/80 columns in both directions. Check the next arrow, Space and Enter, and use a second Escape to verify the pending line and cursor.
 
 ## S3 AWS description boundaries
 
@@ -151,7 +153,7 @@ PY
 
 ## U3 Narrow terminal navigation
 
-**Recommendation.** Keep the three-screen layout opt-in while testing S2, a compact breadcrumb and U2. The baseline uses `CLI_HELP_NARROW_MENU=1` at 60–79 columns and split view from 80 columns. Compare the same search in the [79-column preview](assets/resize-review/phase2/A-apply-narrow.png) and [split layout](assets/resize-review/phase2/A-control-narrow.png).
+**Recommendation.** Keep the three-screen layout opt-in while evaluating a compact breadcrumb and U2. The baseline uses `CLI_HELP_NARROW_MENU=1` at 60–79 columns and split view from 80 columns. Compare the same search in the [79-column preview](assets/resize-review/phase2/A-apply-narrow.png) and [split layout](assets/resize-review/phase2/A-control-narrow.png).
 
 1. Show the current category and page while leaving room for the selected flag. Keep the full title reachable when clipped. Check Categories → Options → Details and the reverse path.
 2. Repeat the [resize cases](terminal-resize-review.md) and [five recorded scenarios](menu-demo-storyboards.md). Compare reading space, visible choices, required keypresses and recovery after an accidental move.
@@ -280,11 +282,13 @@ env -i HOME="$HOME" PATH="$PATH" TERM="$TERM" LC_ALL=C.UTF-8 INPUTRC=/dev/null \
 
 Type the pending inputs below **without pressing Enter at the Bash prompt**. Use Alt-H or Escape followed by h. Enter inside the menu accepts a row or applies a search. At the prompt, use Ctrl-E then Ctrl-U to discard the whole line before the next case.
 
-| Case | Manual steps | Expected result after the proposed change |
+| Case | Manual steps | Expected result |
 | --- | --- | --- |
 | Exact flag | Type `rsync --force`, open help, inspect the highlight, accept it once inside the menu. | The pending option stays `--force`. No command runs. |
 | Midline value | Type `rsync --bwlimit "quoted path"`. Move the cursor immediately after the final `t` in `--bwlimit`. Open help and accept the intended row. | The line reads `rsync --bwlimit= "quoted path"` with the cursor after `=`. |
-| Cancel search | Type `rsync` followed by a space. Open help, note the category, type `/zz`, press Escape, then Escape again. | First Escape restores the original menu state. Second Escape restores the pending edit. |
+| Cancel search | Type `rsync` followed by a space. Open help, note the category, type `/zz`, press Escape, then Escape again. | First Escape restores Transfer and `--archive`. Second Escape restores the pending edit. |
+| Cancel a replacement filter | Open `rsync --force`, type `/`, press Ctrl-U, type `zz` and press Escape. | The filter and highlight return to `--force`. Down selects `--no-force`. |
+| Cancel after resize | With the preview enabled at 160×40, open `rsync --bwlimit`, press Shift+D twice and `]` five times. Press `/`, Ctrl-U and type `zz`. Shrink through 80 and 79 columns to 60×16, then press Escape. | Expanded Details shows “fractions are supported” for `--bwlimit=RATE`. Space advances the explanation. Enter inserts the missing `=`. |
 | Search by meaning | Open help after `rsync `, type `/KiB/s`, press Enter, then Shift+D twice. | The bandwidth option remains reachable at each level. Escape closes without insertion. |
 | Resize while reading | Open a long FFmpeg explanation in Expanded, page down, note a phrase, shrink and grow the terminal. | The phrase stays visible where space permits. The selection, cursor and pending line survive cancellation. |
 

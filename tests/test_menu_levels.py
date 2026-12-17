@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from test_functional_matrix import BrowserLoop
 from test_numerical_presentation import Browser, CellScreen, ROOT, draw, load_keys
 from test_terminal_screen import TerminalTestCase, TMUX_AVAILABLE, TmuxShell
 import ui
@@ -15,6 +16,26 @@ class MenuLevelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.profile = json.loads((ROOT / "profiles/ffmpeg.json").read_text())
+
+    def test_search_escape_restores_initial_and_applied_filters(self):
+        """Cancel a replacement search, then accept or move from the previous nonzero row."""
+        profile = json.loads((ROOT / "profiles/rsync.json").read_text())
+        keys = load_keys()
+        keys["search"] = ["?"]
+        for guided in ("0", "1"):
+            for query, setup, replacement, follow, expected in (
+                ("--force", "", "\x15zz", "", "--force"),
+                ("--force", "", "", "", "--force"),
+                ("--force", "", "x", "j", "--no-force"),
+                ("", "?zz\nj", "\x15no-such-result", "", "--no-fuzzy"),
+                ("--force", "", "\x15", "", "--force"),
+            ):
+                with self.subTest(guided=guided, query=query, replacement=replacement):
+                    screen = CellScreen(16, 60, setup + "?" + replacement + "\x1b" + follow + "\n")
+                    with BrowserLoop(screen), patch.dict(ui.os.environ, {"CLI_HELP_NARROW_MENU": guided}):
+                        option = ui.run_browser(screen, profile, query, keys)
+                    self.assertEqual(option["flag"], expected)
+                    self.assertIn("Filter: " + (query or "zz"), screen.text())
 
     def test_stream_codecs_at_both_sizes(self):
         browser = Browser(self.profile)
@@ -224,6 +245,56 @@ class MenuLevelTests(unittest.TestCase):
 
 @unittest.skipUnless(TMUX_AVAILABLE, "Rendered menu checks require Linux and tmux")
 class TerminalMenuLevelTests(TerminalTestCase):
+    def test_search_escape_preserves_final_page_after_resize(self):
+        """A reader at the end can still use Space to return to the top after reflow."""
+        shell = self.start()
+        shell.resize(80, 24)
+        shell.text("rsync --bwlimit")
+        shell.open_menu()
+        shell.keys("D", "D", *(["]"] * 60))
+        shell.wait_for(lambda s: "Space top" in s.cells[-1])
+        shell.keys("/", "C-u")
+        shell.text("no-such-result")
+        shell.wait_for(lambda s: any("No matches" in row for row in s.cells))
+        shell.resize(79, 16)
+        shell.keys("Escape")
+        last = shell.wait_for(lambda s: "Space top" in s.cells[-1])
+        self.assertEqual(last.detail_range[1], last.detail_range[2])
+        self.assertTrue(last.selected_row.startswith("> --bwlimit=RATE"))
+        shell.keys("Space")
+        shell.wait_for(lambda s: s.detail_range[0] == 1 and "Space next" in s.cells[-1])
+        shell.cancel()
+        self.assertEqual(shell.read_buffer(), ("rsync --bwlimit", len("rsync --bwlimit")))
+        self.assertFalse(shell.executed.exists())
+
+    def test_search_escape_reflows_reading_position_before_paging_and_insertion(self):
+        """Compare cancellation with an uninterrupted resize from the same reading phrase."""
+        shell = self.start()
+        shell.text("export CLI_HELP_NARROW_MENU=1 CLI_HELP_SCROLL_SUMMARIES=0")
+        shell.keys("Enter")
+        shell.resize(160, 40)
+        prefix, suffix = "rsync --bwlimit", ' "café path"'
+        shell.text(prefix + suffix)
+        shell.keys(*(["Left"] * len(suffix)))
+        shell.open_menu()
+        shell.keys("D", "D", *(["]"] * 5))
+        wide = shell.wait_for(lambda s: s.detail_range[0] == 6 and "supported" in s.detail_body[0])
+        narrow = shell.resize(60, 16)
+        self.assertIn("fractions are supported", narrow.cells[4])
+        self.assertEqual(shell.resize(160, 40).cells, wide.cells)
+        shell.keys("/", "C-u", "z", "z")
+        shell.wait_for(lambda s: "Search: zz" in s.cells)
+        for width, height in ((80, 24), (79, 24), (60, 16)):
+            self.assertIn("Search: zz", shell.resize(width, height).cells)
+        shell.keys("Escape")
+        restored = shell.wait_for(lambda s: s.cells[1].startswith("Details"))
+        self.assertEqual(restored.cells, narrow.cells)
+        shell.keys("Space")
+        shell.wait_for(lambda s: s.cells[4] != restored.cells[4] and s.cells[3] == "--bwlimit=RATE")
+        shell.cancel("Enter")
+        self.assertEqual(shell.read_buffer(), (prefix + "=" + suffix, len(prefix) + 1))
+        self.assertFalse(shell.executed.exists())
+
     def test_initial_highlight_survives_layout_changes_and_midline_insertion(self):
         """Read the actual highlighted cells before accepting an equals spelling."""
         shell = self.start()

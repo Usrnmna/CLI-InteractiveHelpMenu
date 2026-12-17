@@ -1,5 +1,6 @@
 """Curses browser with independently scrollable categories, options, and details."""
 
+from copy import copy
 import curses
 from dataclasses import dataclass, field
 import math
@@ -1080,8 +1081,6 @@ def run_browser(screen, profile, query, keys, preview=False):
     browser.accent, browser.section_color, browser.key_color = menu_colors()
     scroll = SummaryScroll()
     browser.scroll_summaries = os.environ.get("CLI_HELP_SCROLL_SUMMARIES", "1") == "1"
-    searching = False
-    saved_query = query
     search_origin = None
     drawn_size = None
     while True:
@@ -1094,7 +1093,7 @@ def run_browser(screen, profile, query, keys, preview=False):
             curses.resizeterm(*geometry)
             drawn_size = None
         if geometry != drawn_size:
-            rows = draw(screen, browser, keys, searching, preview, scroll)
+            rows = draw(screen, browser, keys, search_origin is not None, preview, scroll)
             drawn_size = geometry
         if scroll.deadline is not None:
             scroll.tick(screen, time.monotonic())
@@ -1111,14 +1110,13 @@ def run_browser(screen, profile, query, keys, preview=False):
         drawn_size = None
         if key == curses.KEY_RESIZE:
             continue
-        if searching:
+        if search_origin is not None:
             if key in ("\n", "\r", curses.KEY_ENTER):
-                searching = False
+                search_origin = None
             elif key == "\x1b":
-                browser.set_query(saved_query)
-                if browser.compact_page and search_origin:
-                    browser.compact_page = search_origin
-                searching = False
+                # Redraw at the current size using the original reading anchor.
+                browser, scroll = search_origin
+                search_origin = None
             elif key == "\x03":
                 return None
             elif key in ("\x7f", "\b", curses.KEY_BACKSPACE):
@@ -1163,9 +1161,6 @@ def run_browser(screen, profile, query, keys, preview=False):
                 continue
             if page == "details" and action not in ("detail_up", "detail_down", "detail_page"):
                 continue
-            if action == "search":
-                browser.compact_page = "options"
-                browser.focus = "options"
         move = browser.move_category if browser.focus == "categories" else browser.move_option
         if action in ("up", "down", "page_up", "page_down", "first", "last"):
             move({"up": -1, "down": 1, "page_up": -rows, "page_down": rows, "first": -1000000, "last": 1000000}[action])
@@ -1186,9 +1181,14 @@ def run_browser(screen, profile, query, keys, preview=False):
         elif action == "clear_search":
             browser.set_query("")
         elif action == "search":
-            search_origin = page
-            saved_query = browser.query
-            searching = True
+            # Edit a copy before changing focus. Navigation values are immutable,
+            # so the read-only profile and prepared option text can stay shared.
+            search_origin = browser, scroll
+            browser = copy(browser)
+            scroll = SummaryScroll()
+            if page:
+                browser.compact_page = "options"
+                browser.focus = "options"
         elif action == "accept":
             if browser.focus == "categories":
                 browser.focus = "options"
