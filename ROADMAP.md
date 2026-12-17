@@ -2,6 +2,8 @@
 
 ## Remaining work
 
+The [development recommendations](docs/development-recommendations.md) include a reproducible initial-selection survey, proposed improvements and manual and automated verification steps. This roadmap tracks active scope and decisions.
+
 Phases 1–4 clear release follow-ups, decisions and focused verification. Provider evidence review can proceed alongside navigation review. Phase 5 verifies the changes accepted for the same batch. A missing provider, unapproved change or deferred experiment can stay open with its reopening condition while a ready batch advances.
 
 ### Phase 1 · Close release follow-ups

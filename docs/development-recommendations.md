@@ -1,0 +1,366 @@
+# Development recommendations after v0.6.0-alpha
+
+**Start with the initial highlight.** At `c1dd558`, opening help on `rsync --force` highlights `--delete-missing-args`. Its description mentions `--force`. Accepting that row replaces the typed flag with a different operation. The command stays pending. Prefer an exact spelling while retaining the ability to search descriptions and units.
+
+This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes shipped controls. A proposed feature, key or version here carries no implementation or release approval.
+
+## Choose a task
+
+| Suggested delivery | Work in recommended order | Evidence for a decision |
+| --- | --- | --- |
+| 0.6.1-alpha | [S1 · Exact selection](#s1-initial-option-selection), [S2 · Cancel search](#s2-search-cancellation), [S3 · AWS descriptions](#s3-aws-description-boundaries) | Exact edits and restored navigation in both layouts, clean descriptions with unchanged argument requirements |
+| 0.6.2-alpha | [U1 · Match visibility](#u1-show-why-an-option-matched), [U2 · Shortcut guide](#u2-keyboard-reference), [U3 · Narrow navigation](#u3-narrow-terminal-navigation) | Readable cells, remapped keys and a recorded layout decision |
+| 0.6.3-alpha | [P1 · Opening and search latency](#p1-menu-opening-and-search-latency) | Matched timings, memory and behavior justify adoption |
+| 0.7.0-alpha | [V1 · Option relationships](#v1-option-relationships) and [V2 · Argument choices](#v2-argument-value-browser) | A complete, provider-backed value selection workflow |
+| 0.7.1-alpha | [V3 · Multiple options](#v3-multiple-option-selection) | One reversible edit with correct ordering and boundaries |
+| 0.8.0-alpha or later | [L1–L4 · Diagnostics, favourites, collections and compatibility](#later-improvements) | Separate scope decisions for persistence, compatibility and adapters |
+| Alongside feature work | [Code and test maintenance](#code-and-test-maintenance), [release follow-ups](#release-follow-ups) | Measured savings, verified artifacts and documented dispositions |
+
+Apply [versioning rules](versioning.md#assigning-the-next-number) in actual shipping order. Independent fixes can ship separately. Skip deferred steps without reserving numbers. Documentation, CI and test maintenance alone do not advance `VERSION`.
+
+### Maintainer and agent workflow
+
+1. Read [AGENTS.md](../AGENTS.md), the relevant roadmap phase and the task below. Inspect `git status --short --branch`, `git rev-parse HEAD` and `cat VERSION`. Preserve unrelated changes. Check the current behavior before relying on the baseline.
+2. Identify the requested outcome, affected files and tests. A review request permits investigation. Implement only the authorized scope. Obtain explicit approval before changing architecture, ownership, supported grammar or deployment targets. Record a maintainer decision only when explicitly given.
+3. Reproduce the example on the unchanged inputs. Record the profile or fixture, terminal size, keys, selection, buffer and cursor. When behavior differs from the historical finding, investigate the difference before editing.
+4. Work through one task and its acceptance checks. Use the [verification recipes](#verification-recipes) and the [handoff template](#handoff-template). Record completed batches and unresolved findings in the roadmap. Keep supporting evidence in the corresponding audit.
+5. Leave commits, pushes, tags and publication to the maintainer unless separately authorized. A passing focused check establishes only the cases it exercised.
+
+**For manual review**, start with the [Bash walkthrough](#manual-bash-walkthrough), then compare the observed result with the task's acceptance criteria.
+
+**For an AI agent**, copy the following assignment and replace the bracketed fields. Choose review only when the desired behavior still needs a decision.
+
+```text
+Read AGENTS.md, ROADMAP.md and task [ID] in docs/development-recommendations.md.
+Scope the work to [review only / implement the specified change].
+The desired outcome is [behavior]. Preserve [constraints and unrelated changes].
+Reproduce [case] at the current revision. Check the relevant source and tests.
+Run [focused checks] and report the evidence using the handoff template.
+Identify any decision still needed. Leave unrelated tasks and release actions untouched.
+```
+
+**Shared constraints.** Keep pending text and operands out of discovery requests. Use fixed, permitted help, manual and version probes. Treat failed or timed-out probes as missing evidence. Respect quotes, attached values, required operands, `--` and child-command boundaries. Preserve the original line and character cursor on cancellation or failure. Never execute the pending command from the browser. See [execution boundaries](discovery-and-safety.md) and [argument syntax](argument-syntax.md).
+
+## Baseline evidence
+
+The clean checkout at `c1dd558` reported `0.6.0-alpha`. Its runtime, Bash adapter, native launcher, profiles and configuration matched `7b2b9c5`, five commits earlier. Only older tags were present locally. Check the release manifest and commit when comparing packaged bytes.
+
+| Observation | Scope and limitations |
+| --- | --- |
+| 76 profiles, 6,391 option records, 96 keyword records | Bundled inventory. The numerical check reported 4,426 of 4,426 required records complete, 93 warnings and 11 informational diagnostics. Review warnings separately. |
+| 2,189 selectable names out of 2,385 | At least one applicable invocation across six Ubuntu 26.04 amd64 images. The remaining 196 have guidance. See the [Ubuntu audit](ubuntu-coverage-audit.md). |
+| 169 focused tests passed in 222.458 seconds | Local Ubuntu 26.04.1, Python 3.14.4, Bash 5.3.9. The [focused command](#focused-host-checks) includes terminal and parser checks. |
+| 2,085 passed and one expected Windows-only skip per target | Earlier v0.6.0-alpha offline package runs on host, noble310 and noble312. The [candidate record](release-candidate.md#v060-alpha-local-candidate) identifies the local handoff. The review did not repeat that matrix or verify live GitHub state. |
+
+## S1 Initial option selection
+
+**High priority.** [Browser initialization and filtering](../cli_help/ui.py) choose the first category with matches and its first row. [Option text](../cli_help/presentation.py) includes descriptions, argument placeholders, numerical guidance and source evidence in the searchable text. A reference in an earlier row can outrank the literal flag.
+
+| Pending input | Highlight observed in Bash | Proposed highlight |
+| --- | --- | --- |
+| `rsync --force` | `--delete-missing-args` | `--force` |
+| `git commit --amend` | `--no-edit` | `--amend` |
+| `rsync --bwlimit` | `--human-readable` | `--bwlimit=` |
+| `rsync --ar` | `--archive` | `--archive` |
+
+1. Start at [find_context](../cli_help/core.py) and trace the initial query into `Browser`. Separate the initial highlight from the ordered set of matching rows. Keep profile and category order, counts and full-text matches intact.
+2. Prefer the case-sensitive exact spelling across all categories, then the declared spelling with a missing trailing `=`, then a name prefix, then the existing search result. Resolve ties in existing display order. Preserve case-sensitive distinctions such as `-v` and `-V`. Do not strip user values or infer new aliases.
+3. Select the winning category and its index within the filtered rows. Keep the selected row visible. Preserve normal browsing for empty queries. Treat explicit `/` search as a separate decision so typing a word or unit continues to find descriptive matches.
+4. Exercise the examples, same-category collisions, declared aliases, custom profiles, no matches and initial filters with a quoted suffix. Confirm [insert_option](../cli_help/core.py) still owns separators, argument syntax and cursor placement.
+
+**Acceptance.** Each example highlights the proposed spelling. Choosing `--bwlimit=` leaves the cursor immediately after `=`. Each eligible exact name has a matching highlight or a reviewed exception. Preserve `KiB/s`, `bps`, cross-field matches and category counts. Cover [legacy search behavior](../tests/test_numerical_presentation.py) and [real Bash edits](../tests/test_bash_pty.py).
+
+### Reproduce the selection survey
+
+The baseline found **608 different first spellings across 51 command paths**. Of 2,746 literal names, 537 differed. Of 321 names with a trailing equals sign omitted, 71 differed. Some differences are equivalent aliases. This measures spelling differences, not the frequency of mistaken user actions.
+
+Run from the repository root. This read-only model check constructs a new browser per name and can take several minutes. It excludes identity-guarded profiles, short flags, custom providers and discovery. Inspect exceptions or missing matches before comparing totals. It prints tab-separated differences followed by totals.
+
+```bash
+PYTHONPATH=cli_help python3 -B - <<'PY'
+from collections import Counter
+from pathlib import Path
+from command_paths import load_driver_registry
+from core import find_context, load_profiles
+from ui import Browser
+
+profiles = load_profiles(Path("profiles"))
+drivers = load_driver_registry()
+checked, different = Counter(), Counter()
+paths = set()
+print("command\ttyped\tdeclared\thighlighted")
+for profile in profiles:
+    if profile.get("identity"):
+        continue
+    command = " ".join(profile["command"])
+    seen = set()
+    for category in profile["categories"]:
+        for option in category["options"]:
+            flag = option["flag"]
+            name = flag.removesuffix("=")
+            if not name.startswith("--") or len(name) <= 2 or name in seen:
+                continue
+            seen.add(name)
+            line = command + " " + name
+            context = find_context(line, len(line), profiles, driver_registry=drivers)
+            assert context.profile is profile, line
+            browser = Browser(profile, context.query)
+            selected = browser.options()[browser.selected]["flag"]
+            kind = "literal" if name == flag else "equals"
+            checked[kind] += 1
+            if selected.removesuffix("=") != name:
+                different[kind] += 1
+                paths.add(command)
+                print(command, name, flag, selected, sep="\t")
+print("Checked", dict(checked), "Different", dict(different), "Paths", len(paths))
+PY
+```
+
+## S2 Search cancellation
+
+**High priority.** At 79×24 in both layouts, opening bundled rsync on Transfer, typing `/zz` and pressing Escape returned to Comparison. The split view changed from `--archive` to `--checksum`. Closing the browser still restored the pending line and cursor.
+
+1. In [run_browser](../cli_help/ui.py), capture the query, category, selected row, focus, compact page, level, scroll offset, reading anchor, end-of-page state and geometry before search changes focus.
+2. On Escape restore the saved state together. Calling `set_query` alone resets the selected row and reading position. Recompute the visible page around the saved phrase after a resize. Avoid restoring stale screen coordinates.
+3. Keep Enter as apply, Ctrl-U as clear and Ctrl-C as full cancellation. Check a second search after applying a first one, an empty result, a nonzero selection and an already filtered opening.
+
+**Acceptance.** Compare before and after cells, including the reading phrase when resizing across 79/80 columns. Verify the next arrow, page and Enter operations act on the restored row. A second Escape returns the exact pending line and cursor. Extend [menu interaction tests](../tests/test_menu_levels.py) and [terminal tests](../tests/test_terminal_screen.py).
+
+## S3 AWS description boundaries
+
+**Medium priority.** The [normalized capture](../tests/fixtures/help/captured.json) for `aws s3 cp` retains selected lines beneath `Options:`. Expanded text includes `Output:` and shell continuation fragments for both `--exclude` and `--recursive`. The two complete manual fixtures produced clean text in the review.
+
+1. Use [build_profile](../cli_help/discovery.py) with the command words and unchanged normalized text. Compare the parsed declarations, merged records, `view.details`, `view.expanded` and `view.searchable`. Inspect `--include` as a neighboring control.
+2. Compare the [native AWS reader](../cli_help/discovery_cloud.py) using [both complete capture sets](../tests/test_discovery_cloud_tools.py). Trace where the generic parser associates example lines with earlier declarations. Preserve legitimate prose and source attribution.
+3. If the boundary is reliable, scope the correction to the affected association or merge rule. Keep ambiguous examples as detached context when appropriate. Avoid a global deletion of repeated lines. If the normalized evidence is insufficient, document the limitation and reopening condition.
+
+**Acceptance.** Preserve one required value for `--exclude` and `--include`, zero for `--recursive`, valid syntax and the complete inventories. Check the entire Expanded pane through its last page. Add controls to [parser association](../tests/test_parser_association.py) and [rendered descriptions](../tests/test_display_regression_terminal.py).
+
+## U1 Show why an option matched
+
+1. Identify whether the selected row matched a flag, summary, argument, unit alias, longer description or source reference. Use the existing [search text and unit aliases](../cli_help/presentation.py). A hidden reference can explain a match even when the visible summary contains none of the query.
+2. Emphasize the matched text when it is visible. For a semantic or hidden match, offer a short reason such as “Matches unit” without exposing raw citations in the list. Keep the selection marker distinct from the match.
+3. Check `--ar`, `KiB/s`, mixed case, wide characters, combining marks, clipped summaries, scrolling and monochrome terminals. Map normalized matches back to the original display cells.
+
+**Acceptance.** Users can identify why a result appeared. Highlighting changes neither result order nor inserted text. Verify with [menu tests](../tests/test_menu_levels.py) and [terminal sanitization checks](../tests/test_terminal_sanitization.py).
+
+## U2 Keyboard reference
+
+1. Generate a short, context-sensitive guide from the effective bindings returned by [load_keys](../cli_help/ui.py). Choose a free, remappable key after checking [existing configurations](../config/keys.example.json). Preserve older custom bindings.
+2. Group actions by navigation, filtering, reading and accepting or cancelling. Distinguish Enter during search from Enter on a row. Include Shift+D, Space, brackets, the motion toggle and narrow-screen navigation.
+3. Restore the prior page, selection, filter and reading position on close. Keep printable keys available as search input.
+
+**Acceptance.** The guide fits or pages at 60×16, survives resizing and shows remapped keys accurately. Opening and closing it never inserts an option. Update the [controls table](usage.md#browser-controls) and example configuration together.
+
+## U3 Narrow terminal navigation
+
+**Recommendation.** Keep the three-screen layout opt-in while testing S2, a compact breadcrumb and U2. The baseline uses `CLI_HELP_NARROW_MENU=1` at 60–79 columns and split view from 80 columns. Compare the same search in the [79-column preview](assets/resize-review/phase2/A-apply-narrow.png) and [split layout](assets/resize-review/phase2/A-control-narrow.png).
+
+1. Show the current category and page while leaving room for the selected flag. Keep the full title reachable when clipped. Check Categories → Options → Details and the reverse path.
+2. Repeat the [resize cases](terminal-resize-review.md) and [five recorded scenarios](menu-demo-storyboards.md). Compare reading space, visible choices, required keypresses and recovery after an accidental move.
+3. Record a maintainer decision to retain opt-in, promote the layout or defer with a specific blocker. Before any default change, specify unset, enabled and disabled behavior for existing installations and new shells.
+
+**Acceptance.** Search, selection, reading position and editing survive both directions across the width boundary. The chosen default, overrides, screenshots and [preview instructions](usage.md#narrow-menu-preview) agree.
+
+## P1 Menu opening and search latency
+
+**First experiment.** Determine how much text preparation can safely wait until the user needs it. The following local medians cover seven warm CPU samples after one warm-up, with profiles already loaded and an 80×24 simulated screen.
+
+| Profile | Rows | Browser construction | First draw | Distinct rows requested through `Browser.text` during draw |
+| --- | ---: | ---: | ---: | ---: |
+| Git worktree remove | 3 | 0.39 ms | 0.42 ms | 3 |
+| rsync | 216 | 38.15 ms | 0.55 ms | 4 |
+| FFmpeg | 1,759 | 317.12 ms | 0.78 ms | 6 |
+
+Loading and validating the 76 profiles separately took about 63 ms. The constructor prepared every row. These component measurements exclude Bash startup and terminal I/O. Six visible requests do not establish that all other work can be eliminated. Filtering, category counts, shared value notes and searchable evidence can require additional rows.
+
+1. Profile [Browser construction](../cli_help/ui.py), [option_text and description_blocks](../cli_help/presentation.py), unit aliases and shared value formatting separately. Compare unfiltered opens with `ffmpeg -map` and `ffmpeg -rw_timeout`. Include rsync and the small Git control.
+2. With approval for any architectural change, pilot deferred formatting for off-screen rows. Reuse explanations within one open menu. Retain profile validation, custom override precedence, complete search and fresh text after editing or reopening a preview.
+3. Measure matched baseline and candidate opens on a quiet host. Follow the [measurement plan](menu-cost-measurements.md#measurement-plan) with 40 measured launches per primary comparison after warm-up. Separate CPU instrumentation from real key-to-complete-frame timings and memory sampling.
+4. Measure the first and repeated unit searches, scrolling, category changes, level changes, resizing, cancellation and insertion. Compare ordered results, exact text, cursor, memory and probe counts. Include custom profiles, discovery hits and misses, guarded identities, stale entries, mismatches and failed probes where relevant.
+5. If a trace identifies repeated work during redraw, test reusing matches for the active query or wrapping for the current option, width and level. Invalidate on relevant changes. If identity checks dominate discovery, verify the actual requests before considering reuse. Retain required identity checks and fallback behavior.
+
+**Decision rule.** Use the existing 30% large-menu median improvement target, improved p95, interaction and control p95 tolerance of the greater of 5 ms or 10%, and memory tolerance of the greater of 2 MiB or 5%. Reject a change that merely moves the delay to the first search or changes results. Record adoption or deferral with the measurements.
+
+The earlier [serial prose cache](serial-prose-reuse-experiment.md) saved only 4.4–5.4% at the median. The [worker experiments](menu-cost-measurements.md#worker-pools-and-cpu-limits) incurred substantial memory costs. Keep persistent indexes, selective profile loading and extra processes deferred pending separate evidence and architecture approval.
+
+## V1 Option relationships
+
+1. Start with one documented pair, such as the Git worktree list interaction between `-z` and `--porcelain`. Verify the exact command path, release and provider using the [Git inventory](git-stash-worktree-option-audit.md).
+2. Distinguish prerequisites, conflicts, overrides and related choices. Show them in Details with their conditions. Link to an existing option when available. Leave uncertain relationships as qualified guidance.
+3. Check the relationship when the other option is present, absent, repeated, aliased or beyond an argument boundary. Obtain approval for new metadata or grammar before extending validators, import, review and preservation workflows.
+
+**Acceptance.** The user can understand what to type next. The browser never adds or removes a related flag automatically. Provider-specific rules remain scoped to their source.
+
+## V2 Argument value browser
+
+**Suggested first feature for the next minor series.** Offer reviewed values after selecting an option. Start with [Git log](../profiles/git-log.json). Its current `--pretty` option takes an optional format. Bare `--pretty` selects the default. A named choice attaches with `=`.
+
+Illustrative menu, pending provider verification and interaction design:
+
+```text
+--pretty
+  (bare)    Use the default layout
+  oneline   One commit per line
+  short     Abbreviated commit description
+> medium    Standard commit information
+  full      Author and committer information
+  fuller    Additional date information
+  format:   Continue editing a custom format
+```
+
+1. Verify each literal, default and qualification against the matching manual. Decide how to enter the chooser, accept a bare option, go back and leave a custom value unfinished. Keep direct flag insertion available.
+2. Map supported values to the declared [argument forms](argument-syntax.md#value-forms). Preserve optional, required, attached, separate and repeated operands. Do not infer an enumerable list from free-form prose or pass pending text to a provider.
+3. Agree on any schema, editing or protocol changes first. Trace the choice through [context and insertion](../cli_help/core.py), [the Bash response](../cli_help/main.py), validation, authoring, review and collection round trips. Keep older profiles usable.
+4. Test bare `--pretty`, named `--pretty=oneline`, an unfinished custom format, unsupported input, a quoted suffix and cancellation at every level. Use reviewed literal spellings only. Keep arbitrary expressions in the user's shell editor.
+
+**Acceptance.** The chosen form appears exactly once with the correct separator and cursor. A missing value list leaves ordinary help usable. Closing the overall browser without accepting returns the original edit.
+
+## V3 Multiple option selection
+
+1. Define mark, unmark, review, apply and cancel actions. Pilot independent switches with no operands. Show their eventual order and exact inserted text before applying.
+2. Decide how to handle repeated options, aliases, conflicts, existing flags, order-sensitive arguments and incomplete values. Preserve order where it changes meaning. Keep unsupported combinations unavailable with a reason.
+3. Validate the complete proposed edit against the resolved command path and argument boundaries. Apply it as one buffer replacement. Preserve the existing single-selection path and avoid partial edits on failure.
+
+**Acceptance.** Exercise zero, one and several selections, changing categories and filters, undoing marks, resizing, cancelling, and inserting before a quoted Unicode suffix. Confirm the exact buffer, cursor and absence of execution through [Bash integration tests](../tests/test_bash_pty.py).
+
+## Later improvements
+
+| Task | Suggested steps | Acceptance |
+| --- | --- | --- |
+| L1 · Readable diagnostics | Add an optional text presentation of existing [doctor and explain reports](diagnostics.md). Show the matched path, source, configuration problem and suggested correction. Use [the existing diagnostics](../cli_help/diagnostics.py) as the data source. | Preserve JSON defaults, exit codes and redaction. Exercise missing tools, unsupported input and stale caches without probes, writes or disclosure of operands. |
+| L2 · Personal favourites | Decide persistence and storage scope first. Save only an explicit command path and selected option identity. Resolve against the active profile on each open. Support removal and flag stale entries. | Reordering or replacing a profile cannot silently substitute a new flag. Never store pending lines, values or search history. Check read-only locations and user separation. |
+| L3 · Collection management | Make source, override precedence and stale declarations easier to inspect before activation. Reuse [review](review.md), [collection inspection and recovery](collection-recovery.md) and existing backup checks. | A user can identify the active source, preview a change, reject it without writes and recover a selected backup after snapshot verification. |
+| L4 · Compatibility | Establish demand and obtain approval for each shell or platform. Document cursor units, quoting, keybinding conflicts, terminal ownership and installation behavior before proposing an adapter. Keep Bash as the verified baseline. | Require native tests for cancellation, Unicode, midline edits, resize, nonexecution, installation and removal before advertising support. |
+
+### Command coverage
+
+Prioritize evidence gaps over raw command counts. Reopen [provider findings](../ROADMAP.md#unresolved-provider-findings) when matching revisions, fixtures or approved argument forms become available. Examples include `ptardiff -h`, LXD wrappers, required preceding operands, punctuation aliases, delegated arguments and optional Noble packages.
+
+Identify the edition, image, executable path, provider and revision. Retain the source digest or fixed request and reply. Check spelling, arity and placement, then replay the [affected inventories](ubuntu-coverage-audit.md#reproducing-coverage-checks). Keep documented guidance when the evidence cannot justify an insertable declaration.
+
+## Code and test maintenance
+
+### Keep responsibilities clear
+
+Use [runtime data flow](runtime-architecture.md) to locate the code responsible for a change. The following file sizes describe the review snapshot and help locate substantial components. They are not targets for splitting files.
+
+| Component | Focus when touching this code |
+| --- | --- |
+| [discovery.py](../cli_help/discovery.py) · 1,747 lines | Keep source recognition, association, merging and caching distinguishable. Follow existing provider-specific readers when a format has its own grammar. Verify generic fallbacks against neighboring tools. |
+| [ui.py](../cli_help/ui.py) · 1,178 lines | Keep selection and search state in the browser. Share navigation decisions where both layouts behave alike. Check compact and split rendering separately. |
+| [value_semantics.py](../cli_help/value_semantics.py) · 966 lines | Retain one source of numerical validation and formatting. Exercise display, search, import and review paths when a rule changes. |
+
+Prefer small changes alongside the relevant feature. Preserve unrelated behavior and existing public interfaces. Review any proposed change to module ownership or architecture separately.
+
+### Shorten the development test cycle
+
+The recorded v0.6.0-alpha offline runs took roughly 47–52 minutes per target. In the separate [Python 3.14 timing estimates](../tests/ci-module-seconds.json), discovery-tier, essential and syntax terminal modules together account for about 1,496 of 2,502 module seconds. These estimates identify where to investigate. They do not predict savings.
+
+1. Time the specific edit loop with `CLI_HELP_TEST_TIMING=1`. Separate fixture setup, repeated helper launches, screen polling and actual test execution. Examine the [shared discovery checks](../tests/test_essential_terminal.py), [tier routes](../tests/test_discovery_tier_terminal.py) and [syntax screens](../tests/test_syntax_terminal.py).
+2. Extend the [impacted-test mapping](../tests/test-impact.json) beyond iproute2 and yq one family at a time. Include fixtures, profiles, shared consumers, numerical checks and insertion tests. Test a changed shared file, a deleted input and an unmapped path. Retain full discovery when scope is uncertain.
+3. Compare the selector's explanation and chosen IDs with the ordinary suite. Measure focused time and report missed cases. Remove repeated setup only when isolation, complete rendered cells, probe counts and failure diagnostics remain intact.
+4. Consider [result reuse](test-selection-plan.md#5-reuse-green-results-only-after-selection-works) only if focused runs remain costly. Invalidate on source, modes, tests, fixtures, binaries, target or environment changes and failed or interrupted runs. Preserve the full offline release matrix.
+5. Keep [hosted sharding](development.md#manual-three-shard-pilot) experimental. A new comparison needs a maintainer request, matching runner images and interpreter revisions, identical IDs, outcomes and skips, and wall time, queue time and runner-minute evidence.
+
+## Release follow-ups
+
+Recheck live state before acting. These items came from the [release follow-up record](../ROADMAP.md#remaining-work). Neither item requires changing the working program.
+
+- **v0.5.0-alpha.** The recorded public assets matched the superseded build. Compare all eleven downloads and the release body with the [corrected first build](release-candidate.md#files-for-the-existing-github-prerelease) for `9274a1a`. If the mismatch remains, the maintainer can replace the nine differing assets and apply the prepared body while retaining the tag and prerelease setting. Verify every download afterward or record an explicit deferral.
+- **v0.6.0-alpha and documentation CI.** The roadmap records verified downloads for `7b2b9c5` and a failed tag documentation job. Inspect the hosted run containing the [authenticated fallback](../scripts/retry_documentation_links.py). Distinguish an ordinary green link check from a run that exercised the fallback. Confirm exact revisions and cited line ranges. Keep unresolved targets failing. Record the run, commit, outcome and any remaining gap without exposing tokens.
+
+## Verification recipes
+
+### Manual Bash walkthrough
+
+Use a UTF-8 terminal with Bash 4.4+, Python 3.10+ with curses and `stty`. From the repository root, start a disposable session for bundled profiles. The clean environment keeps existing bindings and custom profile settings out of this check.
+
+```bash
+env -i HOME="$HOME" PATH="$PATH" TERM="$TERM" LC_ALL=C.UTF-8 INPUTRC=/dev/null \
+  CLI_HELP_DISCOVERY=off bash --noprofile --rcfile ./bash/interactive-help.bash -i
+```
+
+Type the pending inputs below **without pressing Enter at the Bash prompt**. Use Alt-H or Escape followed by h. Enter inside the menu accepts a row or applies a search. At the prompt, use Ctrl-E then Ctrl-U to discard the whole line before the next case.
+
+| Case | Manual steps | Expected result after the proposed change |
+| --- | --- | --- |
+| Exact flag | Type `rsync --force`, open help, inspect the highlight, accept it once inside the menu. | The pending option stays `--force`. No command runs. |
+| Midline value | Type `rsync --bwlimit "quoted path"`. Move the cursor immediately after the final `t` in `--bwlimit`. Open help and accept the intended row. | The line reads `rsync --bwlimit= "quoted path"` with the cursor after `=`. |
+| Cancel search | Type `rsync` followed by a space. Open help, note the category, type `/zz`, press Escape, then Escape again. | First Escape restores the original menu state. Second Escape restores the pending edit. |
+| Search by meaning | Open help after `rsync `, type `/KiB/s`, press Enter, then Shift+D twice. | The bandwidth option remains reachable at each level. Escape closes without insertion. |
+| Resize while reading | Open a long FFmpeg explanation in Expanded, page down, note a phrase, shrink and grow the terminal. | The phrase stays visible where space permits. The selection, cursor and pending line survive cancellation. |
+
+Repeat with `export CLI_HELP_NARROW_MENU=1` in the disposable shell. Use Right to enter Options and Details when needed and Left to return. Test 60×16, 79×24, 80×24 and a wide 100×24 control. Check a below-minimum resize, recovery, remapped keys and monochrome output for UI work. Use `unset CLI_HELP_NARROW_MENU` to return to the default. Exit the disposable shell from an empty prompt.
+
+Use [rendered-screen regressions](development.md#rendered-screen-regressions) for repeatable evidence. Capture wrapped rows, selection, cursor, history and restoration. Use fixture stubs and execution markers for nonexecution assertions. Keep generated captures in ignored reports and publish only reviewed media.
+
+### Focused host checks
+
+Follow the [sandbox requirements](development.md#isolated-local-debugging). Commands assume a prepared Linux host with Bubblewrap, GCC, Git and tmux. The runner copies tracked working-tree files. Add one `--include PATH` before the command separator for each required untracked input.
+
+The review used the following selection with the standard preflight. Recheck test names at the current revision.
+
+```bash
+python3 -I tests/run_sandbox.py -- bash tests/run.sh --selected \
+  test_core test_menu_levels test_parser_association test_discovery_cloud_tools \
+  test_documentation_links test_terminal_screen test_bash_pty \
+  test_context_diagnostics test_presentation_descriptions
+```
+
+For a smaller iteration, use the same command prefix through `--selected` followed by the relevant module names. Add tests for the new behavior. The groups below supplement the review selection.
+
+| Work | Relevant modules |
+| --- | --- |
+| Selection, reading, layout and visible matches | `test_menu_levels test_numerical_presentation test_terminal_screen test_terminal_sanitization` |
+| Parser scope and descriptions | `test_parser_association test_discovery_cloud_tools test_display_regression_terminal test_documentation_preservation` |
+| Argument forms and buffer edits | `test_argument_syntax test_invocation_expansion test_bash_pty test_syntax_terminal` |
+| Diagnostics, collections and edits | `test_context_diagnostics test_collection test_review_workflows test_numerical_authoring` |
+| Selector and workflow changes | `test_impacted_suite test_timed_unittest test_ci_shards test_documentation_links` |
+
+For an eligible local change, inspect the proposed selection before running it. Use the same base, target and included fixtures in both commands. A clean checkout compared to HEAD has no change to classify.
+
+```bash
+python3 -I tests/run_sandbox.py --target host --suite impacted --base HEAD --explain
+python3 -I tests/run_sandbox.py --target host --suite impacted --base HEAD
+```
+
+### Batch and release verification
+
+**Documentation.** Check navigation, anchors, examples and whitespace. With Lychee on PATH, run the [offline check](development.md#continuous-integration). Check untracked files separately for whitespace until tracked.
+
+```bash
+git diff --check
+git ls-files --cached --others --exclude-standard -z -- '*.md' |
+  xargs -0 -r lychee --config lychee.toml --offline --no-progress
+```
+
+**Runtime or provider inputs.** Reconcile source facts and review fingerprints before refreshing them. Run both profile collections and the strict numerical check. Resolve stale reviews against the underlying evidence.
+
+```bash
+python3 -B cli_help/main.py --check
+CLI_HELP_DRIVERS="$PWD/config/drivers.example" python3 -B cli_help/main.py --check
+python3 -B scripts/check_numerical_coverage.py --mode strict --summary
+```
+
+**Accepted program changes.** Combine related checks on `host`, `noble310` and `noble312`. Replay both Ubuntu editions when their inputs change. Follow [the batch procedure](../ROADMAP.md#how-to-audit-a-batch) for frozen inputs, one ordinary unsharded offline suite per target and accounting for skipped cases.
+
+**Release candidates.** Set the version and changelog in shipping order. Build twice, compare all outputs and use the first build with the historical upgrade fixture for [exact-package verification](release-candidate.md#final-source-and-package-checks). Check installed prefixes, screenshots, checksums and the source manifest. Report local, hosted and publication results separately.
+
+## Handoff template
+
+Use the applicable fields in the existing roadmap or audit entry. Keep temporary logs in `tests/reports/`. A reviewer should be able to repeat the check from the revision and fixture descriptions without access to an earlier conversation.
+
+```text
+Task ID and user-visible outcome
+Requested scope and explicit decisions
+Baseline commit, VERSION, working-tree changes and target
+Command path, provider revision, fixture path and digest
+Reproduction steps, terminal size and expected result
+Observed behavior before and after
+Files changed and behavior preserved
+Checks run, exit status, passed, failed, skipped and reasons
+Timing method, median, p95 and memory when relevant
+Evidence locations and remaining uncertainty
+Disposition and next action or reopening condition
+```
