@@ -83,6 +83,17 @@ class DirectPackagedGitTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, (args, result.stderr, result.stdout))
         return result.stdout
 
+    def test_worktree_nul_requires_active_porcelain(self):
+        """Check the worktree list prerequisite in either order and after a reset."""
+        for args in (("-z",), ("--porcelain", "--no-porcelain", "-z")):
+            result = self.invoke("worktree", "list", *args)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"--porcelain", result.stderr)
+        expected = self.git("worktree", "list", "--porcelain", "-z")
+        self.assertTrue(expected.endswith(b"\0\0"))
+        self.assertEqual(self.git("worktree", "list", "-z", "--porcelain"), expected)
+        self.assertEqual(self.git("worktree", "list", "--no-porcelain", "--porcelain", "-z"), expected)
+
     def test_help_ownership_against_fixed_usage(self):
         """An empty executable search path distinguishes manual dispatch from built-in usage."""
         empty = self.base / "empty"

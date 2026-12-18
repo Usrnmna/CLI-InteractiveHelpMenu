@@ -37,6 +37,13 @@ The maintainer accepted Categories → Options → Details for the preview, the 
 - [x] Repeat the six resize cases, S1 selection, S2 cancellation and [five demos](docs/menu-demo-storyboards.md). The guide, filter, selected option, reading phrase and exact edits survived the tested transitions. The existing [Ctrl-L recovery](docs/terminal-resize-results.md#f-recovery) still applies after growing a wrapped Bash prompt. [Current captures](docs/terminal-resize-review.md#resize-replay)
 - [x] Verify U3 on all three local targets. Each full offline run completed 2,123 tests with zero failures and the same skips as U2. All 1,204 simulated Details round trips restored the original cells. [Results and skip reasons](docs/audit-history.md#final-u3-offline-runs)
 
+#### Coordinated Git milestone
+
+- [x] Implement [V1 option relationships](docs/development-recommendations.md#v1-option-relationships). Show prerequisite state, conflicts, overrides and related rows in the bundled worktree list and log menus. Press `r` to follow a link without inserting a flag. [Updated walkthrough](docs/menu-demo-storyboards.md#3-git--list-worktrees-for-a-script)
+- [x] Implement [V2 argument choices](docs/development-recommendations.md#v2-argument-value-browser). Press `v` on `git log --pretty` for the bare form, five named layouts and two custom prefixes. Direct Enter keeps the existing equals spelling.
+- [x] Implement [V3 multiple option selection](docs/development-recommendations.md#v3-multiple-option-selection). Mark reviewed `git log` switches with `x`, review with Shift+X or Enter, and confirm one ordered edit. Reject unsupported combinations without losing earlier marks. [Controls and limits](docs/usage.md#git-option-controls)
+- [x] Verify the [combined milestone](docs/development-recommendations.md#consolidated-verification) in Phase 5. Keep operand-taking batches and additional providers deferred pending separate source and interaction review. The next independent proposal is [L1 readable diagnostics](docs/development-recommendations.md#later-improvements).
+
 ### Phase 3 · Reconcile provider evidence and discovery
 
 #### AWS help excerpts
@@ -74,6 +81,8 @@ The Ubuntu handoff is complete. The Noble package trigger is tracked in Phase 3.
 | The maintainer requests another hosted sharding pair and matching runner images are available per target | Reuse the manual workflow. Run the timed control and three-shard pilot on the same commit with matching image and interpreter revisions for every target. Require equal test IDs, outcomes and skip reasons, successful required jobs, and recorded wall time, queue time and runner-minutes. The previous pair matched 2,066 IDs and outcomes per target, and its required image comparison failed. Keep ordinary unsharded CI until a valid pair succeeds and the maintainer separately approves a default change. [Recorded comparison](docs/audit-history.md#hosted-sharding-comparison-at-v050-alpha) · [Manual workflow](docs/development.md#manual-three-shard-pilot) |
 
 ### Phase 5 · Verify and close the ready batch
+
+- [x] Verify V1–V3 together on all three offline targets. Each passed 241 focused checks with one Windows skip and all 15 rendering rechecks. The three unsharded runs each discovered 2,146 tests with no failures. All 20 new cases passed. P1 skip reasons and the frozen inputs matched. [Evidence and final results](docs/audit-history.md#coordinated-git-milestone)
 
 - [x] Verify P1 across all three offline targets. Each run discovered 2,126 tests, with no failures and the same skips as U3. The working tree and fixtures matched throughout the runs. [Final results](docs/audit-history.md#final-p1-offline-runs)
 

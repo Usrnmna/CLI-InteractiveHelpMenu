@@ -89,9 +89,8 @@ descriptions, required `=VALUE` and uppercase argument placeholders, and optiona
 brace-delimited choice sets are also recognized. Documentation headings become
 categories. Man descriptions are
 merged with help-output descriptions, and every extracted option includes a
-source label. ANSI styling and manual-page overstrikes are removed. Only literal
-validated flags can be inserted; descriptions and examples cannot become shell
-code. Argument requirements and categories are inferred, not authoritative.
+source label. ANSI styling and manual-page overstrikes are removed. Discovery inserts only validated literal flags. Descriptions and examples
+cannot become shell code. Argument requirements and categories are inferred, not authoritative.
 Unusual formatting, non-GNU flag syntax, and undocumented options may be missed.
 Bracketed option groups in npm subcommand help are recognized within an explicit
 options section. Usage and example sections are excluded. Multiword and
@@ -357,6 +356,11 @@ position inside that token. Other arguments, quoting, and whitespace are
 preserved. Insertion at an empty argument adds the selected option at the cursor.
 Bash's `bind -x` interface exposes character offsets in a UTF-8 locale. The
 helper uses those offsets when editing and returning the cursor position.
+
+The bundled [Git actions](usage.md#git-option-controls) use a fixed list of
+literal layouts and switches. No pending argument, search text or proposed
+edit is sent to Git. The helper checks a marked batch again before applying
+one replacement. Cancelling the menu discards the entire proposal.
 
 This prototype accepts single simple commands with balanced quotes and ordinary
 backslash escapes. It rejects pipelines, redirection, compound commands,

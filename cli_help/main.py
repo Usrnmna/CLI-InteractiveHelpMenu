@@ -53,7 +53,7 @@ def choose_option(context, keys):
             os.dup2(terminal.fileno(), 0)
             os.dup2(terminal.fileno(), 1)
             try:
-                return curses.wrapper(run_browser, context.profile, context.query, keys)
+                return curses.wrapper(run_browser, context.profile, context.query, keys, choices=context.choices)
             except curses.error as error:
                 raise HelpError(f"The terminal cannot display the browser: {error}") from error
     finally:
@@ -165,7 +165,9 @@ def main():
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
         custom = os.environ.get("CLI_HELP_PROFILES")
-        profiles = load_profiles(ROOT / "profiles", Path(custom).expanduser() if custom else None)
+        bundled_commands = set()
+        profiles = load_profiles(ROOT / "profiles", Path(custom).expanduser() if custom else None,
+                                 bundled_commands=bundled_commands)
         driver_directory = os.environ.get("CLI_HELP_DRIVERS")
         drivers = load_driver_registry(Path(driver_directory).expanduser() if driver_directory else None)
         if args.list_drivers:
@@ -197,7 +199,7 @@ def main():
         line, point = buffer_input()
         context = find_context(line, point, profiles,
                                discover=lambda command, subcommands=(), **invocation: discover(command, settings, subcommands=subcommands, driver_registry=drivers, **invocation),
-                               driver_registry=drivers)
+                               driver_registry=drivers, bundled_commands=bundled_commands)
         selected = choose_option(context, keys)
         if selected is None:
             return 0

@@ -18,6 +18,10 @@
     "detail_page": ["space"],
     "cycle_detail": ["D"],
     "toggle_summary_scroll": ["m"],
-    "keyboard_help": ["?", "f1"]
+    "keyboard_help": ["?", "f1"],
+    "related_option": ["r"],
+    "choose_value": ["v"],
+    "mark_option": ["x"],
+    "review_marks": ["X"]
   }
 }

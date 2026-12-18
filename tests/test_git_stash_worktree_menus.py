@@ -112,6 +112,57 @@ class GitMenuTests(TerminalTestCase):
             shell.keys(*(["Left"] * len(suffix)))
         return shell
 
+    def test_dependency_jump_and_presence_in_readline(self):
+        """Follow a missing prerequisite, insert it explicitly and check the next menu."""
+        shell = self.pending("git worktree list -z", "", 80, 24)
+        state = shell.open_menu()
+        self.assertIn("Requires --porcelain (missing).  r jump", " ".join(state.cells))
+        shell.keys("r")
+        shell.wait_for(lambda state: state.selected_row.startswith("> --porcelain "))
+        shell.cancel("Enter")
+        prefix = "git worktree list --porcelain "
+        self.assertEqual(shell.read_buffer(), (prefix, len(prefix)))
+        shell.open_menu()
+        shell.keys("Down")
+        shell.wait_for(lambda state: "Requires --porcelain (present)" in " ".join(state.cells))
+        shell.cancel()
+        self.assertEqual(shell.read_buffer(), (prefix, len(prefix)))
+        self.assertFalse(shell.executed.exists())
+
+    def test_git_review_survives_resize_and_removal(self):
+        """Keep the exact preview and block acceptance while the screen is too small."""
+        suffix = '  HEAD -- "résumé 界"'
+        shell = self.pending("git log ", suffix, 80, 24)
+        shell.open_menu()
+        shell.keys("x", "Down", "x", "X")
+        shell.wait_for(lambda state: "--oneline --graph" in state.cells)
+        for columns in (79, 60, 59, 80):
+            state = shell.resize(columns, 16)
+            if columns < 60:
+                self.assertIn("Resize to 60", state.cells[0])
+                shell.keys("Enter")
+            else:
+                self.assertIn("--oneline --graph", state.cells)
+        shell.keys("x")
+        shell.wait_for(lambda state: "--graph" in state.cells and "--oneline" not in " ".join(state.cells))
+        shell.cancel("Enter")
+        self.assertEqual(shell.read_buffer(), ("git log --graph" + suffix, 16))
+        self.assertFalse(shell.executed.exists())
+
+    def test_git_layout_resize_and_return_to_filtered_option(self):
+        """Leave the chooser without losing the initial filter or moving Readline."""
+        prefix = "git log --pretty"
+        shell = self.pending(prefix, "", 60, 16)
+        shell.open_menu()
+        shell.keys("v", "End")
+        shell.wait_for(lambda state: "--pretty=tformat:" in state.cells)
+        self.assertIn("--pretty=tformat:", shell.resize(100, 24).cells)
+        shell.keys("Escape")
+        shell.wait_for(lambda state: "Filter: --pretty" in " ".join(state.cells))
+        shell.cancel()
+        self.assertEqual(shell.read_buffer(), (prefix, len(prefix)))
+        self.assertFalse(shell.executed.exists())
+
     def test_all_rows_summaries_and_complete_details(self):
         for path in STASH_WORKTREE:
             self.check_rendered_rows(path)
@@ -124,10 +175,11 @@ class GitMenuTests(TerminalTestCase):
 
     def check_rendered_rows(self, path):
         """Read the selected row and every visible Details line, including formatted value guidance."""
+        from git_choices import reviewed_choices
         data = profile(path)
         prefix, suffix = f"git {path} ", ' "quoted suffix"'
         shell = self.pending(prefix, suffix, 240, 150)
-        shell.verify_profile(data)
+        shell.verify_profile(data, choices=reviewed_choices(data, [], []))
         shell.cancel()
         self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
         self.assertFalse(shell.executed.exists())

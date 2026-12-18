@@ -48,6 +48,8 @@ Linux, Bash 4.4+, Python 3.10+ with standard-library `curses`, a UTF-8 terminal 
 | Read more Details | **Space**, or **[** / **]** | Page overflowing text or scroll one line. Resizing rewraps the text around the reading position. |
 | Choose or cancel | **Enter** on an option, or **Esc** | Insert the literal spelling at the cursor, or restore the edit. A quoted operand after the cursor stays in place. |
 
+In the development checkout, [Git option controls](docs/usage.md#git-option-controls) can take you to a prerequisite with **r**. In `git log`, press **v** on `--pretty` to choose a layout, or **x** on supported switches to mark them. Press **Shift+X** to review the exact text and **Enter** to apply it once.
+
 ### Read the value before you insert it
 
 A bare `5000` for rsync’s bandwidth limit means **5,000 KiB/s**. FFmpeg’s `-b:v` uses **bits per second**. Search by unit to find the right option. Expanded Details groups related input spellings with their meanings, including qualifications for individual tools and versions.

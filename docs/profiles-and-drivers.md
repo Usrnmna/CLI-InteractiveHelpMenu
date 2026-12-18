@@ -52,6 +52,9 @@ python3 cli_help/main.py --check
 ```
 
 A custom profile replaces a bundled profile with the same `command` path.
+The [Git option controls](usage.md#git-option-controls) apply only to the
+bundled definitions. Copying a profile into the custom directory disables
+those actions for that path, even if the option names are identical.
 Two profiles defining the same command within one directory are rejected.
 Profiles contain data only. Ordinary option names use literal flag syntax;
 structured keyword and concrete colon-selector forms are described below.

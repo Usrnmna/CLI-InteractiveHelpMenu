@@ -161,7 +161,8 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | `[` / `]` | Scroll the selected explanation one line, including a clipped category title |
 | `/` | Edit the search filter |
 | Ctrl-U | Clear the filter |
-| Enter | Insert the selected option; in the category pane, focus its options |
+| Enter | Open the focused category, insert the selected option or review marked Git switches |
+| `r`, `v`, `x`, Shift+X | [Git option controls](#git-option-controls) for related options, layouts, marking and review |
 | Escape, Ctrl-C, or `q` | Cancel without changing the pending input |
 
 While editing a search, Backspace removes one character and Ctrl-U clears the
@@ -217,6 +218,53 @@ Color terminals use separate accents for option names, headings and shortcuts
 when their palette supports enough contrasting pairs. `NO_COLOR=1` preserves
 the layout, markers and emphasis in monochrome.
 
+### Git option controls
+
+These shortcuts are available in the development checkout for the bundled
+`git worktree list` and `git log` menus. Custom replacements, discovery results
+and review previews keep their existing controls. During search the printable
+shortcuts type into the filter.
+
+**Check a relationship.** Open Alt-H on `git worktree list -z`. Details shows
+whether `--porcelain` is missing, present, disabled by a reset or uncertain.
+Press **r** to clear the filter and jump to the linked option. Enter now
+replaces `-z` with `--porcelain`. Reopen help to add `-z` separately.
+The jump alone leaves the line untouched. In `git log`, try `-g` with
+`--reverse` or compare `--no-walk` and `--do-walk`. The hints cover selected
+relationships only. They do not validate a whole command or prevent direct
+insertion. [Worktree walkthrough](menu-demo-storyboards.md#3-git--list-worktrees-for-a-script)
+
+**Choose a layout.** Open Alt-H on `git log --pretty`. Direct Enter inserts
+`--pretty=` for manual entry. Press **v** to see the choices, use ↑↓ to move,
+then check the **Insert** preview and press Enter.
+
+| Choice | Pending text and cursor |
+| --- | --- |
+| (bare) | `--pretty` with the cursor past the separator. Git uses medium. |
+| `oneline`, `short`, `medium`, `full`, `fuller` | The name follows `=`, as in `--pretty=oneline`. The cursor moves past the separator. |
+| `format:`, `tformat:` | The cursor stays immediately after the colon in `--pretty=format:` or `--pretty=tformat:`. Finish the format and any quoting in Bash. |
+
+**Insert several switches.** After `git log `, open Alt-H and focus Options.
+Press **x** on `--oneline`, move down to `--graph` and press **x** again.
+A star marks each choice. **Shift+X** or **Enter** in Options opens the review.
+Check the proposed `--oneline --graph`, then press **Enter** to apply both in
+one edit. Press **x** on a marked row in either screen to unmark it. Removing
+the last mark returns to ordinary selection. Marks retain their order across
+categories, filters and resizes. Marking a row again after removal appends it.
+
+- Eligible switches are `--oneline`, `--graph`, `--all`, `--first-parent`,
+  `--no-merges`, `--reverse`, `--mailmap` and its alias `--use-mailmap`.
+- Repeats, duplicate aliases and conflicts such as `--graph` with `--reverse`
+  leave prior marks intact and display a reason. The check includes switches
+  on either side of the token being replaced, up to `--`. Other existing
+  switches, ambiguous argument boundaries and incomplete separate values
+  require individual editing. Start at an empty position to preserve every
+  existing token. Clear all marks before choosing a layout.
+- In either panel **Esc** or **q** goes back. Leaving review keeps remaining
+  marks. **Ctrl-C** cancels the whole menu. Cancelling the browser restores
+  the original line and character cursor. Only Enter at the Bash prompt runs
+  the command.
+
 ### Keyboard reference
 
 Press **?** or **F1** in the browser to check the keys for the current pane
@@ -227,7 +275,7 @@ setting. In a collection preview, the selection action inspects an option.
 
 - **During search**, F1 shows filtering first. Printable keys, including
   `?`, `q` and `m`, still type into the filter. Enter applies the search.
-  Enter on an option after applying the filter inserts it.
+  Enter on an option after applying the filter inserts it or opens a pending Git review.
 - **In the guide**, PageUp and PageDown or ↑ and ↓ change pages. Space
   advances and wraps to the first page. The counter updates after a resize.
   At 60×16 the default guide uses two pages.
@@ -263,7 +311,7 @@ Use **→** to read the selected option at that level on the Details screen, whe
 | Screen | Actions |
 | --- | --- |
 | Categories | Select a category with ↑↓ and open it with → or Enter. Use / to search and Escape during search to return to Categories. A single category or an initial filter opens directly in Options. |
-| Options | Read short summaries. Press → for Details, Enter to insert, or ← for Categories. Use / to search. `Search` shows an edit in progress and `Filter` shows the applied query. |
+| Options | Read short summaries. Press → for Details, Enter to insert or review marks, or ← for Categories. Use / to search. `Search` shows an edit in progress and `Filter` shows the applied query. |
 | Details | Read the selected option at full width. Space advances a page, and `[` or `]` moves one line. ← returns to Options. Esc cancels the entire menu. |
 
 On overflowing Details pages the development checkout shows the visible
@@ -411,6 +459,11 @@ opens the guide. Keep a function key such as `f1` or `f6` in `keyboard_help`
 to use the guide during search. A printable-only binding leaves that shortcut
 unavailable while typing. The same page and movement bindings work in the
 guide and the browser.
+
+The Git actions are `related_option` (`r`), `choose_value` (`v`),
+`mark_option` (`x`) and `review_marks` (`X`). If a previous binding already
+uses one of these keys, it keeps the key. Assign the new action a free key
+to enable that shortcut. Enter in Options still opens review with marks.
 
 The example file lists the actions and default key names. A key may also be
 one printable character. Duplicate assignments, unknown actions, and empty

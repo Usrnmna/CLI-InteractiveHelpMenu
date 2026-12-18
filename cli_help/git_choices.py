@@ -1,0 +1,202 @@
+"""Reviewed Git menu actions for bundled profiles. Never retain operand text."""
+
+from dataclasses import dataclass
+
+from arguments import option_tokens, value_forms
+from errors import HelpError
+
+
+WORKTREES = ("git", "worktree", "list")
+LOG = ("git", "log")
+# Stable literal forms in the reviewed git-log manuals. The empty value
+# denotes bare --pretty, distinct from the normal direct insertion --pretty=.
+PRETTY = {
+    "": "Use the default medium layout",
+    "oneline": "Commit ID and subject",
+    "short": "Author and subject",
+    "medium": "Author, date and message",
+    "full": "Author, committer and message",
+    "fuller": "Both identities and both dates",
+    "format:": "Continue a custom format in Bash",
+    "tformat:": "Custom format with a record terminator",
+}
+# Only reviewed, operand-free effects can participate in a batch. Keep
+# aliases literal in the preview but compare their common effect for duplicates.
+MARKABLE = frozenset(("--oneline", "--graph", "--all", "--first-parent", "--no-merges",
+                       "--reverse", "--mailmap", "--use-mailmap"))
+ALIASES = {"--use-mailmap": "--mailmap", "-g": "--walk-reflogs"}
+CONFLICTS = (
+    ("--reverse", "--graph"), ("--reverse", "--walk-reflogs"),
+    ("--graph", "--no-walk"), ("--merges", "--no-merges"),
+    ("--mailmap", "--no-mailmap"), ("--mailmap", "--no-use-mailmap"),
+    ("--oneline", "--pretty"), ("--oneline", "--format"),
+)
+
+
+@dataclass(frozen=True)
+class GitEdit:
+    """A menu proposal. Only checked literal spellings may cross into the buffer."""
+
+    flags: tuple[str, ...]
+    value: str | None = None
+
+
+@dataclass(frozen=True)
+class GitChoices:
+    """Option spellings on either side of the editable token, excluding its value."""
+
+    command: tuple[str, ...]
+    before: tuple[str, ...]
+    after: tuple[str, ...]
+    uncertain: bool
+    protected_token: bool
+
+    def check_marks(self, rows, flags):
+        """Reject a whole batch on ambiguous boundaries, repeats or conflicting effects."""
+        if self.command != LOG or not flags:
+            raise HelpError("Mark at least one reviewed git log switch.")
+        if self.uncertain or self.protected_token:
+            raise HelpError("Check argument boundaries or use an empty position.")
+        existing = self.before + self.after
+        seen = set()
+        for flag in flags:
+            row = rows.get(flag)
+            if flag not in MARKABLE or not row or row.get("argument") or row.get("kind", "flag") != "flag":
+                raise HelpError("Only reviewed switches without values can be marked.")
+            effect = ALIASES.get(flag, flag)
+            if effect in seen:
+                raise HelpError("This switch or an alias is already marked.")
+            seen.add(effect)
+        for flag in existing:
+            effect = ALIASES.get(flag, flag)
+            if effect in seen:
+                raise HelpError("This switch or an alias is already on the line.")
+            seen.add(effect)
+        for first, second in CONFLICTS:
+            if first in seen and second in seen:
+                raise HelpError(f"Cannot combine {first} with {second}.")
+        if any(flag not in MARKABLE for flag in existing):
+            raise HelpError("Other switches on the line need individual review.")
+
+    def values(self, option):
+        """Offer layouts only for the reviewed optional, single, equals-style row."""
+        if (self.command == LOG and not self.protected_token and option and option["flag"] == "--pretty"
+                and option.get("argument") == "FORMAT" and option.get("argument_optional")
+                and option.get("argument_count", 1) == 1 and option.get("argument_style") == "equals"):
+            return PRETTY
+        return {}
+
+    def replacement(self, profile, edit):
+        """Check the proposal against the active rows and return text and cursor attachment."""
+        if tuple(profile["command"]) != self.command or "discovery" in profile:
+            raise HelpError("The active profile does not support this edit.")
+        rows = {row["flag"]: row for category in profile["categories"] for row in category["options"]}
+        if edit.value is None:
+            self.check_marks(rows, edit.flags)
+            return " ".join(edit.flags), False
+        if edit.flags == ("--pretty",) and edit.value in self.values(rows.get("--pretty")):
+            text = "--pretty" + ("=" + edit.value if edit.value else "")
+            return text, edit.value in ("format:", "tformat:")
+        raise HelpError("Choose a reviewed value for this option.")
+
+    def relationship(self, flag):
+        """Describe the effect of inserting this flag here and name its related row."""
+        existing = self.before + self.after
+        if self.command == WORKTREES:
+            if flag == "-z":
+                modes = [f for f in existing if f in ("--porcelain", "--no-porcelain")]
+                if self.uncertain:
+                    state = "check the other arguments"
+                elif modes and modes[-1] == "--porcelain":
+                    state = "present"
+                elif modes:
+                    state = "disabled by --no-porcelain"
+                else:
+                    state = "missing"
+                return f"Requires --porcelain ({state}).", "--porcelain"
+            if flag == "--porcelain":
+                later = [f for f in self.after if f in ("--porcelain", "--no-porcelain")]
+                if later and later[-1] == "--no-porcelain":
+                    return "Check later --no-porcelain before using -z.", "-z"
+                return "Related -z uses NUL between fields.", "-z"
+        if self.command == LOG:
+            # Report active modes in command order. Unknown words can hide a
+            # reset or an operand, so limit uncertain cases to general guidance.
+            if self.uncertain:
+                existing = ()
+            walk = [f for f in existing if f in ("--no-walk", "--do-walk")]
+            later = [f for f in self.after if f in ("--no-walk", "--do-walk")]
+            if flag in ("--reverse", "-g", "--walk-reflogs"):
+                others = ("-g", "--walk-reflogs", "--graph") if flag == "--reverse" else ("--reverse",)
+                hit = next((other for other in others if other in existing), None)
+                message = "Conflicts with " + (hit or " / ".join(others))
+                return message + (" (present)." if hit else "."), hit or others[0]
+            if flag == "--graph":
+                if "--reverse" in existing:
+                    return "Conflicts with --reverse (present).", "--reverse"
+                if walk and walk[-1] == "--no-walk":
+                    return "Conflicts with --no-walk (present).", "--no-walk"
+                return "Conflicts with --no-walk or --reverse.", "--no-walk"
+            if flag == "--do-walk":
+                if not self.uncertain and later and later[-1] == "--no-walk":
+                    return "Check later --no-walk before overriding.", "--no-walk"
+                if walk and walk[-1] == "--no-walk":
+                    return "Overrides --no-walk (present earlier).", "--no-walk"
+                return "Overrides an earlier --no-walk.", "--no-walk"
+            if flag == "--no-walk":
+                if not self.uncertain and later and later[-1] == "--do-walk":
+                    return "Overridden by --do-walk (present later).", "--do-walk"
+                if "--graph" in existing:
+                    return "Conflicts with --graph (present).", "--graph"
+                return "A later --do-walk overrides this choice.", "--do-walk"
+            if flag == "--pretty":
+                return "Related --format= requires an attached layout.", "--format="
+            if flag == "--format=":
+                return "Related --pretty can omit the layout.", "--pretty"
+        return "", ""
+
+
+def _switches(words, options):
+    """Read declared Git options until --, skipping their operands and flagging ambiguity."""
+    flags = []
+    remaining = 0
+    for word in words:
+        if remaining:
+            remaining -= 1
+            continue
+        if word == "--":
+            break
+        if not word.startswith("-"):
+            continue
+        # A documented reset can affect -z without having an insertable row.
+        if word == "--no-porcelain" and "--porcelain" in options:
+            flags.append(word)
+            continue
+        try:
+            parsed = option_tokens(word, options)
+        except HelpError:
+            return tuple(flags), True
+        if not parsed:
+            return tuple(flags), True
+        for name, option, attached in parsed:
+            if attached and not option.get("argument"):
+                return tuple(flags), True
+            flags.append(name)
+            if option.get("argument") and not option.get("argument_optional"):
+                remaining = option.get("argument_count", 1) - int(attached)
+    return tuple(flags), bool(remaining)
+
+
+def reviewed_choices(profile, before, after, query=""):
+    """Scope assistance to the two reviewed paths and known option spellings."""
+    command = tuple(profile["command"])
+    if command not in (WORKTREES, LOG) or "discovery" in profile:
+        return None
+    options = {row["flag"].rstrip("="): row for category in profile["categories"] for row in category["options"]}
+    left, left_unknown = _switches(before, options)
+    right, right_unknown = _switches(after, options)
+    # Replacing a value-taking flag could orphan its following operand.
+    active = options.get(query, {})
+    protected = query == "--" or bool(active.get("argument") and not active.get("argument_optional")
+                                      and "separate" in value_forms(active))
+    return GitChoices(command, left, right, left_unknown or right_unknown, protected)

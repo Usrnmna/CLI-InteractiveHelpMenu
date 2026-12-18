@@ -32,12 +32,12 @@ Python process for each request and passes `CLI_HELP_LINE` and `CLI_HELP_POINT`.
 Curses draws and reads keys through the controlling terminal while the helper
 reserves its original stdout for `cursor\0line\0`. Bash applies an edit only
 when it reads two fields and the cursor is numeric.
-Enter in the menu inserts an option. A subsequent Enter in Bash
+Accepting an option or a reviewed edit updates the buffer. A subsequent Enter in Bash
 can execute the resulting line. Bash checks the terminal size before and after
 the helper and requests a Readline redraw if it changed. The optional native
 `cli-help` command uses `execvp` to replace its own process with Python for
 runtime modes. The Alt-H binding invokes Python directly.
-[Bash adapter](../bash/interactive-help.bash#L13) · [Python entry point](../cli_help/main.py#L65) · [Native launcher](../native/cli_help.c#L14)
+[Bash adapter](../bash/interactive-help.bash#L13) · [Python entry point](../cli_help/main.py#L66) · [Native launcher](../native/cli_help.c#L14)
 
 
 The curses browser presents the same selected option and filter in both layouts. At 60–79 columns an opt-in narrow view gives Categories, Options and Details their own screens. The path and counter come from the current screen and filtered rows. The search editor uses the same row as in split view. The keyboard guide wraps full command and category names without changing the list or reading area.
@@ -92,7 +92,7 @@ executable usually changes the cache key. The key tracks the `man` executable
 and `MANPATH`, so a manual page edited in place may need expiry or an explicit
 `--discover ... --refresh`. Discovery subprocesses receive fixed documentation
 arguments without the pending line's operands or option values.
-[Profile loader](../cli_help/core.py#L157) · [Context resolver](../cli_help/core.py#L224) · [Driver loader](../cli_help/drivers.py#L115) · [Discovery and cache](../cli_help/discovery.py#L1574)
+[Profile loader](../cli_help/core.py#L171) · [Context resolver](../cli_help/core.py#L244) · [Driver loader](../cli_help/drivers.py#L115) · [Discovery and cache](../cli_help/discovery.py#L1591)
 
 ## 3. Work while the menu is open
 
@@ -108,8 +108,26 @@ flowchart TD
     G -->|"Ctrl-C"| E
     W -->|"Navigation, search or level key"| U["Update selection, focus, filter, detail level or scroll"]
     U --> R
+    W -->|"Choose layout or review marks"| V["Preview exact insertion"]
+    V -->|"Back"| R
+    V -->|"Apply or cancel"| E
     W -->|"Accept or cancel"| E["Return selection or close"]
 ```
+
+The [Git controls](usage.md#git-option-controls) use the active command path
+and bundled ownership recorded by [the loader](../cli_help/core.py). A custom
+override removes that path from eligibility. For the two supported paths,
+[git_choices.py](../cli_help/git_choices.py) reads declared switch spellings
+on either side of the replacement span, skips operands and stops at `--`.
+The derived state retains no operand text. Relationship hints are display-only
+and leave the search index unchanged.
+
+Marks belong to one browser. The chooser and review pause summary scrolling.
+Both the preview and `insert_option` check the proposal against the resolved
+profile and the reviewed literals. A completed value or batch shares the
+single-option separator and character-cursor logic. Custom layout prefixes
+stay attached. Errors return no partial edit. The two-field Bash protocol,
+profile and driver formats, review and collection round trips are unchanged.
 
 The browser prepares display, detail and search text for every row of the
 selected profile before drawing. A row's cleaned summary supplies both the

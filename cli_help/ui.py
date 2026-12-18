@@ -12,6 +12,7 @@ import time
 import unicodedata
 
 from core import HelpError, read_json
+from git_choices import GitChoices, GitEdit, LOG, MARKABLE
 from menu_units import search_alias
 from presentation import option_label, option_text, terminal_prose, value_text
 from terminal_text import strip_terminal_sequences
@@ -26,6 +27,8 @@ DEFAULT_KEYS = {
     "search": ["/"], "clear_search": ["ctrl-u"],
     "detail_up": ["["], "detail_down": ["]"], "detail_page": ["space"], "cycle_detail": ["D"],
     "toggle_summary_scroll": ["m"], "keyboard_help": ["?", "f1"],
+    "related_option": ["r"], "choose_value": ["v"],
+    "mark_option": ["x"], "review_marks": ["X"],
 }
 
 NAMED_KEYS = {
@@ -55,10 +58,11 @@ def load_keys(path: Path | None = None) -> dict:
                 key for key in DEFAULT_KEYS["keyboard_help"]
                 if not any(isinstance(values, list) and key in values for values in document["keys"].values())
             ]
-        # Preserve older bindings that already assign m to another action.
-        if "toggle_summary_scroll" not in document["keys"] and any(
-                isinstance(values, list) and "m" in values for values in document["keys"].values()):
-            del bindings["toggle_summary_scroll"]
+        # Keep older configurations that already use a new optional shortcut.
+        for action in ("toggle_summary_scroll", "related_option", "choose_value", "mark_option", "review_marks"):
+            if action not in document["keys"] and any(
+                    isinstance(values, list) and bindings[action][0] in values for values in document["keys"].values()):
+                del bindings[action]
         if "cycle_detail" not in document["keys"]:
             occupied = {key for action, values in bindings.items() if action != "cycle_detail"
                         and isinstance(values, list) for key in values if isinstance(key, str)}
@@ -110,6 +114,9 @@ class Browser:
     scroll_summaries: bool = True
     summary_field: tuple | None = field(default=None, init=False, repr=False)
     compact_page: str | None = None
+    choices: GitChoices | None = None
+    notice: str = ""
+    marks: tuple[str, ...] = ()
     next_detail_offset: int = field(default=0, init=False)
     reading_anchor: tuple | None = field(default=None, init=False, repr=False)
     reading_end: bool = field(default=False, init=False, repr=False)
@@ -166,6 +173,56 @@ class Browser:
     def text(self, option):
         """Return the same derived explanation used by list, details and search."""
         return self._text[id(option)]
+
+    def relationship(self, option):
+        """Resolve a reviewed hint to a real row, even outside the current filter."""
+        if not self.choices or not option:
+            return "", None
+        hint, target = self.choices.relationship(option["flag"])
+        if target:
+            for ci, category in enumerate(self.profile["categories"]):
+                for oi, row in enumerate(category["options"]):
+                    if row["flag"] == target:
+                        return hint, (ci, oi)
+        return hint, None
+
+    def current_option(self):
+        """Return the highlighted option only when the Options or Details pane owns input."""
+        if self.focus == "options":
+            options = self.options()
+            if options:
+                return options[self.selected]
+        return None
+
+    def follow_related(self, option):
+        """Leave the current filter and read the related row without applying it."""
+        _, destination = self.relationship(option)
+        if destination:
+            self.set_query("")
+            self.category, self.selected = destination
+
+    def toggle_mark(self):
+        """Keep marks in selection order. Refuse an invalid addition without losing earlier marks."""
+        option = self.current_option()
+        if not option:
+            self.notice = "Select an option first."
+            return
+        flag = option["flag"]
+        if flag in self.marks:
+            self.marks = tuple(item for item in self.marks if item != flag)
+            return
+        proposed = self.marks + (flag,)
+        try:
+            self.choices.replacement(self.profile, GitEdit(proposed))
+        except HelpError as error:
+            self.notice = str(error)
+        else:
+            self.marks = proposed
+
+    def marked_rows(self):
+        """Recover each marked row's own summary for review, independent of the filter."""
+        rows = {o["flag"]: o for c in self.profile["categories"] for o in c["options"]}
+        return tuple((flag, self.text(rows[flag]).summary) for flag in self.marks)
 
     def visible_summary(self, option, text, row, column, width, focused):
         """Register the exact on-screen summary field only when enabled and truncated."""
@@ -600,7 +657,8 @@ def keyboard_sections(browser, keys, page, preview, searching):
         reading.append((labels("detail_page"), "Next Details page, then back to top"))
 
     categories = page == "categories" or (not page and browser.focus == "categories")
-    accept = "Open Options" if categories else "Inspect selected option" if preview else "Insert selected option"
+    accept = ("Open Options" if categories else "Inspect selected option" if preview else
+              "Review marked options" if browser.marks else "Insert selected option")
     cancel = dict.fromkeys([*keys["cancel"], "esc", "ctrl-c"])
     finish = [(labels("accept"), accept),
               (" ".join(map(reference_label, cancel)), "Cancel menu outside search"),
@@ -612,6 +670,18 @@ def keyboard_sections(browser, keys, page, preview, searching):
     move = ("Navigation", navigation)
     sections = [filters, move] if searching else [move, filters]
     sections.extend([("Reading", reading), ("Accept or cancel", finish)])
+    if browser.choices:
+        actions = []
+        if "related_option" in keys:
+            actions.append((labels("related_option"), "Show linked row and clear filter"))
+        if browser.choices.command == LOG and "choose_value" in keys:
+            actions.append((labels("choose_value"), "Choose a --pretty layout"))
+        if browser.choices.command == LOG and "mark_option" in keys:
+            actions.append((labels("mark_option"), "Mark or unmark a reviewed switch"))
+            if "review_marks" in keys:
+                actions.append((labels("review_marks"), "Review marks in insertion order"))
+        if actions:
+            sections.append(("Git options", actions))
     if page:
         # The narrow header may clip either name. Use the guide's existing
         # wrapping and paging so long titles never displace a choice or phrase.
@@ -680,7 +750,8 @@ def draw_controls(screen, row, width, browser, keys, searching, preview, scrolli
     if searching:
         hints = [("enter", "apply"), ("esc", "restore")]
     else:
-        accept = "open" if browser.focus == "categories" else "inspect" if preview else "insert"
+        accept = ("open" if browser.focus == "categories" else "inspect" if preview else
+                  "review" if browser.marks else "insert")
         hints = [(key_pair(keys, "up", "down"), "move"), (keys["accept"][0], accept),
                  (keys["cancel"][0], "cancel")]
         if scrolling:
@@ -1005,6 +1076,21 @@ def level_guidance(view, level):
     return ()
 
 
+def option_guidance(browser, selected, keys):
+    """Keep relationships visible in Details without adding them to the search text."""
+    hint, destination = browser.relationship(selected)
+    lines = level_guidance(browser.text(selected), browser.level)
+    if not hint:
+        return lines
+    # A status such as "Requires --porcelain (present)." already includes
+    # the profile's opening sentence. Keep the remaining explanation intact.
+    if lines and lines[0] == hint.partition(" (")[0] + ".":
+        lines = lines[1:]
+    if destination and "related_option" in keys:
+        hint += "  " + key_label(keys, "related_option") + " jump"
+    return (hint, *lines)
+
+
 def draw_option_row(screen, browser, item, row, column, width, fw, selected, searching, group=()):
     """Draw a declaration and summary with independent selection, motion and match styles."""
     flag = ellipsize_cells(option_label(item), fw)
@@ -1012,7 +1098,7 @@ def draw_option_row(screen, browser, item, row, column, width, fw, selected, sea
     summary = browser.visible_summary(item, row_summary(browser.text(item), group), row, summary_column,
                                       width - fw - 4, selected and browser.focus == "options" and not searching)
     attr = curses.A_REVERSE if selected else 0
-    marker = "> " if selected else "  "
+    marker = (">" if selected else " ") + ("*" if item["flag"] in browser.marks else " ")
     text = marker + flag + " " * (fw - sum(map(cell_width, flag)) + 2) + summary
     write(screen, row, column, text, width, attr)
     flag_attr = attr if selected else curses.A_BOLD | browser.accent
@@ -1082,7 +1168,7 @@ def draw_compact(screen, browser, keys, searching, preview):
     back = key_label(keys, "previous_category")
     forward = key_label(keys, "next_category")
     move = key_pair(keys, "up", "down")
-    accept = "inspect" if preview else "insert"
+    accept = "inspect" if preview else "review" if browser.marks else "insert"
     if page == "details":
         heading = option_label(selected) if selected else category["name"]
         visible = ellipsize_cells(heading, width)
@@ -1090,7 +1176,7 @@ def draw_compact(screen, browser, keys, searching, preview):
         if selected:
             emphasize_matches(screen, start - 1, 0, visible.removesuffix("…"), browser.query, browser.accent)
             view = browser.text(selected)
-            paragraphs = list(level_guidance(view, browser.level))
+            paragraphs = list(option_guidance(browser, selected, keys))
             if not paragraphs:
                 paragraphs = [view.summary]
             elif view.summary not in paragraphs:
@@ -1150,9 +1236,91 @@ def draw_compact(screen, browser, keys, searching, preview):
     return capacity
 
 
+def draw_choice_bar(screen, browser, keys):
+    """Use the separator above the footer for reviewed actions and short feedback."""
+    height, width = screen.getmaxyx()
+    if height < 16 or width < 60:
+        return
+    hints = []
+    option = browser.current_option()
+    if not browser.marks and "choose_value" in keys and browser.choices.values(option):
+        hints.append(key_label(keys, "choose_value") + " choose layout")
+    if option and browser.choices.command == LOG and "mark_option" in keys and option["flag"] in MARKABLE:
+        label = " unmark" if option["flag"] in browser.marks else " mark"
+        hints.append(key_label(keys, "mark_option") + label)
+    if browser.marks and ("review_marks" in keys or browser.focus == "options"):
+        review = "review_marks" if "review_marks" in keys else "accept"
+        hints.append(f"{key_label(keys, review)} review ({len(browser.marks)} marked)")
+    message = browser.notice or "    ".join(hints)
+    if message:
+        write(screen, height - 2, 0, ellipsize_cells(message, width - 1).ljust(width - 1),
+              width - 1, curses.A_BOLD | browser.key_color)
+
+
+@dataclass
+class ChoicePanel:
+    """Pause the browser while choosing a layout or reviewing an ordered batch."""
+
+    entries: tuple[tuple[str, str], ...]
+    index: int = 0
+    opened: float = field(default_factory=time.monotonic)
+
+    def proposal(self, browser):
+        """Use the same immutable proposal for the preview and final replacement."""
+        if browser.marks:
+            return GitEdit(browser.marks)
+        return GitEdit(("--pretty",), self.entries[self.index][0])
+
+    def navigate(self, browser, action):
+        """Move within the visible list or remove a mark, closing on the last removal."""
+        if action == "mark_option" and browser.marks:
+            browser.marks = browser.marks[:self.index] + browser.marks[self.index + 1:]
+            self.entries = browser.marked_rows()
+        elif action in ("first", "page_up", "last", "page_down"):
+            self.index = 0 if action in ("first", "page_up") else len(self.entries) - 1
+        elif action in ("up", "down"):
+            self.index += 1 if action == "down" else -1
+        self.index = max(0, min(len(self.entries) - 1, self.index))
+
+
+def draw_choices(screen, browser, keys, panel):
+    """Draw a bounded list and the exact proposed Git spelling, without exposing the line."""
+    height, width = screen.getmaxyx()
+    screen.erase()
+    if height < 16 or width < 60:
+        write(screen, 0, 0, "Resize to 60 columns x 16 rows. Esc goes back.", width - 1)
+        screen.refresh()
+        return
+    width -= 1
+    title = "Review marked switches" if browser.marks else "Choose a layout"
+    write(screen, 0, 0, "Git log | " + title, width, curses.A_BOLD | browser.section_color)
+    write(screen, 1, 0, "━" * width, width)
+    for row, (name, meaning) in enumerate(panel.entries):
+        prefix = "> " if row == panel.index else "  "
+        label = prefix + (name or "(bare)").ljust(18 if browser.marks else 12) + meaning
+        write(screen, row + 2, 0, ellipsize_cells(label, width), width,
+              curses.A_REVERSE if row == panel.index else 0)
+    text, joined = browser.choices.replacement(browser.profile, panel.proposal(browser))
+    write(screen, height - 6, 0, "Insert", width, curses.A_BOLD | browser.section_color)
+    for row, line in enumerate(wrap_cells(text, width)):
+        write(screen, height - 5 + row, 0, line, width, curses.A_BOLD)
+    note = "Continue typing after the colon." if joined else "Cursor moves past the option separator."
+    write(screen, height - 3, 0, note, width)
+    write(screen, height - 2, 0, "━" * width, width)
+    hints = [(key_pair(keys, "up", "down"), "move")]
+    if browser.marks:
+        hints.append((key_label(keys, "mark_option"), "unmark"))
+    hints.extend([(key_label(keys, "accept"), "apply" if browser.marks else "insert"),
+                  ("Esc", "back"), ("Ctrl-C", "cancel")])
+    draw_hints(screen, height - 1, width, hints, browser.key_color)
+    screen.refresh()
+
+
 def draw(screen, browser: Browser, keys, searching=False, preview=False, scroll=None):
     """Present a complete frame, retaining the current slice on unrelated redraws."""
     capacity = draw_frame(screen, browser, keys, searching, preview)
+    if browser.choices and not searching:
+        draw_choice_bar(screen, browser, keys)
     if scroll and scroll.target == browser.summary_field and scroll.visible:
         scroll.paint(screen)
     screen.refresh()
@@ -1200,7 +1368,7 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
     if view:
         summary = row_summary(view, group)
         clipped_label = ellipsize_cells(label, fw) != label
-        detail.extend(level_guidance(view, level))
+        detail.extend(option_guidance(browser, option, keys))
         if ellipsize_cells(summary, description_width) != summary:
             detail.append(summary)
         # A reader may be on the compact pane's introductory summary when the
@@ -1295,7 +1463,7 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
     return capacity
 
 
-def run_browser(screen, profile, query, keys, preview=False):
+def run_browser(screen, profile, query, keys, preview=False, *, choices=None):
     """Run a modal selector; return an option or None without accepting a shell line."""
     try:
         curses.curs_set(0)
@@ -1308,12 +1476,14 @@ def run_browser(screen, profile, query, keys, preview=False):
     if "\n" in actions:
         actions["\r"] = actions["\n"]
         actions[curses.KEY_ENTER] = actions["\n"]
-    browser = Browser(profile, query, guided=os.environ.get("CLI_HELP_NARROW_MENU") == "1")
+    browser = Browser(profile, query, guided=os.environ.get("CLI_HELP_NARROW_MENU") == "1",
+                      choices=None if preview else choices)
     browser.accent, browser.section_color, browser.key_color = menu_colors()
     scroll = SummaryScroll()
     browser.scroll_summaries = os.environ.get("CLI_HELP_SCROLL_SUMMARIES", "1") == "1"
     search_origin = None
     guide_page = None
+    panel = None
     drawn_size = None
     while True:
         # A helper launched through Bash process substitution may not receive
@@ -1325,17 +1495,19 @@ def run_browser(screen, profile, query, keys, preview=False):
             curses.resizeterm(*geometry)
             drawn_size = None
         if geometry != drawn_size:
-            if guide_page is None:
+            if panel:
+                draw_choices(screen, browser, keys, panel)
+            elif guide_page is None:
                 rows = draw(screen, browser, keys, search_origin is not None, preview, scroll)
             else:
                 guide_page, guide_count = draw_keyboard_help(
                     screen, browser, keys, preview, search_origin is not None, guide_page)
             drawn_size = geometry
-        if guide_page is None and scroll.deadline is not None:
+        if not panel and guide_page is None and scroll.deadline is not None:
             scroll.tick(screen, time.monotonic())
         # Keep polling geometry while waiting for the next animation frame.
         wait = 150
-        if guide_page is None and scroll.deadline is not None:
+        if not panel and guide_page is None and scroll.deadline is not None:
             wait = min(wait, max(1, math.ceil((scroll.deadline - time.monotonic()) * 1000)))
         screen.timeout(wait)
         try:
@@ -1349,6 +1521,20 @@ def run_browser(screen, profile, query, keys, preview=False):
         action = actions.get(key)
         if key == "\x03":
             return None
+        if panel:
+            if key != "\x1b" and action != "cancel":
+                if geometry[0] < 16 or geometry[1] < 60:
+                    continue
+                if action == "accept":
+                    return panel.proposal(browser)
+                panel.navigate(browser, action)
+                if panel.entries:
+                    continue
+            if scroll.deadline is not None:
+                scroll.deadline += time.monotonic() - panel.opened
+            panel = None
+            continue
+        browser.notice = ""
         if guide_page is not None:
             # Consume all guide input here. In particular, accept never reaches
             # the menu, and a paused summary resumes on the same slice.
@@ -1395,6 +1581,33 @@ def run_browser(screen, profile, query, keys, preview=False):
             browser.detail_offset = 0
             continue
         page = browser.compact_page if geometry[1] < 80 else None
+        if action == "related_option":
+            browser.follow_related(browser.current_option())
+            continue
+        log_actions = browser.choices and browser.choices.command == LOG
+        if action == "mark_option" and log_actions:
+            browser.toggle_mark()
+            continue
+        if (action == "review_marks" and log_actions or
+                action == "accept" and browser.marks and browser.focus == "options"):
+            if browser.marks:
+                panel = ChoicePanel(browser.marked_rows())
+            else:
+                browser.notice = "No marked switches to review."
+            continue
+        if action == "choose_value" and log_actions:
+            if browser.marks:
+                browser.notice = "Unmark switches before choosing a value."
+                continue
+            if browser.choices.protected_token:
+                browser.notice = "Use an empty position or select --pretty directly."
+                continue
+            entries = tuple(browser.choices.values(browser.current_option()).items())
+            if entries:
+                panel = ChoicePanel(entries)
+            else:
+                browser.notice = "No reviewed values here. Select --pretty in git log."
+            continue
         if page:
             if action in ("focus", "previous_category", "next_category", "accept"):
                 if action == "accept" and page != "categories":

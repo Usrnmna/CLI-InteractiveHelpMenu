@@ -12,7 +12,7 @@ Start with [installation](installation.md), then try the
 check [driver activation and supported paths](compatibility.md#enable-the-drivers)
 or [build a help collection](bulk-scan.md#first-collection-walkthrough).
 
-The operating guides describe the local `0.6.0-alpha` checkout. The [release guide](releases.md#version-060---alpha) identifies the candidate being prepared and the [changelog](../CHANGELOG.md) records earlier versions.
+The operating guides describe the development checkout. The [Git option controls](usage.md#git-option-controls) are unreleased. See the [release guide](releases.md#version-060---alpha) for v0.6.0-alpha and the [changelog](../CHANGELOG.md) for subsequent changes.
 
 The [five Bash scenarios](menu-demo-storyboards.md) show both layouts, three detail levels and the resulting command lines. The [resize review](terminal-resize-results.md) shows the accepted behavior at layout boundaries. [Release notes](release-notes-v0.6.0-alpha.md)
 

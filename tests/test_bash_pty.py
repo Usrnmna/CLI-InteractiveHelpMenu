@@ -130,6 +130,31 @@ class BashIntegrationTests(unittest.TestCase):
             time.sleep(0.01)
         self.assertTrue(session.executed.exists())
 
+    def test_git_edits_before_quoted_unicode_never_execute(self):
+        """Inspect real Readline after each action and cancellation, including the custom cursor."""
+        session = self.start(extra_environment={"CLI_HELP_DISCOVERY": "off"})
+        session.send("git() { printf executed > " + shlex.quote(str(session.executed)) + "; }\n")
+        session.expect(b"__HELP_TEST_PROMPT__")
+        suffix = '  HEAD -- "résumé 界"'
+        for prefix, keys, panel, finish, expected, offset in (
+            ("git log --pretty", "vj", b"Choose a layout", "\n", "git log --pretty=oneline", 1),
+            ("git log --pretty", "vjjjjjj", b"Choose a layout", "\n", "git log --pretty=format:", 0),
+            ("git log --pretty", "vj", b"Choose a layout", "qq", "git log --pretty", 0),
+            ("git log ", "xjxX", b"Review marked switches", "\n", "git log --oneline --graph", 1),
+            ("git log --all", "xX", b"Review marked switches", "qq", "git log --all", 0),
+        ):
+            with self.subTest(prefix=prefix, keys=keys, finish=finish):
+                session.send(b"\x01\x0b")
+                session.send(prefix + suffix)
+                session.send(b"\x01" + b"\x06" * len(prefix))
+                session.send(session.trigger)
+                session.expect(b"Interactive help")
+                session.send(keys)
+                session.expect(panel)
+                session.finish(finish)
+                self.assertEqual(session.read_buffer(), (expected + suffix, len(expected) + offset))
+                self.assertFalse(session.executed.exists())
+
     def test_escape_preserves_exact_line_and_midline_cursor(self):
         session = self.start()
         line = 'rsync --ar "target folder"  '

@@ -2,6 +2,36 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## Coordinated Git milestone
+
+The [V1–V3 batch](development-recommendations.md#coordinated-git-milestone) is based on `a733b29`. The two bundled command paths share the existing [context and edit boundary](runtime-architecture.md#1-one-alt-h-request). No edits to declarations, argument grammar, Bash response fields, Ubuntu inventories or discovery inputs were needed. Custom replacements and inspection previews retain ordinary navigation.
+
+| Capability | Evidence and limits |
+| --- | --- |
+| V1 · Relationships | The [worktree manual](https://git-scm.com/docs/git-worktree) and [package audit](git-stash-worktree-option-audit.md) cover the output modes. [Fixture tests](../tests/test_git_stash_worktree_packaged.py) checked the prerequisite in either order and after a reset. The [log manual](https://git-scm.com/docs/git-log/2.53.0) covers revision walking. Both clients rejected reverse order with graph or reflog walks and graph with no walk. A subsequent `--do-walk` restored traversal. |
+| V2 · Layouts | The [pretty formats reference](https://git-scm.com/docs/pretty-formats/2.43.0) and [log inventory](git-log-manual-inventory.md) inform the literal choices. [Disposable log fixtures](../tests/test_git_commit_log_packaged.py) compared bare with medium, checked each named layout and verified the final newline difference between `format:%s` and `tformat:%s`. The menu supplies only the prefix for a custom format. |
+| V3 · Ordered marks | The same packaged tests cover both graph and reverse batches with each mailmap alias. On the host, enumeration of all 255 nonempty subsets rejected 112 conflicting or duplicate-alias sets. Git 2.53.0 returned the fixture subject for each of the 143 accepted subsets in sorted order. All 6,588 permitted permutations preserved mark order, fit within two 59-cell preview lines, and produced the expected edit and cursor before a quoted Unicode suffix. This enumeration tested the edit and wrapping functions, with separate interactive coverage. |
+
+The [resolver and menu tests](../tests/test_git_choices.py) check switch boundaries, preview scope, remaps, selection order, rejection and cancellation. [Bash PTYs](../tests/test_bash_pty.py) captured exact Readline state and checked execution markers. [Rendered tmux cells](../tests/test_git_stash_worktree_menus.py) verified linked rows, resizing below the minimum, unmarking and the return from a layout to the original filter. The [worktree recording](menu-demo-storyboards.md#3-git--list-worktrees-for-a-script) exposed a repeated prerequisite sentence. After removal, 15 affected checks passed on each target and a second capture reproduced all seven PNGs byte for byte.
+
+The [numerical source review](numerical-inventory/review.json) added `git_choices.py` and reconciled the fingerprints for the loader, entry point, UI and inventory script. The strict check retained 4,426 complete records out of 4,426 required, 93 warnings and 11 informational messages. Both collections passed with 76 profiles, seven default drivers and 55 with the examples.
+
+The [shared focused selection](development-recommendations.md#consolidated-verification) discovered the same 242 unique IDs in order on each target. Each passed 241 with only the Windows probe skipped. Host, Noble Python 3.10 and Noble Python 3.12 took 354.538, 367.217 and 351.391 test seconds respectively. These runs used the initial relationship rendering. The 15 targeted reruns above used the corrected rendering.
+
+### Final V1–V3 offline runs
+
+The [consolidated strategy](development-recommendations.md#consolidated-verification) used one ordinary unsharded `bash tests/run.sh` per target. The three offline runs proceeded concurrently. The longest reported test time was 52 minutes 48 seconds. Full verification required three target runs, saving six compared with separate matrices for each feature. Setup, focused checks and the targeted rendering reruns are separate from the times below.
+
+| Target | Ubuntu | Python | Git | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 26.04.1 | 3.14.4 | 2.53.0 | 2,143 | 0 | 3 | 2,831.731 | 0 |
+| noble310 | 24.04.5 | 3.10.20 | 2.43.0 | 2,145 | 0 | 1 | 3,167.780 | 0 |
+| noble312 | 24.04.5 | 3.12.3 | 2.43.0 | 2,145 | 0 | 1 | 2,845.065 | 0 |
+
+Each target discovered the same 2,146 unique tests in order. Removing the 20 new passing cases reproduced the [2,126 P1 test IDs](#final-p1-offline-runs) in order on each target. Skip reasons were unchanged. Linux skipped the Windows probe. The host also lacked a matching rsync 3.5.2 capture and had a different APT edition from its fixture.
+
+The SHA-256 prefix for the 1,253 checkout paths, modes and file digests was `4bf9d4f184b4`. The binary diff prefix was `bcd6ec93f6e0`. The runner also included the new module `cli_help/git_choices.py` (`2e78f3bf9f3b`) and `tests/test_git_choices.py` (`2b7aaa3e5ec4`). These identities and the [fixture manifests](#final-s2-offline-runs), modes and contents matched before and after the runs. Local logs and the snapshot record are under `tests/reports/v123-31KfTdbx/`. Only the results here and the roadmap closure followed verification. This was a development checkout run. No release packages were built or published.
+
 ## P1 menu opening and search latency
 
 The [performance record](menu-cost-measurements.md#p1-opening-and-unit-search) compares the checkout at `9d450b2` with a single runtime change in `cli_help/presentation.py` (SHA-256 prefix `bfe6cd9fe54c` → `c68f962e83ab`). The [new regressions](../tests/test_presentation_descriptions.py) cover release markers, retained URL operands, citation filtering, unit alias reuse, duplicate cleanup and fresh text on reopening. An additional 12,000 generated summary/detail pairs produced identical concise descriptions, terminal prose and combined blocks.

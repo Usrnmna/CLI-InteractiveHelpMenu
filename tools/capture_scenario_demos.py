@@ -206,20 +206,22 @@ def git(rec):
     rec.still("1-scope", "1/7   Alt-H    Seven options belong to git worktree list.", "> --porcelain", "1/7")
     s.keys("Down")
     s.wait_for(lambda state: state.selected_row.startswith("> -z "))
-    rec.still("1a-simple", "2/7   ↓ to -z    Read the short NUL-termination summary.",
-              "> -z ", "Simple   Shift+D")
+    rec.still("1a-simple", "2/7   ↓ to -z    Check which prerequisite is missing.",
+              "> -z ", "Simple   Shift+D", "Requires --porcelain (missing).  r jump")
     rec.next_level("Detailed")
     rec.still("2-dependency", "3/7   Shift+D    NUL-delimited fields require --porcelain.", "> -z ", "Requires --porcelain")
     rec.next_level("Expanded")
     rec.still("2a-expanded", "4/7   Shift+D    Read how Git separates worktree records.",
               "> -z ", "Expanded   Shift+D", "Paths can contain newlines.")
-    s.keys("Up", "Enter")
+    s.keys("r")
+    s.wait_for(lambda state: state.selected_row.startswith("> --porcelain "))
+    s.keys("Enter")
     line += "--porcelain "
     rec.pending(line, len(line))
-    rec.still("3-porcelain", "5/7   ↑ and Enter    Insert the stable output format first.", line.rstrip())
+    rec.still("3-porcelain", "5/7   r and Enter    Jump to --porcelain and insert it.", line.rstrip())
     s.open_menu()
     s.keys("Down")
-    s.wait_for(lambda f: f.selected_row.startswith("> -z "))
+    s.wait_for(lambda f: f.selected_row.startswith("> -z ") and "Requires --porcelain (present)" in " ".join(f.cells))
     s.keys("Enter")
     line += "-z "
     rec.pending(line, len(line))

@@ -1,8 +1,8 @@
 # Development recommendations after v0.6.0-alpha
 
-**S1–S3, U1–U3 and P1 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the [opt-in narrow layout](#u3-narrow-terminal-navigation) shows the navigation path. [P1](#p1-menu-opening-and-search-latency) reduces opening and unit-search latency. [V1](#v1-option-relationships) is the next feature proposal.
+**S1–S3, U1–U3, P1 and V1–V3 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the [opt-in narrow layout](#u3-narrow-terminal-navigation) shows the navigation path. [P1](#p1-menu-opening-and-search-latency) reduces opening and unit-search latency. The [coordinated Git milestone](#coordinated-git-milestone) adds relationship hints, layout choices and an ordered review. [L1 readable diagnostics](#later-improvements) is the next independent proposal.
 
-This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes shipped controls. A proposed feature, key or version here carries no implementation or release approval.
+This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes the checkout controls. A proposed feature, key or version here carries no implementation or release approval.
 
 ## Choose a task
 
@@ -11,8 +11,8 @@ This guide records proposals and reproducible findings from the December 16, 202
 | 0.6.1-alpha | [S1 · Exact selection](#s1-initial-option-selection), [S2 · Cancel search](#s2-search-cancellation), [S3 · AWS descriptions](#s3-aws-description-boundaries) | Exact edits and restored navigation in both layouts, clean descriptions with unchanged argument requirements |
 | 0.6.2-alpha | [U1 · Match visibility](#u1-show-why-an-option-matched), [U2 · Shortcut guide](#u2-keyboard-reference), [U3 · Narrow navigation](#u3-narrow-terminal-navigation) | Readable cells, remapped keys and a recorded layout decision |
 | 0.6.3-alpha | [P1 · Opening and search latency](#p1-menu-opening-and-search-latency) | Matched timings, memory and behavior justify adoption |
-| 0.7.0-alpha | [V1 · Option relationships](#v1-option-relationships) and [V2 · Argument choices](#v2-argument-value-browser) | A complete, provider-backed value selection workflow |
-| 0.7.1-alpha | [V3 · Multiple options](#v3-multiple-option-selection) | One reversible edit with correct ordering and boundaries |
+| 0.7.0-alpha | [V1 · Option relationships](#v1-option-relationships), [V2 · Argument choices](#v2-argument-value-browser) and [V3 · Multiple options](#v3-multiple-option-selection) | One [coordinated milestone](#coordinated-git-milestone) with independent acceptance checks and one final verification batch |
+| 0.7.1-alpha | Subsequent fixes and refinements if needed | Reproduce the affected workflows and verify the correction |
 | 0.8.0-alpha or later | [L1–L4 · Diagnostics, favourites, collections and compatibility](#later-improvements) | Separate scope decisions for persistence, compatibility and adapters |
 | Alongside feature work | [Code and test maintenance](#code-and-test-maintenance), [release follow-ups](#release-follow-ups) | Measured savings, verified artifacts and documented dispositions |
 
@@ -23,7 +23,7 @@ Apply [versioning rules](versioning.md#assigning-the-next-number) in actual ship
 1. Read [AGENTS.md](../AGENTS.md), the relevant roadmap phase and the task below. Inspect `git status --short --branch`, `git rev-parse HEAD` and `cat VERSION`. Preserve unrelated changes. Check the current behavior before relying on the baseline.
 2. Identify the requested outcome, affected files and tests. A review request permits investigation. Implement only the authorized scope. Obtain explicit approval before changing architecture, ownership, supported grammar or deployment targets. Record a maintainer decision only when explicitly given.
 3. Reproduce the example on the unchanged inputs. Record the profile or fixture, terminal size, keys, selection, buffer and cursor. When behavior differs from the historical finding, investigate the difference before editing.
-4. Work through one task and its acceptance checks. Use the [verification recipes](#verification-recipes) and the [handoff template](#handoff-template). Record completed batches and unresolved findings in the roadmap. Keep supporting evidence in the corresponding audit.
+4. Keep acceptance checks separate for each task. Combine overlapping verification for coordinated milestones. Use the [verification recipes](#verification-recipes) and the [handoff template](#handoff-template). Record completed batches and unresolved findings in the roadmap. Keep supporting evidence in the corresponding audit.
 5. Leave commits, pushes, tags and publication to the maintainer unless separately authorized. A passing focused check establishes only the cases it exercised.
 
 **For manual review**, start with the [Bash walkthrough](#manual-bash-walkthrough), then compare the observed result with the task's acceptance criteria.
@@ -187,45 +187,47 @@ Loading and validating the 76 profiles separately took about 63 ms. The construc
 
 The earlier [serial prose cache](serial-prose-reuse-experiment.md) saved only 4.4–5.4% at the median. The [worker experiments](menu-cost-measurements.md#worker-pools-and-cpu-limits) incurred substantial memory costs. Keep persistent indexes, selective profile loading and extra processes deferred pending separate evidence and architecture approval.
 
+## Coordinated Git milestone
+
+**Implemented in the development checkout.** Treat V1, V2 and V3 as one suggested `0.7.0-alpha` delivery. Reserve a patch release for subsequent fixes only if needed. The existing version and published packages are unchanged. [User controls](usage.md#git-option-controls) · [Evidence and results](audit-history.md#coordinated-git-milestone)
+
+All three features use the same resolved profile, option boundaries, terminal loop and Bash edit path. [Git choices](../cli_help/git_choices.py) are limited to the reviewed bundled paths. No profile fields, grammar, discovery requests, persisted preferences or Bash protocol fields were added. Direct insertion remains available without marks. Custom replacements, discovery results and authoring previews do not inherit the Git actions.
+
+### Consolidated verification
+
+1. **During development**, exercise each capability on the host as it lands. Use [Git action tests](../tests/test_git_choices.py) for resolver, input and exact replacement checks. Use disposable [worktree](../tests/test_git_stash_worktree_packaged.py) and [log](../tests/test_git_commit_log_packaged.py) repositories for Git behavior. Keep each feature independently reproducible.
+2. **After integration**, run the following selection once on each prepared offline target (`host`, `noble310`, `noble312`). These are the arguments to the [isolated runner](#focused-host-checks) after its command separator. Include any untracked sources in the snapshot. If a check uncovers a problem, repeat the affected cases after correction.
+
+```bash
+bash tests/run.sh --selected test_git_choices test_git_commit_log_packaged \
+  test_git_stash_worktree_packaged test_git_stash_worktree_menus \
+  test_git_log_manual_inventory test_core test_argument_syntax test_menu_levels \
+  test_bash_pty test_terminal_screen test_functional_matrix test_numerical_inventory \
+  test_terminal_sanitization
+```
+
+3. **Before the full runs**, check both collections, the strict numerical review, affected source inventories, links and changed captures. Verify the combined workflow in both layouts, including search, resize, cancellation, Unicode suffixes and nonexecution. Freeze source and fixtures together.
+4. **At completion**, run one ordinary unsharded suite per target using the [batch procedure](../ROADMAP.md#how-to-audit-a-batch). Compare ordered IDs, outcomes, skip reasons, times and exit codes with the preceding milestone. Three target runs replace nine if each feature would otherwise receive its own matrix. No timing reduction is assumed for an individual suite.
+
 ## V1 Option relationships
 
-1. Start with one documented pair, such as the Git worktree list interaction between `-z` and `--porcelain`. Verify the exact command path, release and provider using the [Git inventory](git-stash-worktree-option-audit.md).
-2. Distinguish prerequisites, conflicts, overrides and related choices. Show them in Details with their conditions. Link to an existing option when available. Leave uncertain relationships as qualified guidance.
-3. Check the relationship when the other option is present, absent, repeated, aliased or beyond an argument boundary. Obtain approval for new metadata or grammar before extending validators, import, review and preservation workflows.
+**Implemented.** The [worktree list](git-stash-worktree-option-audit.md) menu reports the state of the `-z` prerequisite, including a later `--no-porcelain` reset. The [log menu](git-log-manual-inventory.md) links reflog walks, reverse order, graph output, walk overrides and related format options. Details qualifies the relationship from recognized options outside the replacement span. `r` clears the applied filter and highlights a related row. No automatic insertion or removal occurs.
 
-**Acceptance.** The user can understand what to type next. The browser never adds or removes a related flag automatically. Provider-specific rules remain scoped to their source.
+**Acceptance.** Verify absent, present, repeated, reversed and reset cases, aliases, required operands that look like flags, options after `--` and uncertain suffixes. Follow and cancel a link before testing explicit insertion. Check the [seven captured worktree states](menu-demo-storyboards.md#3-git--list-worktrees-for-a-script).
 
 ## V2 Argument value browser
 
-**Suggested first feature for the next minor series.** Offer reviewed values after selecting an option. Start with [Git log](../profiles/git-log.json). Its current `--pretty` option takes an optional format. Bare `--pretty` selects the default. A named choice attaches with `=`.
+**Implemented.** On the bundled [Git log](../profiles/git-log.json) `--pretty` row, `v` offers bare, five named and two custom forms. The [value table](usage.md#git-option-controls) specifies the cursor for each. Enter on the ordinary row still inserts `--pretty=`. The chooser requires one optional [equals-style argument](argument-syntax.md#value-forms). Only literal reviewed spellings can cross the edit boundary. Complete free-form text in Bash.
 
-Illustrative menu, pending provider verification and interaction design:
-
-```text
---pretty
-  (bare)    Use the default layout
-  oneline   One commit per line
-  short     Abbreviated commit description
-> medium    Standard commit information
-  full      Author and committer information
-  fuller    Additional date information
-  format:   Continue editing a custom format
-```
-
-1. Verify each literal, default and qualification against the matching manual. Decide how to enter the chooser, accept a bare option, go back and leave a custom value unfinished. Keep direct flag insertion available.
-2. Map supported values to the declared [argument forms](argument-syntax.md#value-forms). Preserve optional, required, attached, separate and repeated operands. Do not infer an enumerable list from free-form prose or pass pending text to a provider.
-3. Agree on any schema, editing or protocol changes first. Trace the choice through [context and insertion](../cli_help/core.py), [the Bash response](../cli_help/main.py), validation, authoring, review and collection round trips. Keep older profiles usable.
-4. Test bare `--pretty`, named `--pretty=oneline`, an unfinished custom format, unsupported input, a quoted suffix and cancellation at every level. Use reviewed literal spellings only. Keep arbitrary expressions in the user's shell editor.
-
-**Acceptance.** The chosen form appears exactly once with the correct separator and cursor. A missing value list leaves ordinary help usable. Closing the overall browser without accepting returns the original edit.
+**Acceptance.** Exercise all eight choices, direct insertion, remapping, cancellation from both levels and unsupported rows. Compare the preview and exact Readline edit before a quoted Unicode suffix. Verify that a required or differently attached argument cannot acquire these choices.
 
 ## V3 Multiple option selection
 
-1. Define mark, unmark, review, apply and cancel actions. Pilot independent switches with no operands. Show their eventual order and exact inserted text before applying.
-2. Decide how to handle repeated options, aliases, conflicts, existing flags, order-sensitive arguments and incomplete values. Preserve order where it changes meaning. Keep unsupported combinations unavailable with a reason.
-3. Validate the complete proposed edit against the resolved command path and argument boundaries. Apply it as one buffer replacement. Preserve the existing single-selection path and avoid partial edits on failure.
+**Implemented for reviewed switches without operands.** In `git log`, `x` toggles a mark. Shift+X or Enter on Options opens review in selection order. A second Enter applies the displayed text as one replacement. Removing a mark updates the proposal. Esc returns to the menu with remaining marks intact. Ctrl-C cancels the entire edit.
 
-**Acceptance.** Exercise zero, one and several selections, changing categories and filters, undoing marks, resizing, cancelling, and inserting before a quoted Unicode suffix. Confirm the exact buffer, cursor and absence of execution through [Bash integration tests](../tests/test_bash_pty.py).
+**Acceptance.** Test zero, one and several marks, both mailmap aliases, existing flags on either side, conflicts, unsupported combinations, unmarking and re-marking, filters, category changes, remapped keys, resizing and cancellation. The [rendered-cell](../tests/test_git_stash_worktree_menus.py) and [Bash](../tests/test_bash_pty.py) checks cover the preview, exact buffer and cursor, and absence of execution. A rejected addition must leave prior marks intact.
+
+**Deferred scope.** Keep operand-taking batches, arbitrary combinations, order-sensitive operations and other providers separate. For an extension, establish provider and revision evidence, define conflict and value completion rules and repeat the edit tests. Obtain explicit approval before changing architecture, profile schema, grammar or the response protocol. Include validation, authoring, import, review and collection round trips for any new fields.
 
 ## Later improvements
 
@@ -288,6 +290,9 @@ Type the pending inputs below **without pressing Enter at the Bash prompt**. Use
 
 | Case | Manual steps | Expected result |
 | --- | --- | --- |
+| Follow a prerequisite | Open `git worktree list -z`, press `r`, then Escape. | The filter clears and `--porcelain` is selected. The original line and cursor return on cancellation. |
+| Choose a value | Open `git log --pretty`, press `v`, Down, Enter. Repeat with End in the chooser. | The first edit ends with `--pretty=oneline `. The second ends with `--pretty=tformat:`, ready for more input. |
+| Review a batch | Type `git log  HEAD -- "résumé 界"` and open help between the two spaces. In Options press `x`, Down, `x`, Shift+X, then Enter. | Review shows `--oneline --graph`. The line reads `git log --oneline --graph HEAD -- "résumé 界"` with the cursor before `HEAD`. Repeat and press Ctrl-C in review to check restoration. |
 | Exact flag | Type `rsync --force`, open help, inspect the highlight, accept it once inside the menu. | The pending option stays `--force`. No command runs. |
 | Midline value | Type `rsync --bwlimit "quoted path"`. Move the cursor immediately after the final `t` in `--bwlimit`. Open help and accept the intended row. | The line reads `rsync --bwlimit= "quoted path"` with the cursor after `=`. |
 | Cancel search | Type `rsync` followed by a space. Open help, note the category, type `/zz`, press Escape, then Escape again. | First Escape restores Transfer and `--archive`. Second Escape restores the pending edit. |

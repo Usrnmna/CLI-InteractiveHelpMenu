@@ -13,6 +13,7 @@ from ubuntu_reference import keyword_prefix
 from invocation import INTERPRETER_FLAGS, module_driver, resolve_invocation
 from errors import HelpError
 from arguments import VALUE_STYLES, option_tokens, value_forms
+from git_choices import GitChoices, GitEdit, reviewed_choices
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,7 @@ class Context:
     end: int
     query: str
     profile: dict
+    choices: GitChoices | None = None
 
 
 def read_json(path: Path):
@@ -166,10 +168,10 @@ def validate_profile(profile: dict, source: Path):
             raise HelpError("Explicit argument syntax requires unique option names, including equals spellings.")
 
 
-def load_profiles(bundled: Path, custom: Path | None = None) -> list[dict]:
-    """Load bundled profiles, then replace matching command paths with custom files."""
+def load_profiles(bundled: Path, custom: Path | None = None, *, bundled_commands=None) -> list[dict]:
+    """Load profiles in precedence order, optionally recording paths still owned by the bundle."""
     profiles = {}
-    for directory in (bundled, custom):
+    for directory, is_bundled in ((bundled, True), (custom, False)):
         if directory is None:
             continue
         if not directory.is_dir():
@@ -183,6 +185,12 @@ def load_profiles(bundled: Path, custom: Path | None = None) -> list[dict]:
                 raise HelpError(f"Duplicate command profile in {directory}: {' '.join(command)}")
             seen.add(command)
             profiles[command] = profile
+        if bundled_commands is not None:
+            if is_bundled:
+                bundled_commands.clear()
+                bundled_commands.update(seen)
+            else:
+                bundled_commands.difference_update(seen)
     return list(profiles.values())
 
 
@@ -234,7 +242,7 @@ def tokenize(line: str) -> list[Token]:
 
 
 def find_context(line: str, point: int, profiles: list[dict], discover=None, driver_registry=None,
-                 observe=None) -> Context:
+                 observe=None, *, bundled_commands=()) -> Context:
     """Resolve the longest literal command profile and the editable option span.
 
     Bash's bind -x interface exposes character offsets in a UTF-8 locale,
@@ -462,24 +470,33 @@ def find_context(line: str, point: int, profiles: list[dict], discover=None, dri
         if following and not following.value.startswith("-") and (not active or not options.get(query, {}).get("argument")):
             raise HelpError("Place v4 write options before the first or after the last positional pair.",
                             "positional_group_boundary")
-    return Context(line, point, start, end, query, profile)
+    choices = None
+    if profile_path in bundled_commands and profile_path[0] == "git":
+        following = [token.value for token in tokens if token.start > end]
+        choices = reviewed_choices(profile, previous, following, query)
+    return Context(line, point, start, end, query, profile, choices)
 
 
-def insert_option(context: Context, option: dict) -> tuple[str, int]:
+def insert_option(context: Context, option: dict | GitEdit) -> tuple[str, int]:
     """Replace only the active option token and return the buffer and character cursor.
 
-    Insertable text is restricted to validated profile flags. No shell program,
-    expression, completion script, or command under construction is evaluated.
+    Only validated flags and reviewed literal choices can be inserted. No shell
+    program, expression, completion script or pending command is evaluated.
     """
-    allowed = [item for category in context.profile["categories"] for item in category["options"]]
-    if option not in allowed:
-        raise HelpError("The selected option is absent from the active profile.")
-    flag = option["flag"]
-    if option.get("argument_style") == "equals" and not flag.endswith("="):
-        flag += "="
+    if isinstance(option, GitEdit):
+        if not context.choices:
+            raise HelpError("The selected edit is unavailable for this profile.")
+        flag, joined = context.choices.replacement(context.profile, option)
+    else:
+        allowed = [item for category in context.profile["categories"] for item in category["options"]]
+        if option not in allowed:
+            raise HelpError("The selected option is absent from the active profile.")
+        flag = option["flag"]
+        if option.get("argument_style") == "equals" and not flag.endswith("="):
+            flag += "="
+        joined = flag.endswith("=") or option.get("argument_style") == "attached_only"
     suffix = context.line[context.end:]
     has_separator = bool(suffix) and suffix[0] in " \t"
-    joined = flag.endswith("=") or option.get("argument_style") == "attached_only"
     separator = "" if joined or has_separator else " "
     replacement = flag + separator
     line = context.line[:context.start] + replacement + suffix

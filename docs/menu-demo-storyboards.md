@@ -54,8 +54,8 @@ Start at 112×36 with `builtin read ▏`. The explicit `builtin` selects Bash’
 Start at 80×24 with `git worktree list ▏`. The goal is stable output even when a worktree path contains a newline.
 
 1. **Scope.** Press Alt-H. Show the `git worktree list` title and `--porcelain`, the first option in this seven-entry menu.
-2. **Discover the dependency.** Move down to `-z`. Press Shift+D for the `--porcelain` prerequisite, then again for Expanded and the note about newlines in paths.
-3. **Choose the prerequisite.** Move up to `--porcelain` and accept. Show it on the pending line. Reopen the same menu with Alt-H.
+2. **Discover the dependency.** Move down to `-z`. Simple reports the missing `--porcelain` prerequisite. Press Shift+D for Detailed, then again for Expanded and the note about newlines in paths.
+3. **Choose the prerequisite.** Press [`r` to jump](usage.md#git-option-controls) to `--porcelain` and Enter to insert it. Reopen with Alt-H and move down to `-z`. The status now reads `present`.
 4. **Mark older records.** Accept `-z`, then select `--expire TIME` and inspect how it annotates a prunable worktree. Accept the option and type the quoted date `'30 days ago'` at the prompt.
 
 ![Git explains the effect of --expire on a worktree listing](assets/scenarios/git-3a-expire.png)
@@ -66,7 +66,7 @@ Start at 80×24 with `git worktree list ▏`. The goal is stable output even whe
 
 | Simple · `-z` | Detailed | Expanded |
 | --- | --- | --- |
-| ![Simple describes NUL termination](assets/scenarios/git-1a-simple.png) | ![Detailed shows the porcelain prerequisite](assets/scenarios/git-2-dependency.png) | ![Expanded explains how Git handles paths with newlines](assets/scenarios/git-2a-expanded.png) |
+| ![Simple reports that --porcelain is missing](assets/scenarios/git-1a-simple.png) | ![Detailed shows the porcelain prerequisite](assets/scenarios/git-2-dependency.png) | ![Expanded explains how Git handles paths with newlines](assets/scenarios/git-2a-expanded.png) |
 
 ## 4. rsync · read a clipped bandwidth limit
 

@@ -16,7 +16,7 @@ The [stash list inventory](git-stash-list-inventory.md) and [stash show inventor
 
 ## Selectable inventory
 
-Each backticked spelling in the first column has its own row. A trailing equals sign is part of the insertion. Required long operands generally accept either `=VALUE` or a separate word. “Optional =” means Git accepts the bare switch and only accepts a value attached with an equals sign. The original `--decorate` and `--stat` rows insert bare flags. Other optional long-value rows insert the option followed by `=`, with the cursor ready for the value. For optional short operands, the cursor remains immediately after the flag. “All” denotes Git 2.43.0, 2.53.0 and 2.56.0, subject to the mode and configuration qualifications in Details.
+Each backticked spelling in the first column has its own row. A trailing equals sign is part of the insertion. Required long operands generally accept either `=VALUE` or a separate word. “Optional =” means Git accepts the bare switch and only accepts a value attached with an equals sign. The original `--decorate` and `--stat` rows insert bare flags. Direct selection of other optional long-value rows inserts the option followed by `=`, with the cursor ready for the value. The development checkout also offers a [separate chooser for `--pretty`](usage.md#git-option-controls). For optional short operands, the cursor remains immediately after the flag. “All” denotes Git 2.43.0, 2.53.0 and 2.56.0, subject to the mode and configuration qualifications in Details.
 
 | Selectable spellings | Operand | Accepted form | Releases | Effect |
 | --- | --- | --- | --- | --- |

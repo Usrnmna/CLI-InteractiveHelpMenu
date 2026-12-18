@@ -58,6 +58,11 @@ For an unpacked candidate, pass its runtime root with `--runtime-root`. Omit `--
 
 ## Capture evidence
 
+The [Git controls](../usage.md#git-option-controls) refresh changed five
+worktree screenshots. The recorder checks the missing prerequisite, jumps
+with `r`, verifies the Readline edit and checks the updated status on reopening.
+The expiration and final command frames remained byte-identical.
+
 The U3 refresh updated the four narrow rsync stills and the 15-frame bandwidth animation. The other 26 scenario PNGs were byte-identical. The [layout comparison](../terminal-resize-review.md#u3-narrow-navigation-comparison) uses separate Bash/tmux captures from the development checkout. The version label still identifies the preceding release.
 
 The December 17 U2 refresh added a four-second keyboard reference frame to the main animation. The recorder checks that closing the guide restores the previous cells. Updated footers show the guide key in five main screenshots, 24 scenario screenshots and both animations. The other eight PNGs matched their preceding captures byte for byte. Local recordings, decoded frame checks and timing evidence are under `tests/reports/u2-VpNG4sS2/`.

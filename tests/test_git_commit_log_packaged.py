@@ -76,6 +76,37 @@ class PackagedGitTests(unittest.TestCase):
                     self.assertIn(spelling, excerpt["text"])
                     self.assertIn(spelling, specimen)
 
+    def test_reviewed_pretty_layouts_and_custom_prefixes(self):
+        """Verify the chooser's literal Git forms in a private single-commit log."""
+        self.git("commit", "--allow-empty", "-qm", "subject", "-m", "message body")
+        for value, expected in (
+            ("oneline", (b"subject",)), ("short", (b"Author:", b"subject")),
+            ("medium", (b"Author:", b"Date:", b"message body")),
+            ("full", (b"Author:", b"Commit:", b"message body")),
+            ("fuller", (b"AuthorDate:", b"CommitDate:", b"message body")),
+        ):
+            output = self.git("log", "--pretty=" + value)
+            for fragment in expected:
+                self.assertIn(fragment, output)
+        self.assertEqual(self.git("log", "--pretty"), self.git("log", "--pretty=medium"))
+        self.assertEqual(self.git("log", "--pretty=format:%s"), b"subject")
+        self.assertEqual(self.git("log", "--pretty=tformat:%s"), b"subject\n")
+
+    def test_reviewed_switch_combinations_and_walk_overrides(self):
+        """Check the largest permitted batches and the incompatible history modes."""
+        self.git("commit", "--allow-empty", "-qm", "subject")
+        for mode in ("--graph", "--reverse"):
+            for alias in ("--mailmap", "--use-mailmap"):
+                self.assertIn(b"subject", self.git("log", "--all", alias, mode, "--first-parent",
+                                                   "--no-merges", "--oneline"))
+        for first, second in (("--reverse", "-g"), ("--reverse", "--walk-reflogs"),
+                              ("--reverse", "--graph"), ("--graph", "--no-walk")):
+            for pair in ((first, second), (second, first)):
+                result = self.invoke("log", *pair)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b"cannot be used together", result.stderr)
+        self.assertIn(b"subject", self.git("log", "--no-walk", "--do-walk", "--graph"))
+
     def test_staged_snapshot_explicit_path_include_all_and_patch(self):
         """Compare every tracked blob in HEAD and the remaining index after each selection mode."""
         paths = ("staged", "chosen", "deleted")

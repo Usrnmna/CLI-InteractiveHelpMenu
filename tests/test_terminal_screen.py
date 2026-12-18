@@ -190,10 +190,10 @@ class TmuxShell:
             state = self.wait_for(lambda s: s.detail_range[0] > first)
         return state
 
-    def verify_profile(self, profile):
+    def verify_profile(self, profile, *, choices=None):
         """Check every real selected row and every Expanded page against its formatted content."""
         from test_numerical_presentation import Browser, CellScreen, draw, load_keys
-        browser = Browser(profile, level="Expanded")
+        browser = Browser(profile, level="Expanded", choices=choices)
         state = self.expanded_menu()
         screen = CellScreen(state.rows, state.columns)
         left = min(26, state.columns // 3)
