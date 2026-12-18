@@ -40,7 +40,9 @@ runtime modes. The Alt-H binding invokes Python directly.
 [Bash adapter](../bash/interactive-help.bash#L13) · [Python entry point](../cli_help/main.py#L65) · [Native launcher](../native/cli_help.c#L14)
 
 
-The curses browser presents the same selected option and filter in both layouts. At 60–79 columns an opt-in narrow view gives Categories, Options and Details their own screens. The shared renderer pages overflowing Details and anchors reflow to the text being read. The highlighted summary scrolls only after a two-second hold when clipped. Both layouts retain the same Bash insertion and cancellation boundary. [Controls](usage.md#browser-controls) · [Resize evidence](terminal-resize-results.md)
+The curses browser presents the same selected option and filter in both layouts. At 60–79 columns an opt-in narrow view gives Categories, Options and Details their own screens. The path and counter come from the current screen and filtered rows. The search editor uses the same row as in split view. The keyboard guide wraps full command and category names without changing the list or reading area.
+
+The shared renderer pages overflowing Details and anchors reflow to the text being read. Backing out to Options preserves the reading position for an immediate return. Only the Details screen handles narrow reading keys. The highlighted summary scrolls only after a two-second hold when clipped. Both layouts retain the same Bash insertion and cancellation boundary. [Controls](usage.md#browser-controls) · [Resize evidence](terminal-resize-review.md#u3-narrow-navigation-comparison)
 
 ## 2. Which reference files are read
 

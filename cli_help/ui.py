@@ -611,7 +611,15 @@ def keyboard_sections(browser, keys, page, preview, searching):
     filters = ("Filtering" if page != "details" else "Filtering from Options", filtering)
     move = ("Navigation", navigation)
     sections = [filters, move] if searching else [move, filters]
-    return sections + [("Reading", reading), ("Accept or cancel", finish)]
+    sections.extend([("Reading", reading), ("Accept or cancel", finish)])
+    if page:
+        # The narrow header may clip either name. Use the guide's existing
+        # wrapping and paging so long titles never displace a choice or phrase.
+        sections.append(("Current location", [
+            ("Command", " ".join(browser.profile["command"])),
+            ("Category", browser.profile["categories"][browser.category]["name"]),
+        ]))
+    return sections
 
 
 def draw_keyboard_help(screen, browser, keys, preview, searching, index):
@@ -1022,6 +1030,32 @@ def draw_detail_line(screen, row, line, width, query):
     emphasize_matches(screen, row, 0, line.text, query)
 
 
+def draw_compact_path(screen, browser, width, options):
+    """Keep the path and position intact, clipping only the category by cell width.
+
+    Categories counts categories. Options and Details count the same filtered
+    rows, including an empty result while editing the query.
+    """
+    categories = browser.profile["categories"]
+    page = browser.compact_page
+    path = "Categories"
+    if page == "categories":
+        index, total = browser.category, len(categories)
+    else:
+        path += " › Options"
+        if page == "details":
+            path += " › Details"
+        index, total = browser.selected, len(options)
+    count = f"{index + 1 if total else 0}/{total}"
+    name = categories[browser.category]["name"]
+    # Separate the category from the path even when both say "Options".
+    room = width - len(path) - len(count) - 5
+    location = ellipsize_cells(name, room) + " · " + count
+    size = sum(map(cell_width, location))
+    write(screen, 1, 0, path, len(path), curses.A_BOLD | browser.section_color)
+    write(screen, 1, width - size, location, size, curses.A_BOLD)
+
+
 def draw_compact(screen, browser, keys, searching, preview):
     """Show one step of category selection, option selection or reading below 80 columns."""
     height, width = screen.getmaxyx()
@@ -1032,22 +1066,17 @@ def draw_compact(screen, browser, keys, searching, preview):
     options = browser.options()
     selected = options[browser.selected] if options else None
     draw_title(screen, browser, keys, preview, width)
-    context = "" if page == "categories" else "  ·  " + category["name"]
-    heading = page.capitalize() + context
-    if searching:
-        heading = "Search: " + browser.query
-    elif browser.query and page == "options":
-        heading = "Options  ·  Filter: " + browser.query
-    position = ""
-    if page != "details" and not searching:
-        total = len(categories) if page == "categories" else len(options)
-        index = browser.category if page == "categories" else browser.selected
-        position = f"{index + 1 if total else 0}/{total}"
-        write(screen, 1, width - len(position), position, len(position))
-    heading_width = width - len(position) - 2 if position else width
-    write(screen, 1, 0, ellipsize_cells(heading, heading_width), heading_width, curses.A_BOLD | browser.section_color)
-    draw_match_rule(screen, 2, 0, width, browser, selected if page != "categories" else None)
-    start, stop = 4, height - 3  # Keep a blank row inside each horizontal boundary.
+    draw_compact_path(screen, browser, width, options)
+    # Align the editor with split view. Keep the divider between the two
+    # reverse-video fields without moving the first option or Details line.
+    show_query = page != "details" and (searching or browser.query)
+    if show_query:
+        label = "Search: " if searching else "Filter: "
+        write(screen, 2, 0, ellipsize_cells(label + browser.query, width), width,
+              curses.A_REVERSE if searching else 0)
+    draw_match_rule(screen, 3 if show_query else 2, 0, width, browser,
+                    selected if page != "categories" else None)
+    start, stop = 4, height - 3
     capacity = (stop - start + 1) // 2
     key = lambda action: keys[action][0]
     back = key_label(keys, "previous_category")
@@ -1066,7 +1095,7 @@ def draw_compact(screen, browser, keys, searching, preview):
                 paragraphs = [view.summary]
             elif view.summary not in paragraphs:
                 paragraphs = [view.summary, "", *paragraphs]
-            if ellipsize_cells(heading, width) != heading:
+            if visible != heading:
                 paragraphs.insert(0, heading)
         else:
             paragraphs = [terminal_prose(category.get("description", ""))]
@@ -1076,6 +1105,10 @@ def draw_compact(screen, browser, keys, searching, preview):
         body = stop - start
         last = max(0, len(lines) - body)
         offset = browser.position_details(lines, body, (width + 1, height))
+        if last:
+            counter = f"Lines {offset + 1}–{offset + body}/{len(lines)}"
+            if sum(map(cell_width, visible)) + 2 + len(counter) <= width:
+                write(screen, start - 1, width - len(counter), counter, len(counter))
         for row, line in enumerate(lines[offset:offset + body], start):
             draw_detail_line(screen, row, line, width, browser.query if selected else "")
         hints = [(back, "back")]
@@ -1376,10 +1409,13 @@ def run_browser(screen, profile, query, keys, preview=False):
                     destination = "details"
                 if destination == page:
                     continue
-                browser.reading_anchor = None
+                # A trip back to Options and straight into the same explanation
+                # keeps the reading position. Moving the selection resets it.
+                if "categories" in (page, destination) or not browser.detail_offset:
+                    browser.reading_anchor = None
+                    browser.detail_offset = 0
                 browser.compact_page = destination
                 browser.focus = "categories" if destination == "categories" else "options"
-                browser.detail_offset = 0
                 continue
             if page == "details" and action not in ("detail_up", "detail_down", "detail_page"):
                 continue
@@ -1393,6 +1429,8 @@ def run_browser(screen, profile, query, keys, preview=False):
         elif action == "focus":
             browser.focus = "categories" if browser.focus == "options" else "options"
         elif action in ("detail_up", "detail_down", "detail_page"):
+            if page and page != "details":
+                continue
             browser.reading_anchor = None
             if browser.guided and page is None and browser.focus == "options":
                 browser.compact_page = "details"

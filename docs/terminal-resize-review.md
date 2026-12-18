@@ -1,6 +1,50 @@
 # Terminal resize tests and visual review
 
-The maintainer accepted the compact header and all six resize cases. The review covers command identity, search, Details, animated summaries, minimum dimensions and returning to Bash. [Six-case results and snapshot gallery](terminal-resize-results.md)
+The maintainer accepted the earlier compact header and six resize cases in Phases 1–4. The [original snapshot gallery](terminal-resize-results.md) records that review. The following U3 comparison covers the development checkout.
+
+## U3 narrow navigation comparison
+
+The [preview](usage.md#narrow-menu-preview) uses separate screens at 60–79 columns with `CLI_HELP_NARROW_MENU=1`. **Maintainer decision.** Keep split view as the default for existing installations and new shells. Unset and `0` keep split view at every supported size. The preview gives more space to one task at a time. Split view shows both lists and the explanation together and preserves the meaning of the arrow keys across widths.
+
+### Searching at 79 columns
+
+Open `apt install --pur▏ 'graphviz'` at [80×24](assets/resize-review/u3/A-apply-before.png). Press Alt-H, `/`, Ctrl-U, type `aste` and shrink by one column. Both layouts show the editor, the match reason and the same selection. The preview fits the summary on one line. Split view repeats it in full below the list. Finish typing `risk` and press Enter to apply or Escape to restore `--pur`. Both paths take the same keys.
+
+| Default split | Opt-in preview |
+| --- | --- |
+| ![Split APT search with the category and the full summary below the list](assets/resize-review/u3/A-control-narrow.png) | ![Narrow APT search with the Options path, count and full summary beside --purge](assets/resize-review/u3/A-apply-narrow.png) |
+
+### Choosing and reading at the same size
+
+Open `rsync ▏ "café path"` and select Network, then `--bwlimit=RATE`. Switch to Expanded. These counts are specific to that selection. The preview columns describe two successive screens. Split view displays both counts simultaneously.
+
+| Size | Split choices | Split Details lines | Preview choices | Preview Details lines |
+| --- | ---: | ---: | ---: | ---: |
+| 60×16 | 2 | 6 | 5 | 9 |
+| 79×24 | 3 | 11 | 9 | 17 |
+| 80×24 | 3 | 11 | 3 | 11 |
+| 120×30 | 5 | 14 | 5 | 14 |
+
+| Split at 79×24 | Options at 79×24 |
+| --- | --- |
+| ![Three rsync choices above eleven lines of bandwidth guidance](assets/resize-review/u3/U3-off79-options.png) | ![Nine Network choices with --bwlimit selected at 2 of 38](assets/resize-review/u3/U3-on79-options.png) |
+
+From a fresh menu, split takes nine keys to reach this explanation (→ six times, ↓, Shift+D twice). The preview takes eleven (↓ six times, →, ↓, Shift+D twice, →). Each Shift+D counts as one chord. A mistaken ← from narrow Details takes one → to undo, including after Space. In split view ← changes category. Returning with → selects its first option, so ↓ is needed to restore the second choice and the explanation starts over.
+
+At 80 and 120 columns both settings yielded identical opening cells for this selection. All eight runs paged, opened and closed the guide, then inserted only `--bwlimit=` before the quoted operand. The cursor followed the equals sign and the command stayed pending.
+
+### Resize replay
+
+| Case | U3 result |
+| --- | --- |
+| A · Search | The comparison above also passed in monochrome. Cancellation preserved the quoted operand at cursor offset 17. |
+| B · Details | Shrinking from 160×40 kept “fractions are supported” visible at [60×16](assets/resize-review/u3/B-guided-narrow.png). Growing restored lines 6–24 of 41. The 80×24 → 80×16 control matched all 55 lines of a fresh open, including 13 input labels. |
+| C · Summary motion | Widening during the pause or motion stopped scrolling when the summary fit. Shrinking restarted the two-second pause. With motion disabled the row stayed still. |
+| D · Long list | FFmpeg retained `-trellis` at 92/92 from [120×30](assets/resize-review/u3/D-before.png) through [79×24 Options](assets/resize-review/u3/D-after.png) and [Details](assets/resize-review/u3/D-details.png). Two pages reached the final line. Up and Down worked after growing. |
+| E · Minimum size | After each warning at 59×16 and 60×15, [60×16 Git](assets/resize-review/u3/E-before.png) returned with identical cells. Escape below minimum and a rapid 80 → 79 → 60 → 80 transition preserved the pending edit. |
+| F · Bash | Escape and Ctrl-C restored the wrapped Unicode edit at offset 108. Enter inserted `--archive` at the intended boundary and left the cursor at 114. After growing, a stale suffix row appeared on cancellation and in plain Bash. Ctrl-L at the prompt restored the expected rows and cursor with all 80 history markers. [Existing recovery instructions](terminal-resize-results.md#f-recovery) |
+
+These are settled Bash/tmux frames. Dragging a physical terminal window and transient flicker remain unmeasured. [Verification record](audit-history.md#u3-narrow-terminal-navigation) · [Five recorded scenarios](menu-demo-storyboards.md)
 
 ## Phase 1 · Review the layout boundary
 

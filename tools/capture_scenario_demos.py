@@ -321,7 +321,7 @@ def rsync(rec):
     time.sleep(1)
     assert rec.frame().cells == motion[-1][1].cells
     s.keys("Right")
-    s.wait_for(lambda state: state.cells[1].startswith("Details"))
+    s.wait_for(lambda state: state.cells[1].startswith("Categories › Options › Details"))
     for level, caption in (
             ("Simple", "→ Details    Read the selected option's summary."),
             ("Detailed", "Shift+D    Read the bandwidth and rounding rules."),
@@ -334,7 +334,7 @@ def rsync(rec):
     s.keys("Left", "Down")
     s.wait_for(lambda state: any(row.startswith("> --timeout=SECONDS") for row in state.cells))
     s.keys("Right")
-    s.wait_for(lambda state: state.cells[1].startswith("Details"))
+    s.wait_for(lambda state: state.cells[1].startswith("Categories › Options › Details"))
     caption = "↓ then →    Inspect the I/O timeout in seconds."
     timeout = rec.still("timeout", caption, "Details", "--timeout=SECONDS", "Expanded   Shift+D")
     add(timeout, caption, 3200)

@@ -72,10 +72,10 @@ Start at 80×24 with `git worktree list ▏`. The goal is stable output even whe
 
 Use 60×16 with `CLI_HELP_NARROW_MENU=1` and default summary scrolling. Start with `rsync ▏`. Keep the terminal size, crop and option row fixed throughout the moving portion.
 
-1. **Locate.** Open with Alt-H, move down six categories to Network, press → for Options, and move down once to `--bwlimit=RATE`. Show the clipped summary and its neighboring rows.
+1. **Locate.** Open with Alt-H, move down six categories to Network, press → for Options, and move down once to `--bwlimit=RATE`. The updated [narrow path](usage.md#narrow-menu-preview) shows `Categories › Options` and `Network · 2/38`. Show the clipped summary and its neighboring rows.
 2. **Pause.** Hold the opening frame for the full two seconds after highlighting the option. Keep the entire option row visible.
 3. **Reveal.** Record the actual app at normal speed as only the highlighted summary moves and reveals “KiB/s)”. Hold the final text briefly. Keep the declaration, highlight marker and neighboring rows in view as stationary references.
-4. **Compare levels.** Press → to open Details in Simple. Press Shift+D for the average rate and rounding rules. Press it again for the bare-number unit and input form.
+4. **Compare levels.** Press → to open Details in Simple. Press Shift+D for the average rate and rounding rules. Press it again for the bare-number unit and input form. The position remains 2/38 and Expanded shows lines 1–9 of 58 alongside the flag.
 5. **Compare a second network option.** Return to Options with ←, move down to `--timeout=SECONDS`, and open Details. The value limits I/O inactivity in whole seconds.
 6. **Apply.** Return to Options, move back to `--bwlimit=RATE`, and press Enter to insert `--bwlimit=`. Type `5000 'project files/' backup/` at the prompt. End on `rsync --bwlimit=5000 'project files/' backup/▏`. The bare value represents 5000 KiB/s.
 

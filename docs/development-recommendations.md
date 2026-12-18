@@ -1,6 +1,6 @@
 # Development recommendations after v0.6.0-alpha
 
-**S1–S3 and U1–U2 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches and the keyboard guide shows active bindings. [U3](#u3-narrow-terminal-navigation) is the next proposal.
+**S1–S3 and U1–U3 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the narrow preview shows the navigation path. The [narrow layout](#u3-narrow-terminal-navigation) remains opt-in. [P1](#p1-menu-opening-and-search-latency) is the next proposed experiment.
 
 This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes shipped controls. A proposed feature, key or version here carries no implementation or release approval.
 
@@ -155,13 +155,11 @@ For an unfamiliar layout, retain the original capture and identify the last genu
 
 ## U3 Narrow terminal navigation
 
-**Recommendation.** Keep the three-screen layout opt-in while evaluating a compact breadcrumb with the keyboard guide available. The baseline uses `CLI_HELP_NARROW_MENU=1` at 60–79 columns and split view from 80 columns. Compare the same search in the [79-column preview](assets/resize-review/phase2/A-apply-narrow.png) and [split layout](assets/resize-review/phase2/A-control-narrow.png). These historical frames predate U1 and U2.
+**Implemented, unreleased.** The [narrow preview](usage.md#narrow-menu-preview) shows the path, category and position during search, browsing and reading. The guide wraps long titles. The [79-column comparison](terminal-resize-review.md#u3-narrow-navigation-comparison) records the trade-off between visible choices, reading space and additional navigation. See the [U3 verification record](audit-history.md#u3-narrow-terminal-navigation).
 
-1. Show the current category and page while leaving room for the selected flag. Keep the full title reachable when clipped. Check Categories → Options → Details and the reverse path.
-2. Repeat the [resize cases](terminal-resize-review.md) and [five recorded scenarios](menu-demo-storyboards.md). Compare reading space, visible choices, required keypresses and recovery after an accidental move.
-3. Record a maintainer decision to retain opt-in, promote the layout or defer with a specific blocker. Before any default change, specify unset, enabled and disabled behavior for existing installations and new shells.
-
-**Acceptance.** Search, selection, reading position and editing survive both directions across the width boundary. The chosen default, overrides, screenshots and [preview instructions](usage.md#narrow-menu-preview) agree.
+1. Run the [menu tests](../tests/test_menu_levels.py) including `test_narrow_path_` cases. Check Categories → Options → Details and the reverse path, long titles, empty results and the selected flag beside the reading range.
+2. Repeat the [resize cases](terminal-resize-review.md#phase-2--exercise-operations-already-in-progress) and [five scenarios](menu-demo-storyboards.md). Check the same filter, selection, reading phrase and pending edit in both directions across 79/80 columns.
+3. **Maintainer decision.** Keep split view as the default. Only `CLI_HELP_NARROW_MENU=1` enables the preview at 60–79 columns. Unset and `0` keep split view. Existing installations and new shells follow the same rule. At 80 columns and above both settings use split view.
 
 ## P1 Menu opening and search latency
 
@@ -294,6 +292,7 @@ Type the pending inputs below **without pressing Enter at the Bash prompt**. Use
 | Explain a match | Open help after `rsync `, type `/--force`, press Enter, then ↓. | The divider changes from `Matches details` to `Matches flag`. The selected `--force` is underlined. |
 | Review shortcuts | At 60×16 open help on `rsync --bwlimit`, press `?`, PageDown, Enter and Escape. | The guide shows reading and selection keys on page two. Enter leaves the guide open. Escape restores the same filtered menu. |
 | Check search keys | Open help on `rsync --force`, type `/`, Ctrl-U and `?q`. Press F1 and Escape, then Escape again. | The first Escape returns to the literal search `?q`. The second restores `--force`. |
+| Retrace a narrow page | At 60×16 with the preview enabled, open `rsync --bwlimit`, press →, Shift+D twice, Space, ← and →. | The path ends in Details. The flag, visible line range and passage match the page reached with Space. Press `?` and page to Current location for the full titles. |
 | Search by meaning | Open help after `rsync `, type `/KiB/s`, press Enter, then Shift+D twice. | `Matches unit` stays visible for the bandwidth option at each level. Escape closes without insertion. |
 | Resize while reading | Open a long FFmpeg explanation in Expanded, page down, note a phrase, shrink and grow the terminal. | The phrase stays visible where space permits. The selection, cursor and pending line survive cancellation. |
 

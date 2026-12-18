@@ -58,6 +58,8 @@ For an unpacked candidate, pass its runtime root with `--runtime-root`. Omit `--
 
 ## Capture evidence
 
+The U3 refresh updated the four narrow rsync stills and the 15-frame bandwidth animation. The other 26 scenario PNGs were byte-identical. The [layout comparison](../terminal-resize-review.md#u3-narrow-navigation-comparison) uses separate Bash/tmux captures from the development checkout. The version label still identifies the preceding release.
+
 The December 17 U2 refresh added a four-second keyboard reference frame to the main animation. The recorder checks that closing the guide restores the previous cells. Updated footers show the guide key in five main screenshots, 24 scenario screenshots and both animations. The other eight PNGs matched their preceding captures byte for byte. Local recordings, decoded frame checks and timing evidence are under `tests/reports/u2-VpNG4sS2/`.
 
 The December 17 U1 refresh changed three filtered frames in the animation. The other 18 decoded frames remained pixel-identical. The 1148×702 dimensions and 40.5-second duration are unchanged. A second capture reproduced the updated frames and timings. The [scenario gallery](../menu-demo-storyboards.md) also includes six refreshed APT and Git screenshots. Local recordings and comparisons are under `tests/reports/u1-rYWMu4RB/`.

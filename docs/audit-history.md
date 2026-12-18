@@ -2,6 +2,28 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## U3 narrow terminal navigation
+
+**Maintainer decision.** Keep split view as the default. At 60–79 columns, only `CLI_HELP_NARROW_MENU=1` enables the [three screens](usage.md#narrow-menu-preview). The [comparison and resize replay](terminal-resize-review.md#u3-narrow-navigation-comparison) record the current frames, key counts and the existing Bash redraw limitation.
+
+The starting checkout was `128b457`. A simulated cell sweep exercised the first and last choices in all 302 categories across 76 bundled profiles at 60×16 and 79×24. The path and counter fit in all 3,612 frames across Categories, Options and Details. All 1,204 Details round trips through 80×24 and 120×30 restored the original cells. The [menu regressions](../tests/test_menu_levels.py) also cover wide and combining characters, clipped titles, a long flag, zero matches, setting overrides and retracing a paged explanation after editing across the width boundary.
+
+Live Bash 5.3.9 and tmux 3.6a-2ubuntu0.3 sessions on Ubuntu 26.04.1 repeated cases A–F. Of 41 paired frames for A–E, 21 had identical text. Differences in the other 20 were confined to the narrow header, divider and flag rows. Eight additional rsync sessions compared both settings at four sizes, checking the cursor, quoted suffix and nonexecution after insertion. The [five recorded scenarios](menu-demo-storyboards.md) passed. Four rsync stills and one animation changed. The other 26 scenario stills matched byte for byte.
+
+Each target ran 206 focused checks across core, menu levels, numerical presentation, terminal rendering and sanitization, the functional matrix, Bash PTY and Details columns. Each passed 205 with one Windows-only skip. Strict numerical coverage passed 4,426 of 4,426 required records with 93 warnings and 11 informational diagnostics. Only the UI source fingerprint changed. Local captures, cell records and test logs are under `tests/reports/u3-Q1kuZvNV/`.
+
+### Final U3 offline runs
+
+All three [offline suites](test-selection-plan.md#reproduce-the-paired-offline-baseline) ran unsharded with the same working tree and ten new comparison images. The UI SHA-256 prefix was `b363a1f4c6b3`. The working-tree diff, image hashes and [fixture manifests](#final-s2-offline-runs) matched before and after the runs. Both collection validations passed on each target. The logs and exit codes are in `tests/reports/u3-Q1kuZvNV/full/`. This summary and the roadmap result were added afterward.
+
+| Target | Python | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 3.14.4 | 2,120 | 0 | 3 | 2,842.702 | 0 |
+| noble310 | 3.10.20 | 2,122 | 0 | 1 | 3,185.902 | 0 |
+| noble312 | 3.12.3 | 2,122 | 0 | 1 | 2,860.358 | 0 |
+
+All targets discovered the same 2,123 unique tests. Removing the four new narrow navigation checks reproduced all 2,119 U2 IDs in order. Skip reasons matched U2. Linux skipped the Windows-only probe. The host also lacked matching captures for rsync 3.5.2 and the installed APT edition.
+
 ## U2 keyboard reference
 
 The [keyboard reference](usage.md#keyboard-reference) uses the active settings from [load_keys](../cli_help/ui.py). The default guide spans two pages at 60×16 and fits on one at 100×24. The [menu regressions](../tests/test_menu_levels.py) exercise remapped controls, older configurations, long alias lists, preview wording, summary motion, narrow Details, search editing and cancellation.

@@ -12,6 +12,9 @@ import ui
 from ui import category_label
 
 
+DETAILS_PATH = "Categories › Options › Details"
+
+
 class MenuLevelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -373,6 +376,75 @@ class MenuLevelTests(unittest.TestCase):
             self.assertEqual(keys["accept"], [" "])
             self.assertEqual(keys["detail_page"], ["P"])
 
+    def test_narrow_path_requires_opt_in_and_stops_at_eighty_columns(self):
+        """Each open reads the current setting, including after it is removed."""
+        profile = {"command": ["sample"], "categories": [{"name": "General", "options": [
+            {"flag": "--version", "summary": "Show version."}]}]}
+        for setting in ("1", "0", "yes", None):
+            for width in (60, 79, 80):
+                with self.subTest(setting=setting, width=width), patch.dict(ui.os.environ):
+                    if setting is None:
+                        ui.os.environ.pop("CLI_HELP_NARROW_MENU", None)
+                    else:
+                        ui.os.environ["CLI_HELP_NARROW_MENU"] = setting
+                    screen = CellScreen(16, width, ["\n"])
+                    with BrowserLoop(screen):
+                        option = ui.run_browser(screen, profile, "", load_keys())
+                    self.assertEqual(option["flag"], "--version")
+                    compact = setting == "1" and width < 80
+                    self.assertEqual("Categories › Options" in screen.text(), compact)
+                    self.assertEqual("OPTIONS *" in screen.text(), not compact)
+
+    def test_narrow_path_retains_count_and_list_space_during_search(self):
+        """Long filters and zero hits must leave the current location readable."""
+        profile = json.loads((ROOT / "profiles/rsync.json").read_text())
+        browser = Browser(profile, "--bwlimit", guided=True)
+        keys = load_keys()
+        for width, height, capacity in ((60, 16, 5), (79, 24, 9)):
+            screen = CellScreen(height, width)
+            for query, count in (("--", "1/38"), ("界" * 70, "0/0")):
+                browser.set_query(query)
+                for editing in (True, False):
+                    self.assertEqual(draw(screen, browser, keys, searching=editing), capacity)
+                    self.assertIn("Categories › Options", screen.text())
+                    self.assertIn("Network · " + count, screen.text())
+                    label = screen.cells[2, 0, ui.curses.A_REVERSE if editing else 0]
+                    self.assertTrue(label.startswith("Search: " if editing else "Filter: "))
+                    if count == "0/0":
+                        self.assertTrue(label.endswith("…"))
+                        self.assertIn("No matches", screen.text())
+                    else:
+                        self.assertIn("Matches flag", screen.text())
+                        self.assertIn("> --compress", screen.text())
+
+    def test_narrow_path_wraps_clipped_titles_in_reference(self):
+        """The last words of long titles remain accessible even in a preview."""
+        command = ["longcommand", "part" * 20, "command-end"]
+        category = "界e\u0301" * 40 + " category-end"
+        flag = "--" + "x" * 51
+        profile = {"command": command, "categories": [{"name": category, "options": [
+            {"flag": flag, "summary": "Long text", "detail": "Long text " * 90}]}]}
+        browser = Browser(profile, guided=True, compact_page="details", level="Detailed")
+        screen = CellScreen(16, 60)
+        keys = load_keys()
+        draw(screen, browser, keys, preview=True)
+        self.assertIn(DETAILS_PATH, screen.text())
+        self.assertIn("… · 1/1", screen.text())
+        self.assertEqual(screen.cells[3, 0, ui.curses.A_BOLD], flag)
+        self.assertNotIn("Lines ", screen.text())
+        self.assertIn("Space next", screen.text())
+        self.assertNotIn("command-end", screen.text())
+        self.assertNotIn("category-end", screen.text())
+        pages = []
+        while True:
+            index, count = ui.draw_keyboard_help(screen, browser, keys, True, False, len(pages))
+            pages.append(screen.text())
+            if index + 1 == count:
+                break
+        full = "".join("".join(pages).split())
+        self.assertIn("".join(command), full)
+        self.assertIn(category.replace(" ", ""), full)
+
     def test_level_hint_shows_shift_and_respects_remapped_keys(self):
         profile = {"command": ["example"], "description": "Example", "categories": [{
             "name": "General", "options": [{"flag": "-v", "summary": "Show version"}]}]}
@@ -477,6 +549,43 @@ class MenuLevelTests(unittest.TestCase):
 
 @unittest.skipUnless(TMUX_AVAILABLE, "Rendered menu checks require Linux and tmux")
 class TerminalMenuLevelTests(TerminalTestCase):
+    def test_narrow_path_edit_resize_and_retrace_details(self):
+        """Change width mid-query, then retrace a wrong turn without losing the page."""
+        shell = self.start()
+        shell.text("export CLI_HELP_NARROW_MENU=1 CLI_HELP_SCROLL_SUMMARIES=0")
+        shell.keys("Enter")
+        shell.resize(60, 16)
+        prefix, suffix = "rsync ", ' "café path"'
+        shell.text(prefix + suffix)
+        shell.keys(*(["Left"] * len(suffix)))
+        shell.open_menu()
+        shell.keys(*(["Down"] * 6))
+        shell.text("/--bw")
+        editing = shell.wait_for(lambda s: s.cells[2] == "Search: --bw")
+        self.assertRegex(editing.cells[1], r"^Categories › Options +Network · 1/\d+$")
+        self.assertEqual(shell.resize(80, 24).cells[2], "Search: --bw")
+        shell.text("limit")
+        shell.wait_for(lambda s: s.cells[2] == "Search: --bwlimit")
+        self.assertEqual(shell.resize(79, 24).cells[2], "Search: --bwlimit")
+        shell.keys("Enter", "Right", "D", "D")
+        shell.wait_for(lambda s: "Expanded" in s.cells[0] and s.cells[1].startswith(DETAILS_PATH))
+        opening = shell.resize(60, 16)
+        self.assertRegex(opening.cells[3], r"^--bwlimit=RATE +Lines 1–9/\d+$")
+        shell.keys("Space")
+        reading = shell.wait_for(lambda s: s.detail_range[0] > 1)
+        shell.keys("Left")
+        options = shell.wait_for(lambda s: s.cells[2] == "Filter: --bwlimit")
+        self.assertTrue(any(row.startswith("> --bwlimit=RATE") for row in options.cells))
+        shell.keys("Space", "Right")
+        shell.wait_for(lambda s: s.cells == reading.cells)
+        shell.keys("Left", "Left")
+        shell.wait_for(lambda s: s.cells[1].startswith("Categories  ") and s.cells[2] == "Filter: --bwlimit")
+        shell.keys("Right", "Right")
+        shell.wait_for(lambda s: s.cells == opening.cells)
+        shell.cancel()
+        self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+        self.assertFalse(shell.executed.exists())
+
     def test_keyboard_help_preserves_reading_across_resize_and_never_inserts(self):
         """Page the guide over a filtered explanation, then restore the pending edit."""
         shell = self.start()
@@ -488,7 +597,7 @@ class TerminalMenuLevelTests(TerminalTestCase):
         shell.keys(*(["Left"] * len(suffix)))
         shell.open_menu()
         shell.keys("Right", "D", "D", "]", "]")
-        before = shell.wait_for(lambda s: s.cells[1].startswith("Details") and "Expanded" in s.cells[0])
+        before = shell.wait_for(lambda s: s.cells[1].startswith(DETAILS_PATH) and "Expanded" in s.cells[0])
         shell.text("?")
         first = shell.wait_for(lambda s: "Keyboard reference" in s.cells[0])
         self.assertIn("Details", first.cells[0])
@@ -502,7 +611,7 @@ class TerminalMenuLevelTests(TerminalTestCase):
         shell.keys("Escape")
         shell.wait_for(lambda s: s.cells == before.cells)
         shell.keys("Left")
-        shell.wait_for(lambda s: "Filter: --bwlimit" in s.cells[1])
+        shell.wait_for(lambda s: s.cells[2] == "Filter: --bwlimit")
         shell.cancel()
         self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
         self.assertFalse(shell.executed.exists())
@@ -542,7 +651,7 @@ class TerminalMenuLevelTests(TerminalTestCase):
         self.assertTrue(frame.selected_row.startswith("> --archive "))
         for width in (79, 60, 80):
             frame = shell.resize(width, 16)
-            self.assertIn("Matches flag", frame.cells[2 if width < 80 else 3])
+            self.assertIn("Matches flag", frame.cells[3])
             styled = shell.tmux("capture-pane", "-ep", "-t", "screen-test:0.0")
             self.assertRegex(styled, r"\x1b\[(?:\d+;)*4(?:;\d+)*m--ar\x1b")
         shell.keys("/", "C-u")
@@ -552,9 +661,9 @@ class TerminalMenuLevelTests(TerminalTestCase):
         shell.wait_for(lambda s: s.cells[2] == "Filter: KiB/s" and "Matches unit" in s.cells[3])
         shell.resize(60, 16)
         shell.keys("Right")
-        details = shell.wait_for(lambda s: s.cells[1].startswith("Details"))
+        details = shell.wait_for(lambda s: s.cells[1].startswith(DETAILS_PATH))
         self.assertIn("Matches unit", details.cells[2])
-        self.assertEqual(details.cells[3], "--bwlimit=RATE")
+        self.assertTrue(details.cells[3].startswith("--bwlimit=RATE"))
         shell.cancel("Enter")
         self.assertEqual(shell.read_buffer(), ("rsync --bwlimit=" + suffix, len("rsync --bwlimit=")))
         self.assertFalse(shell.executed.exists())
@@ -601,10 +710,10 @@ class TerminalMenuLevelTests(TerminalTestCase):
         for width, height in ((80, 24), (79, 24), (60, 16)):
             self.assertIn("Search: zz", shell.resize(width, height).cells)
         shell.keys("Escape")
-        restored = shell.wait_for(lambda s: s.cells[1].startswith("Details"))
+        restored = shell.wait_for(lambda s: s.cells[1].startswith(DETAILS_PATH))
         self.assertEqual(restored.cells, narrow.cells)
         shell.keys("Space")
-        shell.wait_for(lambda s: s.cells[4] != restored.cells[4] and s.cells[3] == "--bwlimit=RATE")
+        shell.wait_for(lambda s: s.cells[4] != restored.cells[4] and s.cells[3].startswith("--bwlimit=RATE"))
         shell.cancel("Enter")
         self.assertEqual(shell.read_buffer(), (prefix + "=" + suffix, len(prefix) + 1))
         self.assertFalse(shell.executed.exists())
@@ -668,7 +777,7 @@ class TerminalMenuLevelTests(TerminalTestCase):
         shell.text(pending)
         frame = shell.open_menu()
         self.assertIn("Simple   Shift+D change view", frame.cells[0])
-        self.assertTrue(frame.cells[1].startswith("Categories"))
+        self.assertRegex(frame.cells[1], r"^Categories +Transfer · 1/\d+$")
         self.assertIn("↑↓ move", frame.cells[-1])
         self.assertNotIn("Space", frame.cells[-1])
         shell.keys("D")
@@ -679,15 +788,16 @@ class TerminalMenuLevelTests(TerminalTestCase):
         for level in ("Detailed", "Expanded", "Simple"):
             if level != "Detailed":
                 shell.keys("D")
-            options = shell.wait_for(lambda s: level in s.cells[0] and s.cells[1].startswith("Options  ·  Filter: --"))
-            self.assertIn("2/38", options.cells[1])
+            options = shell.wait_for(lambda s: level in s.cells[0] and s.cells[2] == "Filter: --")
+            self.assertRegex(options.cells[1], r"^Categories › Options +Network · 2/38$")
             self.assertTrue(any("> --bwlimit=RATE" in row for row in options.cells))
         shell.keys("Right")
-        simple = shell.wait_for(lambda s: "Simple" in s.cells[0] and s.cells[1].startswith("Details"))
+        simple = shell.wait_for(lambda s: "Simple" in s.cells[0] and s.cells[1].startswith(DETAILS_PATH))
+        self.assertRegex(simple.cells[1], r"^Categories › Options › Details +Network · 2/38$")
         self.assertIn("Limit bandwidth", simple.cells[4])
         self.assertNotIn("For transfers", " ".join(simple.cells))
         shell.keys("D")
-        detailed = shell.wait_for(lambda s: "Detailed" in s.cells[0] and s.cells[1].startswith("Details"))
+        detailed = shell.wait_for(lambda s: "Detailed" in s.cells[0] and s.cells[1].startswith(DETAILS_PATH))
         self.assertIn("For transfers", " ".join(detailed.cells))
         self.assertNotIn("Input N ·", " ".join(detailed.cells))
         shell.keys("D")
@@ -709,12 +819,12 @@ class TerminalMenuLevelTests(TerminalTestCase):
         for width in (79, 80, 160, 60):
             state = shell.resize(width, 24)
             self.assertEqual("OPTIONS" in state.cells[3], width >= 80)
-        self.assertTrue(state.cells[1].startswith("Details"))
+        self.assertTrue(state.cells[1].startswith(DETAILS_PATH))
         shell.keys("D")
-        shell.wait_for(lambda s: "Simple" in s.cells[0] and s.cells[1].startswith("Details")
+        shell.wait_for(lambda s: "Simple" in s.cells[0] and s.cells[1].startswith(DETAILS_PATH)
                        and "Limit bandwidth" in s.cells[4])
         shell.keys("Left")
-        options = shell.wait_for(lambda s: "Simple" in s.cells[0] and s.cells[1].startswith("Options  ·  Filter: --"))
+        options = shell.wait_for(lambda s: "Simple" in s.cells[0] and s.cells[2] == "Filter: --")
         self.assertIn("2/38", options.cells[1])
         self.assertTrue(any("> --bwlimit=RATE" in row for row in options.cells))
         shell.keys("Left")
@@ -742,8 +852,8 @@ class TerminalMenuLevelTests(TerminalTestCase):
         shell.keys(*(["Right"] * 6), "Down", "D", "D", *(["]"] * 5))
         before = shell.wait_for(lambda s: s.detail_range[0] == 6 and "supported" in s.detail_body[0])
         after = shell.resize(60, 16)
-        self.assertTrue(after.cells[1].startswith("Details"))
-        self.assertEqual(after.cells[3], "--bwlimit=RATE")
+        self.assertTrue(after.cells[1].startswith(DETAILS_PATH))
+        self.assertTrue(after.cells[3].startswith("--bwlimit=RATE"))
         self.assertIn("fractions are supported", after.cells[4])
         self.assertEqual(shell.resize(160, 40).detail_body, before.detail_body)
         shell.cancel()

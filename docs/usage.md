@@ -154,7 +154,7 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | PageUp/PageDown | Scroll the focused category or option list by one page |
 | Home/End | Move to the first or last item |
 | Left/Right or `h`/`l` | Change category in the split view, or go back/forward one screen in the narrow menu |
-| Tab | Switch focus between categories and options |
+| Tab | Switch between Categories and Options. In narrow Details, return to Options |
 | Shift+D | Cycle Simple → Detailed → Expanded → Simple |
 | `m` | Toggle horizontal scrolling of the highlighted option summary for this menu |
 | Space | Next page of Details when text overflows. At the end, return to the top |
@@ -242,9 +242,18 @@ the original Bash line.
 
 ### Narrow menu preview
 
-In v0.6.0-alpha, run `export CLI_HELP_NARROW_MENU=1` in the Bash
-session with the adapter loaded. Open a menu with **Alt-H** in a 60–79-column
-terminal. At 80 columns and above the split view resumes.
+Run `export CLI_HELP_NARROW_MENU=1` in the Bash session with the adapter
+loaded. Open a menu with **Alt-H** in a 60–79-column terminal. The setting
+is read on each open. Only `1` enables the preview. With the variable unset
+or set to `0`, categories and options stay side by side. At 80 columns and
+above both settings use the split view. The minimum size is 60×16.
+
+**In the development checkout**, the path at the left of the second row
+ends at the current screen. The right side shows the category and position.
+For example, `Network · 2/38` means the second of 38 filtered options in
+Network. On Categories, the count refers to categories. Press **?** or F1
+and page to **Current location** to read the full command and category.
+During search use F1. [Compare the two layouts](terminal-resize-review.md#u3-narrow-navigation-comparison)
 
 **Shift+D** cycles Simple → Detailed → Expanded → Simple on any of the three screens.
 The header shows the active level. When a long command needs more room, the menu shortens “Interactive help” to “Help” and can drop the prefix entirely. For longer paths it also drops “change view” before clipping the command. The level and its key stay visible. Categories and Options keep their lists visible.
@@ -254,10 +263,16 @@ Use **→** to read the selected option at that level on the Details screen, whe
 | Screen | Actions |
 | --- | --- |
 | Categories | Select a category with ↑↓ and open it with → or Enter. Use / to search and Escape during search to return to Categories. A single category or an initial filter opens directly in Options. |
-| Options | Read short summaries. Press → for Details, Enter to insert, or ← for Categories. Use / to search. |
-| Details | Read the selected option at full width. Space pages through overflow, ← returns to the same option, and Esc cancels the entire menu. |
+| Options | Read short summaries. Press → for Details, Enter to insert, or ← for Categories. Use / to search. `Search` shows an edit in progress and `Filter` shows the applied query. |
+| Details | Read the selected option at full width. Space advances a page, and `[` or `]` moves one line. ← returns to Options. Esc cancels the entire menu. |
 
-Run `unset CLI_HELP_NARROW_MENU` to return to the split view at every size.
+On overflowing Details pages the development checkout shows the visible
+line range beside the flag when both fit. Press **←** then **→** to return
+to the same passage. Changing options, visiting Categories or switching
+levels starts the explanation at the top.
+
+Run `unset CLI_HELP_NARROW_MENU` to restore the split view. For future
+shells, add or remove the export in the Bash startup file.
 
 ### Scrolling option summaries
 

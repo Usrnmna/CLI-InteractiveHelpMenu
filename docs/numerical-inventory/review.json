@@ -485,7 +485,7 @@
         "source||cli_help/ubuntu_manual_routes.py": "5cfc07156c7744f976ba8b63c6696217fdbd981e1901ebaddbe86b7883d2d42c",
         "source||cli_help/ubuntu_packaging.py": "083c5d40c6e0726028bb54e75b1213ab7cb0e98009903d9ea57c9651034061ab",
         "source||cli_help/ubuntu_reference.py": "515ad4a5e4f22a757e4159358d44cadc789afe535fb8fe137646c92ddef960a5",
-        "source||cli_help/ui.py": "8e15053a027f8331e7ad251b2bb11704e2509ed26af678ec797d893c20475471",
+        "source||cli_help/ui.py": "95a528c3d64e90b57956b29ce342e769e2a2b098978f6f9439b8cf32bf232555",
         "source||cli_help/utility_manual.py": "2003217c6eafc4bee6b64970f194f65a974dc336be94eef2a5991550ddabbeec",
         "source||cli_help/utility_tables.py": "469eeeb230d742a3cd112a1150dc278de94bbc62c52562655f19835f6c012711",
         "source||cli_help/value_semantics.py": "5d1adccaec4765e81b0bdfa022cfd51c2c4464ba9eb7e4216d88dd395b8441c2",

@@ -58,6 +58,8 @@ A bare `5000` for rsync’s bandwidth limit means **5,000 KiB/s**. FFmpeg’s `-
 
 The default split layout keeps categories and options side by side. For a dedicated screen per task at **60–79 columns**, set `export CLI_HELP_NARROW_MENU=1`. Use **→** for Categories → Options → Details and **←** to return. The split view resumes at 80 columns.
 
+In the development checkout, the [narrow menu](docs/usage.md#narrow-menu-preview) keeps the path, category and position visible during search. Press **?** to read a clipped title. Returning straight to Details after pressing **←** resumes the same page. [Compare the layouts at 79 columns](docs/terminal-resize-review.md#u3-narrow-navigation-comparison)
+
 <details>
 <summary>Watch the 60×16 rsync demo, including the two-second pause</summary>
 
