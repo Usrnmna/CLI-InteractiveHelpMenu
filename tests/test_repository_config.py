@@ -53,7 +53,8 @@ class RepositoryIgnoreTests(unittest.TestCase):
         self.assert_policy([
             ".aws/credentials", ".ssh/id_ed25519", ".gnupg/private-keys-v1.d/key", ".kube/config",
             ".docker/config.json", ".config/gh/hosts.yml", ".config/cli-help/profiles/private.json",
-            ".azure/accessTokens.json", ".git-credentials", ".netrc", ".pypirc", ".bash_history",
+            ".azure/accessTokens.json", ".git-credentials", ".netrc", ".pypirc", ".bash_history", ".zsh_history",
+            "tests/cli-interactive-help-user/favourites.json",
             ".python_history", ".lesshst", ".wget-hsts", ".env", ".env.local",
             "tools/home/.aws/credentials", "tools/home/.ssh/id_ed25519",
             "tools/home/.config/gh/hosts.yml", "tools/home/.config/gcloud/credentials.db",

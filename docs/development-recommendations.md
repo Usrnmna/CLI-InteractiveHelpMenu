@@ -1,6 +1,6 @@
 # Development recommendations after v0.6.0-alpha
 
-**S1–S3, U1–U3, P1, V1–V3, L1 and L3 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the [opt-in narrow layout](#u3-narrow-terminal-navigation) shows the navigation path. [P1](#p1-menu-opening-and-search-latency) reduces opening and unit-search latency. The [coordinated Git milestone](#coordinated-git-milestone) adds relationship hints, layout choices and an ordered review. [L1 and L3](#diagnostics-and-collection-management) share readable inspection and backup previews. [L2 and L4](#later-improvements) remain separate decisions.
+**S1–S3, U1–U3, P1, V1–V3 and L1–L4 (Linux Zsh scope) are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the [opt-in narrow layout](#u3-narrow-terminal-navigation) shows the navigation path. [P1](#p1-menu-opening-and-search-latency) reduces opening and unit-search latency. The [coordinated Git milestone](#coordinated-git-milestone) adds relationship hints, layout choices and an ordered review. [L1 and L3](#diagnostics-and-collection-management) share readable inspection and backup previews. [L2 and L4](#favourites-and-linux-zsh) add per-user favourites and Linux Zsh integration.
 
 This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes the checkout controls. A proposed feature, key or version here carries no implementation or release approval.
 
@@ -14,7 +14,7 @@ This guide records proposals and reproducible findings from the December 16, 202
 | 0.7.0-alpha | [V1 · Option relationships](#v1-option-relationships), [V2 · Argument choices](#v2-argument-value-browser) and [V3 · Multiple options](#v3-multiple-option-selection) | One [coordinated milestone](#coordinated-git-milestone) with independent acceptance checks and one final verification batch |
 | 0.7.1-alpha | Subsequent fixes and refinements if needed | Reproduce the affected workflows and verify the correction |
 | 0.8.0-alpha or later | [L1 · Readable diagnostics and L3 · Collection management](#diagnostics-and-collection-management) | Shared source and recovery checks with one full matrix |
-| Pending separate decisions | [L2 · Favourites and L4 · Compatibility](#later-improvements) | Storage and privacy scope for L2, native target approval and verification for L4 |
+| 0.8.0-alpha or later | [L2 · Favourites and L4 · Linux Zsh](#favourites-and-linux-zsh) | Shared browser tests, native shell verification and one full matrix |
 | Alongside feature work | [Code and test maintenance](#code-and-test-maintenance), [release follow-ups](#release-follow-ups) | Measured savings, verified artifacts and documented dispositions |
 
 Apply [versioning rules](versioning.md#assigning-the-next-number) in actual shipping order. Independent fixes can ship separately. Skip deferred steps without reserving numbers. Documentation, CI and test maintenance alone do not advance `VERSION`.
@@ -259,14 +259,37 @@ bash tests/run.sh --selected test_context_diagnostics test_recommendation_review
 
 Validate the default and example driver configurations, strict numerical inventory and offline documentation links. Freeze the integrated checkout and fixture manifests. Run one unsharded `bash tests/run.sh` on each of `host`, `noble310` and `noble312`. Compare ordered test IDs, skips and exit statuses with the preceding matrix. This requires three full runs and saves three compared with verifying each feature separately.
 
+## Favourites and Linux Zsh
+
+**Implemented together, unreleased.** L2 and the approved Linux Zsh portion of L4 use the same browser, resolution and insertion logic. Bash remains the installation default. [Verification record](audit-history.md#favourites-and-linux-zsh)
+
+### L2 Personal favourites
+
+1. In a disposable home, save `rsync --archive` with `f`, cancel and reopen with a different filter. Press `F`, then Enter. Check the highlighted spelling before applying it. Remove it with `f`. Repeat in both shells and at narrow widths. [User controls and storage](usage.md#personal-favourites)
+2. Check that [storage](../cli_help/favourites.py) contains only the resolved command words and literal spelling. Change the profile order and then remove the spelling. A stale row must remain removable and must never insert a substitute.
+3. Test separate homes, XDG paths, shared permissions, symlinks, malformed data, read-only directories, a busy lock and a failed replacement. Check that the last complete file survives and the browser remains usable. Preview and search must never write.
+
+### L4 Linux Zsh
+
+1. [Install in an isolated home](installation.md#linux-zsh). Verify that the selected startup file alone changes. Test repeated installation, updates, `--no-rc` and removal with original startup bytes restored. Check that favourites survive.
+2. Test the [ZLE widget](../zsh/interactive-help.zsh) in Emacs and Vi insertion keymaps, including custom bindings and unbinding. Use `--explain --shell zsh` for the same external-command scope. Confirm Bash builtin rejection before any lookup.
+3. Capture actual `BUFFER` and `CURSOR` before and after Alt-H. Test wide and combining characters, quoted suffixes, cancellation, resize below the minimum, malformed responses and absence of execution. Compare with the existing Readline checks.
+
+### Combined shell verification
+
+Run affected cases during development. For the shared focused phase, prepare `host`, `noble310` and `noble312` with Zsh, tmux and the documented offline fixtures. Include new sources in each [isolated snapshot](#focused-host-checks). Pass the following arguments after the command separator.
+
+```bash
+bash tests/run.sh --selected test_favourites test_zsh test_menu_levels \
+  test_git_choices test_installation test_update test_release_snapshot \
+  test_repository_config test_context_diagnostics test_numerical_inventory
+```
+
+Check that native Zsh tests ran on every target. Validate both driver collections, numerical evidence and local links. Freeze checkout and fixture hashes, then run one unsharded `bash tests/run.sh` per target concurrently. Compare existing IDs and skip reasons with the [L1 and L3 baseline](audit-history.md#final-l1-and-l3-offline-runs). Count three full runs for this milestone. A missing shell or skipped native test leaves that shell unverified.
+
 ## Later improvements
 
-L2 needs an explicit storage and privacy decision before implementation. Include persistence cases in a future shared matrix only after that decision. L4 can reuse the Bash regression suite. Each approved adapter also needs its own native verification.
-
-| Task | Suggested steps | Acceptance |
-| --- | --- | --- |
-| L2 · Personal favourites | Decide persistence and storage scope first. Save only an explicit command path and selected option identity. Resolve against the active profile on each open. Support removal and flag stale entries. | Reordering or replacing a profile cannot silently substitute a new flag. Never store pending lines, values or search history. Check read-only locations and user separation. |
-| L4 · Compatibility | Establish demand and obtain approval for each shell or platform. Document cursor units, quoting, keybinding conflicts, terminal ownership and installation behavior before proposing an adapter. Keep Bash as the verified baseline. | Require native tests for cancellation, Unicode, midline edits, resize, nonexecution, installation and removal before advertising support. |
+Fish, PowerShell and macOS remain separate proposals. Establish demand and obtain approval for each target before implementation. Document editor offsets, quoting, binding conflicts, terminal ownership, installation and removal. Repeat the native tests above on the actual target before extending support.
 
 ### Command coverage
 

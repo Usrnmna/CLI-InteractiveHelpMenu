@@ -242,7 +242,7 @@ def tokenize(line: str) -> list[Token]:
 
 
 def find_context(line: str, point: int, profiles: list[dict], discover=None, driver_registry=None,
-                 observe=None, *, bundled_commands=()) -> Context:
+                 observe=None, *, bundled_commands=(), shell="bash") -> Context:
     """Resolve the longest literal command profile and the editable option span.
 
     Bash's bind -x interface exposes character offsets in a UTF-8 locale,
@@ -271,6 +271,11 @@ def find_context(line: str, point: int, profiles: list[dict], discover=None, dri
     driver_registry = load_driver_registry() if driver_registry is None else driver_registry
     try:
         invocation = resolve_invocation(words)
+        # Bash help topics cannot describe a ZLE builtin. Reject before any
+        # lookup. Explicit executable paths still select external documents.
+        if shell == "zsh" and invocation.builtin:
+            raise HelpError("Bash builtin help is unavailable in Zsh. Use an explicit path for an external command.",
+                            "bash_builtin_in_zsh")
         executable_name = Path(tokens[invocation.executable_index].value).name
         if executable_name in {"python", "python3"} and not invocation.module:
             # The cursor may be inside interpreter flags to the left of -m.

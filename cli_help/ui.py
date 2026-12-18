@@ -29,6 +29,7 @@ DEFAULT_KEYS = {
     "toggle_summary_scroll": ["m"], "keyboard_help": ["?", "f1"],
     "related_option": ["r"], "choose_value": ["v"],
     "mark_option": ["x"], "review_marks": ["X"],
+    "toggle_favourite": ["f"], "show_favourites": ["F"],
 }
 
 NAMED_KEYS = {
@@ -59,7 +60,8 @@ def load_keys(path: Path | None = None) -> dict:
                 if not any(isinstance(values, list) and key in values for values in document["keys"].values())
             ]
         # Keep older configurations that already use a new optional shortcut.
-        for action in ("toggle_summary_scroll", "related_option", "choose_value", "mark_option", "review_marks"):
+        for action in ("toggle_summary_scroll", "related_option", "choose_value", "mark_option", "review_marks",
+                       "toggle_favourite", "show_favourites"):
             if action not in document["keys"] and any(
                     isinstance(values, list) and bindings[action][0] in values for values in document["keys"].values()):
                 del bindings[action]
@@ -200,6 +202,23 @@ class Browser:
         if destination:
             self.set_query("")
             self.category, self.selected = destination
+
+    def favourite(self, action):
+        """Change only an explicitly selected option or open the saved list read-only."""
+        from favourites import change
+        try:
+            if action == "show_favourites":
+                return FavouritePanel.open(self.profile)
+            selected = self.current_option()
+            if not selected:
+                self.notice = "Select an option first."
+            elif change(self.profile["command"], selected["flag"]):
+                self.notice = "Saved favourite."
+            else:
+                self.notice = "Removed favourite."
+        except (OSError, ValueError, RuntimeError):
+            self.notice = FAVOURITE_ERROR
+        return None
 
     def toggle_mark(self):
         """Keep marks in selection order. Refuse an invalid addition without losing earlier marks."""
@@ -670,6 +689,12 @@ def keyboard_sections(browser, keys, page, preview, searching):
     move = ("Navigation", navigation)
     sections = [filters, move] if searching else [move, filters]
     sections.extend([("Reading", reading), ("Accept or cancel", finish)])
+    if not preview:
+        favourites = [(labels(action), label) for action, label in (
+            ("toggle_favourite", "Save or remove the highlighted option"),
+            ("show_favourites", "Show favourites for this command")) if action in keys]
+        if favourites:
+            sections.append(("Favourites", favourites))
     if browser.choices:
         actions = []
         if "related_option" in keys:
@@ -758,6 +783,8 @@ def draw_controls(screen, row, width, browser, keys, searching, preview, scrolli
             hints.append(detail_page_hint(browser, keys))
         hints.extend([(key_pair(keys, "previous_category", "next_category"), "category"),
                       (keys["search"][0], "search"), (keys["focus"][0], "focus")])
+        if not preview and "show_favourites" in keys:
+            hints.append((key_label(keys, "show_favourites"), "favourites"))
     draw_hints(screen, row, width, hints, browser.key_color, help_bindings(keys, searching))
 
 
@@ -1251,10 +1278,104 @@ def draw_choice_bar(screen, browser, keys):
     if browser.marks and ("review_marks" in keys or browser.focus == "options"):
         review = "review_marks" if "review_marks" in keys else "accept"
         hints.append(f"{key_label(keys, review)} review ({len(browser.marks)} marked)")
-    message = browser.notice or "    ".join(hints)
+    message = "    ".join(hints)
     if message:
         write(screen, height - 2, 0, ellipsize_cells(message, width - 1).ljust(width - 1),
               width - 1, curses.A_BOLD | browser.key_color)
+
+
+FAVOURITE_ERROR = "Favourites unavailable. Check private storage and file format."
+
+
+@dataclass
+class FavouritePanel:
+    """Browse saved spellings for one command, including removable stale entries."""
+
+    flags: list[str]
+    locations: dict[str, tuple[int, int]]
+    index: int = 0
+    opened: float = field(default_factory=time.monotonic)
+    notice: str = ""
+
+    @classmethod
+    def open(cls, profile):
+        """Resolve exact identities against this menu, independent of filters and ordering."""
+        from favourites import flags
+        locations = {item["flag"]: (ci, oi) for ci, category in enumerate(profile["categories"])
+                     for oi, item in enumerate(category["options"])}
+        return cls(flags(profile["command"]), locations)
+
+    def handle(self, browser, action, rows):
+        """Return True to stay in the list. A jump highlights an existing row without insertion."""
+        self.notice = ""
+        if action == "show_favourites":
+            return False
+        if not self.flags:
+            return True
+        flag = self.flags[self.index]
+        if action == "accept":
+            if flag not in self.locations:
+                self.notice = "Stale entry. This spelling is absent from the current menu."
+                return True
+            browser.set_query("")
+            browser.category, browser.selected = self.locations[flag]
+            browser.focus = "options"
+            browser.compact_page = "options" if browser.guided else None
+            return False
+        if action == "toggle_favourite":
+            from favourites import change
+            try:
+                change(browser.profile["command"], flag, remove_only=True)
+            except (OSError, ValueError, RuntimeError):
+                self.notice = FAVOURITE_ERROR
+                return True
+            del self.flags[self.index]
+            self.notice = "Removed favourite."
+        offsets = {"up": -1, "down": 1, "page_up": -rows, "page_down": rows,
+                   "first": -len(self.flags), "last": len(self.flags)}
+        self.index = max(0, min(len(self.flags) - 1, self.index + offsets.get(action, 0)))
+        return True
+
+    def draw(self, screen, browser, keys):
+        """Keep the selected spelling and stale state visible at the minimum size."""
+        height, width = screen.getmaxyx()
+        screen.erase()
+        width -= 1
+        if height < 16 or width < 59:
+            write(screen, 0, 0, "Resize to 60 columns x 16 rows. Esc goes back.", width)
+            screen.refresh()
+            return
+        title = "Favourites | " + " ".join(browser.profile["command"])
+        write(screen, 0, 0, ellipsize_cells(title, width), width, curses.A_BOLD | browser.section_color)
+        write(screen, 1, 0, "━" * width, width)
+        rows = height - 5
+        start = max(0, min(self.index - rows // 2, len(self.flags) - rows))
+        for index in range(start, min(start + rows, len(self.flags))):
+            flag = self.flags[index]
+            if flag in self.locations:
+                ci, oi = self.locations[flag]
+                item = browser.profile["categories"][ci]["options"][oi]
+                label = flag + "  " + display_text(item["summary"])
+            else:
+                label = "[stale] " + flag
+            selected = index == self.index
+            text = ("> " if selected else "  ") + label
+            write(screen, 2 + index - start, 0, ellipsize_cells(text, width), width,
+                  curses.A_REVERSE if selected else 0)
+        if not self.flags:
+            write(screen, 2, 0, "No favourites for this command.", width)
+            if "toggle_favourite" in keys:
+                key = key_label(keys, "toggle_favourite")
+                write(screen, 3, 0, f"Go back and press {key} on an option to save it.", width)
+        count = f"{self.index + 1} of {len(self.flags)}" if self.flags else ""
+        write(screen, height - 3, 0, ellipsize_cells(self.notice or count, width), width, curses.A_BOLD)
+        write(screen, height - 2, 0, "━" * width, width)
+        hints = [("Esc", "back"), (key_label(keys, "accept"), "jump")]
+        if "toggle_favourite" in keys:
+            hints.append((key_label(keys, "toggle_favourite"), "remove"))
+        hints.append((key_pair(keys, "up", "down"), "move"))
+        draw_hints(screen, height - 1, width, hints, browser.key_color)
+        screen.refresh()
 
 
 @dataclass
@@ -1319,7 +1440,12 @@ def draw_choices(screen, browser, keys, panel):
 def draw(screen, browser: Browser, keys, searching=False, preview=False, scroll=None):
     """Present a complete frame, retaining the current slice on unrelated redraws."""
     capacity = draw_frame(screen, browser, keys, searching, preview)
-    if browser.choices and not searching:
+    if browser.notice and not searching:
+        height, width = screen.getmaxyx()
+        if height >= 16 and width >= 60:
+            write(screen, height - 2, 0, ellipsize_cells(browser.notice, width - 1).ljust(width - 1),
+                  width - 1, curses.A_BOLD | browser.key_color)
+    elif browser.choices and not searching:
         draw_choice_bar(screen, browser, keys)
     if scroll and scroll.target == browser.summary_field and scroll.visible:
         scroll.paint(screen)
@@ -1495,7 +1621,9 @@ def run_browser(screen, profile, query, keys, preview=False, *, choices=None):
             curses.resizeterm(*geometry)
             drawn_size = None
         if geometry != drawn_size:
-            if panel:
+            if isinstance(panel, FavouritePanel):
+                panel.draw(screen, browser, keys)
+            elif panel:
                 draw_choices(screen, browser, keys, panel)
             elif guide_page is None:
                 rows = draw(screen, browser, keys, search_origin is not None, preview, scroll)
@@ -1525,11 +1653,15 @@ def run_browser(screen, profile, query, keys, preview=False, *, choices=None):
             if key != "\x1b" and action != "cancel":
                 if geometry[0] < 16 or geometry[1] < 60:
                     continue
-                if action == "accept":
-                    return panel.proposal(browser)
-                panel.navigate(browser, action)
-                if panel.entries:
-                    continue
+                if isinstance(panel, FavouritePanel):
+                    if panel.handle(browser, action, geometry[0] - 5):
+                        continue
+                else:
+                    if action == "accept":
+                        return panel.proposal(browser)
+                    panel.navigate(browser, action)
+                    if panel.entries:
+                        continue
             if scroll.deadline is not None:
                 scroll.deadline += time.monotonic() - panel.opened
             panel = None
@@ -1581,6 +1713,9 @@ def run_browser(screen, profile, query, keys, preview=False, *, choices=None):
             browser.detail_offset = 0
             continue
         page = browser.compact_page if geometry[1] < 80 else None
+        if not preview and action in ("toggle_favourite", "show_favourites"):
+            panel = browser.favourite(action)
+            continue
         if action == "related_option":
             browser.follow_related(browser.current_option())
             continue

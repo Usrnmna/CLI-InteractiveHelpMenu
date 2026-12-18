@@ -58,7 +58,7 @@ jobs:
       - name: Install rendered-screen test dependency
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends tmux
+          sudo apt-get install --yes --no-install-recommends tmux zsh
       - name: Check repository artifact policy
         if: matrix.shard <= 1
         shell: bash

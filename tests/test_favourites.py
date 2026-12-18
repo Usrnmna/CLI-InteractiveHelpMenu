@@ -1,0 +1,159 @@
+"""Verify explicit per-user saves and exact profile resolution in both menu layouts."""
+
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from test_numerical_presentation import BrowserLoop, CellScreen, load_keys, run_browser, ui
+
+if sys.platform.startswith("linux"):
+    import favourites
+
+
+COMMAND = ["fixture", "list"]
+
+
+def profile(*groups):
+    """Build distinct categories with no persistent data other than command and spelling."""
+    return {"command": COMMAND, "description": "Private fixture",
+            "categories": [{"name": f"Group {i}", "options": [
+                {"flag": flag, "summary": "Private summary"} for flag in flags]}
+                for i, flags in enumerate(groups)]}
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "Linux state directory required")
+class FavouriteTests(unittest.TestCase):
+    def setUp(self):
+        private = tempfile.TemporaryDirectory()
+        self.addCleanup(private.cleanup)
+        self.home = Path(private.name)
+        environment = patch.dict(os.environ, HOME=str(self.home), XDG_DATA_HOME="", CLI_HELP_NARROW_MENU="0")
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.folder = self.home / ".local/share/cli-interactive-help-user"
+        self.path = self.folder / "favourites.json"
+        self.frames = []
+
+    def menu(self, events, document=None, query="", width=80, keys=None, preview=False):
+        """Replay real action dispatch and retain every painted frame."""
+        screen = CellScreen(16, width, list(events))
+        screen.refresh = lambda: self.frames.append(screen.text())
+        with BrowserLoop(screen):
+            return run_browser(screen, document or profile(["--one", "--two="]), query, keys or load_keys(), preview)
+
+    def test_explicit_toggle_private_modes_and_separation(self):
+        self.menu("F\x1b\x1b")
+        self.assertFalse(self.folder.exists())
+        self.menu("f\x1b", query="--two")
+        self.assertEqual(json.loads(self.path.read_bytes()), [{"command": COMMAND, "flag": "--two="}])
+        self.assertEqual(self.folder.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(favourites.flags(["fixture"]), [])
+        with patch.dict(os.environ, HOME=str(self.home / "other")):
+            self.assertEqual(favourites.flags(COMMAND), [])
+        with patch.dict(os.environ, XDG_DATA_HOME=str(self.home / "data")):
+            favourites.change(COMMAND, "--one")
+            self.assertEqual(favourites.flags(COMMAND), ["--one"])
+        self.menu("f\x1b", query="--two")
+        self.assertEqual(favourites.flags(COMMAND), [])
+
+    def test_exact_jump_after_reordering_and_filter_restore(self):
+        self.menu("jf\x1b")
+        changed = profile(["--two", "--new"], ["--two=", "--one"])
+        for width in (60, 79, 80, 120):
+            with self.subTest(width=width), patch.dict(os.environ, CLI_HELP_NARROW_MENU="1"):
+                self.assertIs(self.menu("F\n\n", changed, "--new", width), changed["categories"][1]["options"][0])
+                self.assertEqual(self.menu("F\x1b\n", changed, "--new", width)["flag"], "--new")
+                self.assertIsNone(self.menu("F\x03", changed, "--new", width))
+
+    def test_missing_flag_is_stale_and_cannot_insert(self):
+        self.menu("jf\x1b")
+        self.assertIsNone(self.menu("F\nf\x1b\x1b", profile(["--two"])))
+        self.assertTrue(any("[stale] --two=" in frame for frame in self.frames))
+        self.assertTrue(any("Stale entry" in frame for frame in self.frames))
+        self.assertEqual(favourites.flags(COMMAND), [])
+
+    def test_long_list_paging_and_remove_preserve_other_commands(self):
+        rows = [f"--item-{i}" for i in range(27)]
+        for flag in rows:
+            favourites.change(COMMAND, flag)
+        favourites.change(["other"], "--other")
+        result = self.menu(["F", ui.curses.KEY_NPAGE, ui.curses.KEY_END, "f", "\n", "\n"],
+                           profile(rows), width=60)
+        self.assertEqual(result["flag"], rows[-2])
+        self.assertEqual(favourites.flags(["other"]), ["--other"])
+        self.assertEqual(favourites.flags(COMMAND), rows[:-1])
+        favourites.change(COMMAND, rows[-1], remove_only=True)
+        self.assertEqual(favourites.flags(COMMAND), rows[:-1])
+
+    def test_no_writes_in_search_preview_or_categories(self):
+        self.menu("/fF\x1b\x1b")
+        self.menu("fF\x1b", preview=True)
+        self.menu("\tf\x1b")
+        self.menu("f\x1b", query="--absent")
+        self.assertFalse(self.folder.exists())
+
+    def test_remaps_legacy_keys_and_reference(self):
+        config = self.home / "keys.json"
+        config.write_text(json.dumps({"keys": {"last": ["f"], "first": ["F"]}}))
+        keys = load_keys(config)
+        self.assertNotIn("toggle_favourite", keys)
+        self.assertNotIn("show_favourites", keys)
+        config.write_text(json.dumps({"keys": {"toggle_favourite": ["+"], "show_favourites": ["="]}}))
+        keys = load_keys(config)
+        self.assertEqual(self.menu("+=\n\n", keys=keys)["flag"], "--one")
+        labels = dict(ui.keyboard_sections(ui.Browser(profile(["--one"])), keys, None, False, False))
+        self.assertEqual([key for key, _ in labels["Favourites"]], ["+", "="])
+        self.assertNotIn("Favourites", dict(ui.keyboard_sections(ui.Browser(profile(["--one"])), keys, None, True, False)))
+
+    def test_invalid_storage_is_untouched_and_browsing_remains_usable(self):
+        self.folder.mkdir(mode=0o700, parents=True)
+        for raw in (b"{broken", b'["private"]', b"x" * (favourites.LIMIT + 1),
+                    b'[{"command":["x"],"flag":"\\u001b"}]', b'[{"command":["x"],"flag":"--x","value":1}]'):
+            with self.subTest(size=len(raw)):
+                self.path.write_bytes(raw)
+                self.path.chmod(0o600)
+                self.frames.clear()
+                self.assertEqual(self.menu("fF\n")["flag"], "--one")
+                self.assertIn("Favourites unavailable", self.frames[-1])
+                self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_foreign_shared_and_symlinked_state_rejected(self):
+        self.menu("f\x1b")
+        before = self.path.read_bytes()
+        with patch.object(favourites.os, "geteuid", return_value=os.getuid() + 1):
+            self.assertRaises(ValueError, favourites.flags, COMMAND)
+        self.path.chmod(0o644)
+        self.assertRaises(ValueError, favourites.change, COMMAND, "--one")
+        self.path.chmod(0o600)
+        other = self.home / "elsewhere"
+        self.path.rename(other)
+        self.path.symlink_to(other)
+        self.menu("f\x1b")
+        self.assertEqual(other.read_bytes(), before)
+        self.assertTrue(self.path.is_symlink())
+        self.folder.rename(self.home / "moved")
+        self.folder.symlink_to(self.home / "moved")
+        self.assertRaises(OSError, favourites.flags, COMMAND)
+
+    def test_write_failure_or_busy_lock_retains_original_bytes(self):
+        self.menu("f\x1b")
+        before = self.path.read_bytes()
+        with patch.object(favourites.os, "replace", side_effect=PermissionError):
+            self.assertEqual(self.menu("jf\n")["flag"], "--two=")
+        self.assertEqual(list(self.folder.iterdir()), [self.path])
+        with favourites._directory(True):
+            self.assertRaises(BlockingIOError, favourites.change, COMMAND, "--one")
+        self.folder.chmod(0o500)
+        try:
+            if os.geteuid():
+                self.menu("jf\x1b")
+        finally:
+            self.folder.chmod(0o700)
+        self.assertEqual(self.path.read_bytes(), before)
+        with patch.dict(os.environ, XDG_DATA_HOME="relative"):
+            self.assertRaises(ValueError, favourites.change, COMMAND, "--one")

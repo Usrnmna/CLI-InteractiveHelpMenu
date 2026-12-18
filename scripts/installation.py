@@ -1,4 +1,4 @@
-"""Manage per-user runtime files and an explicitly delimited Bash startup block.
+"""Manage per-user runtime files and an explicitly delimited shell startup block.
 
 Only manifest-listed, unchanged regular files are removed. Startup edits use
 byte-preserving backups and atomic replacement; no shell startup code is executed.
@@ -26,7 +26,7 @@ BEGIN = b"# >>> cli-interactive-help >>>"
 END = b"# <<< cli-interactive-help <<<"
 PAYLOAD = ("install.sh", "uninstall.sh", "update.sh", "review-update.sh", "update-from-github.sh",
            "scripts/release_update.py",
-           "scripts/installation.py", "scripts/update_review.py", "scripts/guided_merge.py", "bash/interactive-help.bash",
+           "scripts/installation.py", "scripts/update_review.py", "scripts/guided_merge.py", "bash/interactive-help.bash", "zsh/interactive-help.zsh",
            "cli_help/*.py", "profiles/*.json", "config/ubuntu-reference/*/*.jsonl", "config/keys.example.json", "config/drivers.example/*.json",
            "VERSION", "cli-help")
 OPTIONAL_PAYLOAD = {"cli-help"}  # Compiled launcher is present in binary release bundles.
@@ -47,9 +47,14 @@ def safe_path(value):
     return path
 
 
-def startup_block(prefix):
-    """Quote the adapter path as literal Bash data, including spaces and apostrophes."""
-    adapter = shlex.quote(str(prefix / "bash/interactive-help.bash"))
+def adapter_path(prefix, shell):
+    """Select one installed adapter, never a path supplied in a manifest."""
+    return prefix / ("zsh/interactive-help.zsh" if shell == "zsh" else "bash/interactive-help.bash")
+
+
+def startup_block(prefix, shell="bash"):
+    """Quote the adapter as literal shell data, including spaces and apostrophes."""
+    adapter = shlex.quote(str(adapter_path(prefix, shell)))
     return (BEGIN + b"\n" +
             f"if [[ $- == *i* && -r {adapter} ]]; then\n    source {adapter}\nfi\n".encode() +
             END + b"\n")
@@ -63,7 +68,7 @@ def block_span(data):
     if not begins and not ends:
         return None
     if len(begins) != 1 or len(ends) != 1 or begins[0] >= ends[0]:
-        raise ValueError("The Bash rc file has incomplete or duplicate CLI help markers.")
+        raise ValueError("The shell rc file has incomplete or duplicate CLI help markers.")
     return sum(map(len, lines[:begins[0]])), sum(map(len, lines[:ends[0] + 1]))
 
 
@@ -71,7 +76,7 @@ def read_rc(path):
     """Read an existing regular startup file; absence is treated as empty content."""
     safe_path(path)
     if path.exists() and not path.is_file():
-        raise ValueError(f"The Bash rc path is not a regular file: {path}")
+        raise ValueError(f"The shell rc path is not a regular file: {path}")
     return path.read_bytes() if path.exists() else b""
 
 
@@ -81,7 +86,7 @@ def write_rc(path, before, after):
         return
     safe_path(path)
     if read_rc(path) != before:
-        raise ValueError("The Bash rc file changed during installation; retry after inspecting it.")
+        raise ValueError("The shell rc file changed during installation; retry after inspecting it.")
     path.parent.mkdir(parents=True, exist_ok=True)
     mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o600
     if path.exists():
@@ -96,7 +101,7 @@ def write_rc(path, before, after):
             os.fchmod(stream.fileno(), mode)
             stream.write(after)
         if read_rc(path) != before:
-            raise ValueError("The Bash rc file changed before replacement; no replacement was made.")
+            raise ValueError("The shell rc file changed before replacement; no replacement was made.")
         os.replace(temporary, path)
     finally:
         Path(temporary).unlink(missing_ok=True)
@@ -127,9 +132,11 @@ def load_manifest(prefix):
         if (not allowed_file(name) or not isinstance(checksum, str) or len(checksum) != 64
                 or any(char not in "0123456789abcdef" for char in checksum)):
             raise ValueError("Installation metadata contains an invalid file entry.")
+    if manifest.get("shell", "bash") not in ("bash", "zsh"):
+        raise ValueError("Invalid startup shell in installation metadata.")
     rc = manifest.get("rc_file")
     if rc is not None and (not isinstance(rc, str) or not Path(rc).is_absolute()):
-        raise ValueError("Installation metadata contains an invalid Bash rc path.")
+        raise ValueError("Installation metadata contains an invalid shell rc path.")
     if manifest.get("separator") not in ("", "\n"):
         raise ValueError("Installation metadata contains an invalid separator.")
     return manifest
@@ -205,18 +212,18 @@ def stage_payload(staging):
     return files
 
 
-def install(prefix, rc):
+def install(prefix, rc, shell="bash"):
     """Validate a staged payload, install once, and optionally add a startup block."""
     if prefix == ROOT or prefix in ROOT.parents or ROOT in prefix.parents:
         raise ValueError("The installation directory must be separate from the source checkout.")
     if rc is not None and (rc == prefix or prefix in rc.parents):
-        raise ValueError("The Bash rc file must be outside the installation directory.")
+        raise ValueError("The shell rc file must be outside the installation directory.")
     before = read_rc(rc) if rc else b""
     span = block_span(before)
-    block = startup_block(prefix)
+    block = startup_block(prefix, shell)
     if prefix.exists():
         manifest = load_manifest(prefix)
-        if manifest["rc_file"] != (str(rc) if rc else None):
+        if manifest.get("shell", "bash") != shell or manifest["rc_file"] != (str(rc) if rc else None):
             raise ValueError("Existing installation uses different startup settings; uninstall it first.")
         source_names = {str(path.relative_to(ROOT)) for pattern in PAYLOAD for path in ROOT.glob(pattern)}
         if source_names != set(manifest["files"]):
@@ -238,7 +245,7 @@ def install(prefix, rc):
         staging = Path(temporary) / "runtime"
         files = stage_payload(staging)
         manifest = {"application": APPLICATION, "schema_version": 1, "prefix": str(prefix),
-                    "files": files, "rc_file": str(rc) if rc else None, "separator": separator.decode()}
+                    "files": files, "shell": shell, "rc_file": str(rc) if rc else None, "separator": separator.decode()}
         (staging / MARKER).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         staging.rename(prefix)
     try:
@@ -248,8 +255,8 @@ def install(prefix, rc):
         remove_files(prefix, manifest)
         raise
     print(f"Installed: {prefix}")
-    print("Open a new interactive Bash session, or load the adapter in the current session:")
-    print("source " + shlex.quote(str(prefix / "bash/interactive-help.bash")))
+    print(f"Open a new interactive {shell} session, or load the adapter in the current session:")
+    print("source " + shlex.quote(str(adapter_path(prefix, shell))))
 
 
 def tree_state(directory):
@@ -395,7 +402,7 @@ def update(prefix, result_file=None):
     if report["preserved"]:
         print("Review conflicts: bash " + shlex.quote(str(ROOT / "review-update.sh")) + " "
               + shlex.quote(str(recovery / "report.json")))
-    print("Open a new interactive Bash session to load the updated adapter.")
+    print("Open a new interactive shell session to load the updated adapter.")
     # A distinct status permits automation to detect a completed partial update.
     return update_result(result_file, 2 if report["preserved"] else 0, recovery / "report.json")
 
@@ -411,7 +418,7 @@ def uninstall(prefix):
         before = read_rc(rc)
         span = block_span(before)
         if span:
-            if before[span[0]:span[1]] != startup_block(prefix):
+            if before[span[0]:span[1]] != startup_block(prefix, manifest.get("shell", "bash")):
                 raise ValueError("The managed startup block was edited; no files were removed.")
             start, end = span
             # Undo the inserted line separator only when the block remains at EOF.
@@ -424,7 +431,7 @@ def uninstall(prefix):
         print(f"Retained edited files, extra files, or runtime caches in: {prefix}")
     if retained:
         print("Retained managed paths: " + ", ".join(retained))
-    print("Existing Bash sessions retain their binding; run cli_help_unbind or open a new session.")
+    print("Existing shell sessions retain their binding; run cli_help_unbind or open a new session.")
 
 
 def main():
@@ -432,12 +439,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=("install", "uninstall", "update"))
     parser.add_argument("--prefix", help="Installation directory (default: XDG_DATA_HOME/cli-interactive-help)")
-    parser.add_argument("--rc-file", help="Bash startup file for install (default: ~/.bashrc)")
-    parser.add_argument("--no-rc", action="store_true", help="Install without editing a Bash startup file")
+    parser.add_argument("--shell", choices=("bash", "zsh"), help="Startup adapter for install (default: bash)")
+    parser.add_argument("--rc-file", help="Override the selected shell's startup file for install")
+    parser.add_argument("--no-rc", action="store_true", help="Install without editing a shell startup file")
     parser.add_argument("--result-file", help="Update only: write a new JSON completion record outside the installation")
     parser.add_argument("--expected-version", help="Update only: refuse if the installed version changed before locking")
     args = parser.parse_args()
-    if args.action != "install" and (args.rc_file or args.no_rc):
+    if args.action != "install" and (args.rc_file or args.no_rc or args.shell):
         parser.error("Update and uninstall preserve the startup settings saved during installation.")
     if args.no_rc and args.rc_file:
         parser.error("--no-rc and --rc-file cannot be combined.")
@@ -458,11 +466,18 @@ def main():
                                        or result_file.exists() or not result_file.parent.is_dir()):
             raise ValueError("The completion record must be a new path outside the installation in an existing directory.")
         rc = None
+        shell = args.shell or "bash"
         if args.action == "install" and not args.no_rc:
-            rc = safe_path(args.rc_file or Path.home() / ".bashrc")
+            default_rc = Path.home() / ".bashrc"
+            if shell == "zsh" and not args.rc_file:
+                directory = Path(os.environ.get("ZDOTDIR", str(Path.home())))
+                if not directory.is_absolute():
+                    raise ValueError("Use an absolute ZDOTDIR or specify --rc-file.")
+                default_rc = directory / ".zshrc"
+            rc = safe_path(args.rc_file or default_rc)
         with installation_lock(prefix):
             if args.action == "install":
-                install(prefix, rc)
+                install(prefix, rc, shell)
             elif args.action == "update":
                 if args.expected_version:
                     version_file = safe_path(prefix / "VERSION")

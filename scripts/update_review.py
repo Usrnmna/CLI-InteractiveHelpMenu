@@ -471,7 +471,7 @@ def interactive(session):
                 print(display(name) + ": " + action)
             if session.choices and input("Apply queued choices with backups? [y/N] > ").strip().lower() == "y":
                 session.save()
-                print("Choices saved. Open a new Bash session after reviewing runtime changes.")
+                print("Choices saved. Open a new shell session after reviewing runtime changes.")
         elif command == "n":
             page = page + 12 if page + 12 < len(names) else page
         elif command == "p":

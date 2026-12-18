@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entry point and NUL-delimited Bash buffer-edit protocol."""
+"""Entry point and NUL-delimited Bash and Zsh buffer-edit protocol."""
 
 import sys
 
@@ -80,6 +80,8 @@ def main():
     parser = SafeArgumentParser(description="Browse command help without executing the pending command.")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--bash", action="store_true", help="Read the buffer and character cursor from CLI_HELP_LINE/CLI_HELP_POINT")
+    mode.add_argument("--zsh", action="store_true", help="Read a ZLE buffer and character cursor via CLI_HELP_LINE/CLI_HELP_POINT")
+    parser.add_argument("--shell", choices=("bash", "zsh"), help="Shell for --doctor or --explain (default: bash)")
     mode.add_argument("--list-commands", action="store_true", help="List available command profiles")
     mode.add_argument("--check", action="store_true", help="Validate profiles and key configuration")
     mode.add_argument("--doctor", action="store_true", help="Passively report runtime requirements and configuration")
@@ -110,6 +112,8 @@ def main():
     parser.add_argument("--scan-subcommands", action="store_true", help="Also scan manual paths declared by loaded drivers")
     parser.add_argument("--strict-scan", action="store_true", help="Return failure if the scan reports entries needing adjustment")
     args = parser.parse_args()
+    if args.shell and not (args.doctor or args.explain):
+        parser.error("--shell requires --doctor or --explain")
     if args.format and not (args.doctor or args.explain or args.check_collection):
         parser.error("--format requires passive inspection")
     if args.preview_backup is not None and not (args.check_collection and args.preview_backup and args.expect_snapshot):
@@ -158,11 +162,11 @@ def main():
         if args.doctor or args.explain:
             from diagnostics import doctor, explain
             if args.doctor:
-                report = doctor(ROOT, include_section=args.format == "text")
+                report = doctor(ROOT, shell=args.shell or "bash", include_section=args.format == "text")
             else:
                 try:
                     line, point = buffer_input()
-                    report = explain(ROOT, line, point, include_section=args.format == "text")
+                    report = explain(ROOT, line, point, shell=args.shell or "bash", include_section=args.format == "text")
                 except HelpError as error:
                     report = {"schema_version": 1, "mode": "explain", "status": "rejected",
                               "code": error.code, "detail": str(error)}
@@ -223,7 +227,7 @@ def main():
         if locale.getpreferredencoding(False).lower().replace("-", "") != "utf8":
             raise HelpError("A UTF-8 shell locale is required.")
         line, point = buffer_input()
-        context = find_context(line, point, profiles,
+        context = find_context(line, point, profiles, shell="zsh" if args.zsh else "bash",
                                discover=lambda command, subcommands=(), **invocation: discover(command, settings, subcommands=subcommands, driver_registry=drivers, **invocation),
                                driver_registry=drivers, bundled_commands=bundled_commands)
         selected = choose_option(context, keys)

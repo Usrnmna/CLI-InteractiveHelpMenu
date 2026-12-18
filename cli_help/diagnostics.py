@@ -141,7 +141,7 @@ def shell_locale_is_utf8():
         locale.setlocale(locale.LC_CTYPE, previous)
 
 
-def doctor(root, *, include_section=False):
+def doctor(root, *, shell="bash", include_section=False):
     """Inspect requirements and data; availability does not establish executable versions."""
     paths = configured_paths(root, expand=False)
     checks = []
@@ -155,7 +155,7 @@ def doctor(root, *, include_section=False):
     check("utf8", shell_locale_is_utf8(), "A UTF-8 shell locale is required; Python UTF-8 mode alone is insufficient.")
     check("curses", importlib.util.find_spec("_curses") is not None,
           "Curses availability is inspected without attaching a terminal.")
-    for name in ("bash", "stty", "man"):
+    for name in (("zsh", "man") if shell == "zsh" else ("bash", "stty", "man")):
         checks.append({"name": name, "status": "available" if shutil.which(name) else "unavailable",
                        "executable": shutil.which(name), "required": name != "man",
                        "detail": "Availability only; no program was started. Bash 4.4+ is required." if name == "bash" else "Availability only; no program was started."})
@@ -282,7 +282,7 @@ def profile_origin(profile_path, paths):
     return {"kind": "discovery_required"}
 
 
-def explain(root, line, point, *, include_section=False):
+def explain(root, line, point, *, shell="bash", include_section=False):
     """Explain the buffer/cursor using the real context validator and no target probes."""
     report = {"schema_version": 1, "mode": "explain", "status": "rejected",
               "code": "configuration_invalid", "execution": "passive; pending input omitted"}
@@ -313,7 +313,7 @@ def explain(root, line, point, *, include_section=False):
                 return observed["cache_profile"]
             raise HelpError("Documentation requires an explicit help/manual lookup; passive inspection performs none.", "discovery_required")
 
-        find_context(line, point, profiles, discover=passive_lookup, driver_registry=registry, observe=observe)
+        find_context(line, point, profiles, discover=passive_lookup, driver_registry=registry, observe=observe, shell=shell)
         unverified = report.get("profile", {}).get("kind") == "cached" and report["cache"]["status"] == "candidate_requires_verification"
         report.update({"status": "metadata_unverified" if unverified else "ready",
                        "code": "identity_verification_required" if unverified else "context_valid",
@@ -334,6 +334,7 @@ RUNTIME_FIXES = {
     "python": "Select Python 3.10 or newer with CLI_HELP_PYTHON.",
     "utf8": "Select an installed UTF-8 shell locale, then restart Bash.",
     "curses": "Use a Python build with curses support.",
+    "zsh": "Make Zsh 5.9 or newer available on PATH.",
     "bash": "Make Bash 4.4 or newer available on PATH.",
     "stty": "Make stty available on PATH.",
     "man": "Install man-db if you need manual lookup.",

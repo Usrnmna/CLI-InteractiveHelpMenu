@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Save an option with `f` and open [personal favourites](docs/usage.md#personal-favourites) with Shift+F. Missing flags are marked stale and can be removed.
+- [Linux Zsh integration](docs/installation.md#linux-zsh) supports Alt-H in ZLE Emacs and Vi insertion modes. Install with `bash install.sh --shell zsh`. Bash remains the default. Doctor and explain accept `--shell zsh`.
+
 - Add `--format text` to `--doctor`, `--explain` and `--check-collection` for [readable diagnostics](docs/diagnostics.md#readable-reports). JSON remains the default.
 - [Preview collection overrides and backup changes](docs/collection-recovery.md#preview-collection-precedence) without activating a collection or writing files. Explicit restoration still requires the selected backup and a matching snapshot.
 

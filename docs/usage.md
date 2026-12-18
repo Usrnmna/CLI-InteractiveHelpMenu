@@ -6,10 +6,10 @@ Commands in this guide are run from the repository root unless stated otherwise.
 
 ## Requirements and quick start
 
-- Linux with Bash 4.4 or newer.
+- Linux with Bash 4.4+ or Zsh 5.9+ and ZLE. The installer runs in Bash.
 - Python 3.10 or newer with its standard-library `curses` module.
 - A UTF-8 locale and a terminal of at least 60 columns by 16 rows.
-- The standard Linux `stty` utility enables automatic recovery after resizing.
+- The standard Linux `stty` utility enables automatic Bash recovery after resizing.
 - Optional: the Linux `man-db` tools and locally installed manual pages for
   manual-page discovery. Help-output discovery also works without `man`.
 
@@ -20,6 +20,9 @@ in Bash:
 ```bash
 source "$PWD/bash/interactive-help.bash"
 ```
+
+For one interactive Zsh session, run `source "$PWD/zsh/interactive-help.zsh"`.
+See [persistent Zsh setup](installation.md#linux-zsh) and [shortcut selection](#zsh-shortcuts).
 
 ### Run in a terminal pane
 
@@ -42,7 +45,7 @@ pending line. Press Ctrl-U **at the Bash prompt** to discard that line.
 Type `rsync --ar` without pressing Enter, then press **Alt-H**. The text at the
 cursor supplies the initial filter. With `--archive` selected in the options pane,
 press Enter to replace the partial flag and return to `rsync --archive `.
-The inserted flag has a trailing space; the command remains pending at the Bash
+The inserted flag has a trailing space; the command remains pending at the shell
 prompt. This bundled static profile does not require an installed `rsync`.
 
 ### Which option opens highlighted
@@ -96,7 +99,7 @@ Applying that filter and accepting the row inserts only `--bwlimit=`.
 ### Other pending input examples
 
 On supported Ubuntu editions, type `apt install ` and press Alt-H to browse
-that verb’s options. Type `builtin read ` to browse the installed Bash topic.
+that verb’s options. In Bash, type `builtin read ` to browse the installed Bash topic.
 For names shared with an executable, `echo ` selects the Bash builtin and
 `/usr/bin/echo ` selects the external utility. Keep the trailing space after
 the command or verb. Escape returns to the pending line. [Ubuntu terminal snapshots](assets/README.md#ubuntu-command-menus)
@@ -162,6 +165,7 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | `/` | Edit the search filter |
 | Ctrl-U | Clear the filter |
 | Enter | Open the focused category, insert the selected option or review marked Git switches |
+| `f`, Shift+F | [Toggle a favourite or open this command’s favourites](#personal-favourites) |
 | `r`, `v`, `x`, Shift+X | [Git option controls](#git-option-controls) for related options, layouts, marking and review |
 | Escape, Ctrl-C, or `q` | Cancel without changing the pending input |
 
@@ -218,7 +222,20 @@ Color terminals use separate accents for option names, headings and shortcuts
 when their palette supports enough contrasting pairs. `NO_COLOR=1` preserves
 the layout, markers and emphasis in monochrome.
 
-### Git option controls
+### Personal favourites
+
+1. Type `rsync --ar` and press Alt-H. With `--archive` selected, press **f** to save it. Escape cancels the pending edit. The explicit save persists.
+2. Open the menu again for `rsync` and press **Shift+F** (`F`). The list uses save order and ignores the current filter. Move with arrows, Home, End or page keys. Escape, `q` or `F` returns to the previous view. Ctrl-C closes the entire menu.
+3. Press **Enter** to clear the filter and highlight the exact spelling in its current category. Review its details and press Enter again to use the normal insertion controls. Existing Git marks still require review.
+4. Press **f** in the saved list to remove a row, including a `[stale]` row. Missing spellings cannot be selected. A different alias or a changed trailing `=` counts as a different spelling. In Options or narrow Details, `f` toggles the highlighted spelling.
+
+The actions are `toggle_favourite` and `show_favourites` in the [key configuration](#configurable-keybindings). An older binding that already uses either default wins. Reassign the affected action to a free key. Search treats printable shortcuts as text. Review previews cannot save favourites.
+
+Bash and Zsh share `${XDG_DATA_HOME:-$HOME/.local/share}/cli-interactive-help-user/favourites.json`. Only a resolved profile command path and exact flag or keyword are saved. No pending line, operand, argument value, filter, history or description is recorded. The list resolves against the current profile every time it opens. A spelling that still exists uses the current definition. Inspect it before insertion if a profile has changed.
+
+Opening the list creates nothing. The first save creates a private directory (0700) and file (0600). A busy, inaccessible, shared, oversized (over 1 MiB) or invalid store can prevent changes. Check ownership, permissions and the absolute data directory, then retry. Other menu actions remain usable. Updates and removal retain this file. To clear all commands, move the file out of the directory while menus are closed.
+
+## Git option controls
 
 These shortcuts are available in the development checkout for the bundled
 `git worktree list` and `git log` menus. Custom replacements, discovery results
@@ -242,7 +259,7 @@ then check the **Insert** preview and press Enter.
 | --- | --- |
 | (bare) | `--pretty` with the cursor past the separator. Git uses medium. |
 | `oneline`, `short`, `medium`, `full`, `fuller` | The name follows `=`, as in `--pretty=oneline`. The cursor moves past the separator. |
-| `format:`, `tformat:` | The cursor stays immediately after the colon in `--pretty=format:` or `--pretty=tformat:`. Finish the format and any quoting in Bash. |
+| `format:`, `tformat:` | The cursor stays immediately after the colon in `--pretty=format:` or `--pretty=tformat:`. Finish the format and any quoting in the shell. |
 
 **Insert several switches.** After `git log `, open Alt-H and focus Options.
 Press **x** on `--oneline`, move down to `--graph` and press **x** again.
@@ -262,7 +279,7 @@ categories, filters and resizes. Marking a row again after removal appends it.
   existing token. Clear all marks before choosing a layout.
 - In either panel **Esc** or **q** goes back. Leaving review keeps remaining
   marks. **Ctrl-C** cancels the whole menu. Cancelling the browser restores
-  the original line and character cursor. Only Enter at the Bash prompt runs
+  the original line and character cursor. Only Enter at the shell prompt runs
   the command.
 
 ### Keyboard reference
@@ -286,11 +303,11 @@ setting. In a collection preview, the selection action inspects an option.
 
 For example, type `rsync --ar` and press Alt-H. Press `?` to review the
 controls, then Escape to return to `--archive`. A second Escape restores
-the original Bash line.
+the original shell line.
 
 ### Narrow menu preview
 
-Run `export CLI_HELP_NARROW_MENU=1` in the Bash session with the adapter
+Run `export CLI_HELP_NARROW_MENU=1` in the shell session with the adapter
 loaded. Open a menu with **Alt-H** in a 60–79-column terminal. The setting
 is read on each open. Only `1` enables the preview. With the variable unset
 or set to `0`, categories and options stay side by side. At 80 columns and
@@ -320,13 +337,13 @@ to the same passage. Changing options, visiting Categories or switching
 levels starts the explanation at the top.
 
 Run `unset CLI_HELP_NARROW_MENU` to restore the split view. For future
-shells, add or remove the export in the Bash startup file.
+shells, add or remove the export in the selected shell’s startup file.
 
 ### Scrolling option summaries
 
 Scrolling starts enabled in both layouts. Press **m** to toggle it for the open
 menu. The keyboard reference shows the current setting under Reading. To open menus with
-static summaries, set `export CLI_HELP_SCROLL_SUMMARIES=0` in Bash.
+static summaries, set `export CLI_HELP_SCROLL_SUMMARIES=0` in the shell.
 
 A highlighted summary that exceeds its column stays still for two seconds, then
 slides horizontally once, one character at a time. The option name stays fixed.
@@ -402,7 +419,7 @@ describe the reproduction, test dependencies, and validation limits.
 
 ## Configurable keybindings
 
-The launch shortcut is a Bash Readline sequence. Set it before sourcing the
+In Bash, the launch shortcut is a Readline sequence. Set it before sourcing the
 plugin, or call `cli_help_bind` after changing it:
 
 ```bash
@@ -430,6 +447,20 @@ Rebinding removes the previously
 installed plugin binding. Any existing binding on the new sequence is replaced;
 previous third-party bindings are not saved or restored. `cli_help_unbind`
 removes the plugin's current binding from the session.
+
+### Zsh shortcuts
+
+The ZLE widget uses Alt-H (Escape followed by lowercase `h`) in the active `emacs` or `viins` map. Choose the keymap before loading. The widget takes over the standard `run-help` binding on Alt-H or an unbound key. If another binding owns the key, choose a free Alt+letter. Set `CLI_HELP_ZSH_KEY` to one ASCII letter. Uppercase letters include Shift.
+
+```zsh
+cli_help_unbind
+CLI_HELP_ZSH_KEY=H
+cli_help_bind
+```
+
+To persist the choice, set the variable above the source line or managed block in `.zshrc`. Unbind before changing keymaps. `cli_help_unbind` restores the previous binding only if the widget still owns the key. `CLI_HELP_KEY` and `CLI_HELP_KEYMAP` apply to Bash. The Zsh adapter accepts the same [simple command forms](invocation-and-structured-arguments.md) for external tools. Bash builtin topics are unavailable. Use an explicit path such as `/usr/bin/echo` for the external tool. Aliases, functions, shell expansions and Zsh-specific syntax are outside the resolver.
+
+### Browser shortcuts
 
 Browser shortcuts are configured in JSON. Copy
 [keys.example.json](../config/keys.example.json) to an editable location, then

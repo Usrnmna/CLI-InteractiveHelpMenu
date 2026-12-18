@@ -12,7 +12,7 @@ Start with [installation](installation.md), then try the
 check [driver activation and supported paths](compatibility.md#enable-the-drivers)
 or [build a help collection](bulk-scan.md#first-collection-walkthrough).
 
-The operating guides describe the development checkout. The [Git option controls](usage.md#git-option-controls), [readable reports](diagnostics.md#readable-reports) and [backup preview](collection-recovery.md#preview-a-backup) are unreleased. See the [release guide](releases.md#version-060---alpha) for v0.6.0-alpha and the [changelog](../CHANGELOG.md) for subsequent changes.
+The operating guides describe the development checkout. The [Linux Zsh adapter](installation.md#linux-zsh), [personal favourites](usage.md#personal-favourites), [Git option controls](usage.md#git-option-controls), [readable reports](diagnostics.md#readable-reports) and [backup preview](collection-recovery.md#preview-a-backup) are unreleased. See the [release guide](releases.md#version-060---alpha) for v0.6.0-alpha and the [changelog](../CHANGELOG.md) for subsequent changes.
 
 The [five Bash scenarios](menu-demo-storyboards.md) show both layouts, three detail levels and the resulting command lines. The [resize review](terminal-resize-results.md) shows the accepted behavior at layout boundaries. [Release notes](release-notes-v0.6.0-alpha.md)
 
@@ -61,7 +61,7 @@ flowchart TD
     B -->|Decline| D[Leave files unchanged]
     B -->|Explicit restore after revalidation| P
     P -->|Inspect generated content| A[Export profile and driver directories]
-    A --> K[Validate with --check then browse in Bash]
+    A --> K[Validate with --check then browse in Bash or Zsh]
 ```
 
 Profiles contain the menu content; drivers define documentation routes and
@@ -97,7 +97,7 @@ Start with the [project roadmap](../ROADMAP.md#remaining-work) for remaining tas
 | Contributor question | Guide |
 | --- | --- |
 | How can maintainers and agents reproduce review findings and evaluate proposed changes? | [Development recommendations and verification steps](development-recommendations.md) |
-| What happens between Alt-H and the return to Bash? | [Runtime data flow](runtime-architecture.md) |
+| What happens between Alt-H and the return to the shell? | [Runtime data flow](runtime-architecture.md) |
 | What enters a sandbox, source archive or Git diff? | [Repository configuration](development.md#repository-configuration) and [source package contents](releases.md#build-from-source) |
 | How should a family audit be verified? | [Batch procedure](development.md#auditing-command-help) and [fixture provenance](../tests/fixtures/help/README.md) |
 | Which improvements have been measured or proposed? | [Local test timing and selection](test-selection-plan.md) and [command menu performance](ffmpeg-menu-performance-plan.md) |
@@ -129,7 +129,7 @@ checks are not promises about an arbitrary checkout.
 - [Review fixes and added command paths](review-fixes-2026-10-23.md) records
   metadata and resize corrections, ten driver additions, and fresh validation.
 - [Source architecture and validation](development.md) covers module ownership,
-  the Bash helper boundary, test procedures, and recorded compatibility results.
+  the Bash and Zsh helper boundary, test procedures, and recorded compatibility results.
 - [Help-format corpus provenance](../tests/fixtures/help/README.md) distinguishes
   representative fixtures from live command documentation.
 - [Terminal media capture and regeneration](assets/README.md) describes the

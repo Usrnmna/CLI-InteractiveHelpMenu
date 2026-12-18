@@ -2,9 +2,9 @@
 
 [![Linux tests and documentation](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/actions/workflows/ci.yml/badge.svg)](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/actions/workflows/ci.yml)
 
-Press **Alt-H** in an unfinished Bash command to find a flag, check what its value means, and insert it at the cursor. Keep typing, or press **Esc** to recover the original line and cursor. Bash runs the command when you press Enter **at the prompt**.
+Press **Alt-H** in an unfinished Bash or Zsh command to find a flag, check what its value means, and insert it at the cursor. Keep typing, or press **Esc** to recover the original line and cursor. The shell runs the command when you press Enter **at the prompt**.
 
-**Linux · Bash 4.4+ · Python 3.10+** · [v0.6.0-alpha candidate notes](docs/release-notes-v0.6.0-alpha.md)
+**Linux · Bash 4.4+ or Zsh 5.9+ · Python 3.10+** · [v0.6.0-alpha candidate notes](docs/release-notes-v0.6.0-alpha.md)
 
 [Get started](#get-started) · [Five live examples](#five-recorded-bash-scenarios) · [Ubuntu coverage](#ubuntu-command-coverage) · [Build a collection](#build-and-refine-a-help-collection) · [Documentation](docs/README.md)
 
@@ -25,17 +25,21 @@ source "${XDG_DATA_HOME:-$HOME/.local/share}/cli-interactive-help/bash/interacti
 
 To obtain the public checkout, use `git clone https://github.com/Usrnmna/CLI-InteractiveHelpMenu.git`. Run the install commands inside `CLI-InteractiveHelpMenu`. To try a checkout for one session, source `"$PWD/bash/interactive-help.bash"` directly. The installer backs up changes to `.bashrc` and supports `--no-rc` and custom prefixes. [Installation guide](docs/installation.md) · [Binary packages and checksums](docs/releases.md#verify-and-install)
 
+**Linux Zsh users** can run `bash install.sh --shell zsh` from this development checkout instead, then open a new interactive Zsh session. For one session, run `source "$PWD/zsh/interactive-help.zsh"` in Zsh. [Zsh setup and shortcut conflicts](docs/installation.md#linux-zsh)
+
+Zsh and [personal favourites](docs/usage.md#personal-favourites) are unreleased. The published v0.6.0-alpha packages provide Bash integration.
+
 ### Insert the first option
 
 1. Type `rsync --ar` and leave the cursor at the end.
 2. Press **Alt-H**. The menu selects `--archive`, underlines `--ar` and shows **Matches flag**. A complete flag such as `--force` gets the first highlight even if another row mentions it.
-3. Select **`--archive`** and press **Enter**. Bash returns to `rsync --archive `, ready for source and destination paths.
+3. Select **`--archive`** and press **Enter**. The shell returns to `rsync --archive `, ready for source and destination paths.
 
 This example works from the bundled profile even without rsync installed. If your terminal intercepts Alt-H, press **Esc**, then **h**.
 
 ### Requirements
 
-Linux, Bash 4.4+, Python 3.10+ with standard-library `curses`, a UTF-8 terminal of at least **60×16** cells, and `stty`. Local manual lookup and import can use Linux `man-db`. WSL Bash has recorded validation. PowerShell and other shells fall outside the Bash adapter’s scope. [Compatibility](docs/compatibility.md) · [Terminal-pane setup](docs/usage.md#run-in-a-terminal-pane)
+Linux, Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with standard-library `curses` and a UTF-8 terminal of at least **60×16** cells. Installation scripts use Bash. Bash resize recovery uses `stty`. Local manual lookup and import can use Linux `man-db`. WSL Bash has recorded validation. Bash builtin help is specific to Bash. Fish, PowerShell and macOS remain outside the supported scope. [Compatibility](docs/compatibility.md) · [Terminal-pane setup](docs/usage.md#run-in-a-terminal-pane)
 
 ## Using the browser
 
@@ -43,7 +47,8 @@ Linux, Bash 4.4+, Python 3.10+ with standard-library `curses`, a UTF-8 terminal 
 | --- | --- | --- |
 | Check shortcuts | **?** or **F1** | Open the [keyboard reference](docs/usage.md#keyboard-reference) for the current screen. During search use F1. Esc returns to the menu or search. |
 | Find an option or unit | **/**, type, **Enter** | Filter by spelling, description or value such as `KiB/s`. Move with ↑↓ to see [why each option matched](docs/usage.md#why-an-option-matched). |
-| Cancel a search | **Esc** while typing the filter | Return to the previous filter, selection and reading position. Press **Esc** again to return to Bash. |
+| Cancel a search | **Esc** while typing the filter | Return to the previous filter, selection and reading position. Press **Esc** again to return to the shell. |
+| [Save or revisit a favourite](docs/usage.md#personal-favourites) | **f** or **Shift+F** | Toggle the selected option or open this command’s saved list. Enter jumps to the option for review. |
 | Read the selected option | **Shift+D** | Cycle Simple → Detailed → Expanded while keeping the same selection and filter. |
 | Read more Details | **Space**, or **[** / **]** | Page overflowing text or scroll one line. Resizing rewraps the text around the reading position. |
 | Choose or cancel | **Enter** on an option, or **Esc** | Insert the literal spelling at the cursor, or restore the edit. A quoted operand after the cursor stays in place. |
@@ -119,10 +124,10 @@ The browser uses 76 bundled profiles, custom profiles, installed help and manual
 
 ```mermaid
 flowchart TD
-    A["Pending Bash line"] -->|"Alt-H"| B["Browse help for this command and cursor"]
+    A["Pending shell line"] -->|"Alt-H"| B["Browse help for this command and cursor"]
     B -->|"Select with Enter"| C["Insert a spelling at the cursor"]
     B -->|"Cancel with Esc"| D["Restore original line and cursor"]
-    C --> E["Continue editing in Bash"]
+    C --> E["Continue editing in the shell"]
     D --> E
     E -->|"Enter at the prompt"| F["Run the command"]
 ```
@@ -139,7 +144,7 @@ Import a manual or scan installed commands. Review the generated options in a gu
 
 ## Updates and removal
 
-Run `bash update.sh` from a new source directory to update an installation. Edited files and settings are preserved, and conflicts retain incoming copies and a backup. Use `bash update-from-github.sh --check --prerelease` to check published alpha releases. Run `bash uninstall.sh` to remove the default installation while retaining edited files and custom collections. [GitHub updates](docs/github-updates.md) · [Conflict review](docs/update-review.md) · [Installation and removal](docs/installation.md)
+Run `bash update.sh` from a new source directory to update an installation. Edited files and settings are preserved, and conflicts retain incoming copies and a backup. Use `bash update-from-github.sh --check --prerelease` to check published alpha releases. Run `bash uninstall.sh` to remove the default installation while retaining favourites, edited files and custom collections. [GitHub updates](docs/github-updates.md) · [Conflict review](docs/update-review.md) · [Installation and removal](docs/installation.md)
 
 ## Further documentation
 

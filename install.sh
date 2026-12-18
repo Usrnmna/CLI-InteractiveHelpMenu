@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the runtime and optionally register it in the current user's Bash rc file.
+# Install the runtime and optionally register it in the current user's shell rc file.
 set -euo pipefail
 if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4) )); then
     printf '%s\n' 'Installation requires Bash 4.4 or newer.' >&2

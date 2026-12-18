@@ -1,0 +1,198 @@
+"""Linux ZLE and Bash favourites on private tmux servers and disposable installs."""
+
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from test_terminal_screen import ROOT, TMUX_AVAILABLE, TmuxShell
+
+
+ZSH = os.environ.get("ZSH_TEST_BINARY") or shutil.which("zsh") or shutil.which("zsh-static")
+PROMPT = "zle-test % "
+
+
+@unittest.skipUnless(TMUX_AVAILABLE, "Linux tmux required")
+class ShellFavouritesTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name)
+        self.store = self.home / ".local/share/cli-interactive-help-user/favourites.json"
+        self.environment = dict(PATH="/usr/bin:/bin", HOME=str(self.home), LC_ALL="C.UTF-8",
+                                CLI_HELP_PYTHON=sys.executable, PYTHONDONTWRITEBYTECODE="1")
+
+    def script(self, name, *args, expected=0):
+        """Run public lifecycle commands with HOME isolated and verify the exit status."""
+        result = subprocess.run(["bash", str(ROOT / name), *args], env=self.environment,
+                                text=True, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+        return result.stdout
+
+    def zle(self, setup="bindkey -e", installed=False, extra=()):
+        """Replace a clean test shell with native ZLE using only a disposable startup file."""
+        shell = TmuxShell(self.home)
+        self.addCleanup(shell.close)
+        rc = self.home / ".zshrc"
+        if not installed:
+            rc.write_text(setup + "\nsource " + shlex.quote(str(ROOT / "zsh/interactive-help.zsh")) + "\n")
+        with rc.open("a") as out:
+            out.write(
+                "PROMPT='zle-test %% '; RPROMPT=''\n"
+                "rsync() { print executed > \"$HOME/executed\"; }\n"
+                "_snapshot() { printf '%s\\0%s\\0' \"$CURSOR\" \"$BUFFER\" > \"$HOME/buffer\"; }\n"
+                "zle -N _snapshot\nbindkey '^X^G' _snapshot\n"
+                "printf '\\033[H\\033[2J'\n")
+        shell.text(shlex.join(["exec", "env", "-i", *[k + "=" + v for k, v in self.environment.items()],
+                               "TERM=tmux-256color", "CLI_HELP_DISCOVERY=off", *extra,
+                               str(Path(ZSH).absolute()), "-di"]))
+        shell.keys("Enter")
+        shell.wait_for(lambda state: PROMPT.rstrip() in state.cells[0])
+        return shell
+
+    def check_favourite(self, shell):
+        """Save, cancel, reopen and jump from a different query before confirming an edit."""
+        prefix = "rsync '界é' "
+        suffix = " 'private operand'"
+        line = prefix + "--ar" + suffix
+        shell.text(line)
+        shell.keys(*(["Left"] * len(suffix)))
+        self.assertEqual(shell.read_buffer(), (line, len(prefix) + 4))
+        shell.open_menu()
+        shell.keys("f")
+        shell.wait_for(lambda state: "Saved favourite." in "".join(state.cells))
+        shell.cancel()
+        self.assertEqual(shell.read_buffer(), (line, len(prefix) + 4))
+        self.assertEqual(json.loads(self.store.read_text()), [{"command": ["rsync"], "flag": "--archive"}])
+        shell.keys("BSpace", "BSpace", "v")
+        shell.open_menu()
+        shell.keys("F")
+        shell.wait_for(lambda state: "Favourites | rsync" in state.cells[0] and "--archive" in state.cells[2])
+        shell.resize(60, 16)
+        shell.keys("Enter")
+        shell.wait_for(lambda state: "--archive" in state.selected_row)
+        shell.keys("Enter")
+        shell.wait_for(lambda state: not state.alternate)
+        self.assertEqual(shell.read_buffer(), (prefix + "--archive" + suffix, len(prefix + "--archive ")))
+        self.assertFalse(shell.executed.exists())
+
+    def test_bash_favourite_midline(self):
+        shell = TmuxShell(self.home)
+        self.addCleanup(shell.close)
+        self.check_favourite(shell)
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_installed_zsh_favourites_and_lifecycle(self):
+        self.script("install.sh", "--shell", "zsh")
+        self.assertFalse((self.home / ".bashrc").exists())
+        self.script("install.sh", "--shell", "zsh")
+        shell = self.zle(installed=True)
+        self.check_favourite(shell)
+        startup = (self.home / ".zshrc").read_bytes()
+        saved = self.store.read_bytes()
+        prefix = self.home / ".local/share/cli-interactive-help"
+        # Reuse the staged runtime as an incoming distribution with one new adapter.
+        incoming = self.home / "incoming"
+        shutil.copytree(prefix, incoming)
+        adapter = Path("zsh/interactive-help.zsh")
+        with (incoming / adapter).open("a") as stream:
+            stream.write("\n# Updated widget fixture.\n")
+        self.script(incoming / "update.sh")
+        self.assertEqual((prefix / adapter).read_bytes(), (incoming / adapter).read_bytes())
+        self.assertEqual((self.home / ".zshrc").read_bytes(), startup)
+        self.assertEqual(self.store.read_bytes(), saved)
+        self.script("uninstall.sh")
+        self.assertNotIn("interactive-help", (self.home / ".zshrc").read_text())
+        self.assertFalse((self.home / ".local/share/cli-interactive-help").exists())
+        self.assertEqual(self.store.read_bytes(), saved)
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_zle_cancel_resize_ctrl_c_and_rebind(self):
+        """An alternate key in vi insertion mode preserves multibyte text and scrollback."""
+        shell = self.zle("bindkey -v\nCLI_HELP_ZSH_KEY=H\nbindkey -M viins -r '^[H'")
+        line = "rsync 'é é 界' --ar"
+        before = shell.pending(line)
+        shell.open_menu(("Escape", "H"))
+        shell.resize(59, 15)
+        shell.wait_for(lambda s: "Resize" in s.cells[0])
+        shell.resize(100, 24)
+        shell.cancel("C-c")
+        self.assertEqual(shell.read_buffer(), (line, len(line)))
+        self.assertEqual(shell.capture().history_markers(), before.history_markers())
+        shell.open_menu(("Escape", "H"))
+        shell.cancel()
+        self.assertEqual(shell.read_buffer(), (line, len(line)))
+        self.assertFalse(self.store.exists())
+        self.assertFalse(shell.executed.exists())
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_conflict_restore_idempotence_and_later_binding(self):
+        """Exercise the real ZLE keymap, including a user override after binding."""
+        setup = (
+            "bindkey -e\nbindkey '^[h' end-of-line\n"
+            "source " + shlex.quote(str(ROOT / "zsh/interactive-help.zsh")) + "\n"
+            "bindkey '^[h' > \"$HOME/maps\"\n"
+            "bindkey '^[h' run-help\ncli_help_bind\ncli_help_bind\nbindkey '^[h' >> \"$HOME/maps\"\n"
+            "cli_help_unbind\nbindkey '^[h' >> \"$HOME/maps\"\n"
+            "cli_help_bind\nbindkey '^[h' beginning-of-line\ncli_help_unbind\nbindkey '^[h' >> \"$HOME/maps\"")
+        self.zle(setup)
+        self.assertEqual([line.split()[-1] for line in (self.home / "maps").read_text().splitlines()],
+                         ["end-of-line", "cli-interactive-help", "run-help", "beginning-of-line"])
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_bad_responses_never_replace_the_buffer(self):
+        """Reject truncated, surplus, out-of-range or unsuccessful helper responses."""
+        helper = self.home / "fixture helper"
+        shell = self.zle(extra=["CLI_HELP_PYTHON=" + str(helper)])
+        line = "rsync --ar"
+        shell.text(line)
+        for result in (r"printf '1\0x'", r"printf '1\0x\0extra\0'", r"printf '99\0x\0'",
+                       r"printf '1\0x\0'; exit 1", r"printf '1\0x\nmore\0'"):
+            with self.subTest(result=result):
+                helper.write_text("#!/bin/sh\n" + result + "\n")
+                helper.chmod(0o700)
+                shell.keys("Escape", "h")
+                self.assertEqual(shell.read_buffer(), (line, len(line)))
+        self.assertFalse(shell.executed.exists())
+
+    def test_zsh_startup_directory_and_shell_selection(self):
+        """A Zsh install preserves Bash and other startup bytes even on repeated installs."""
+        directory = self.home / "dot files"
+        directory.mkdir()
+        self.environment["ZDOTDIR"] = str(directory)
+        rc = directory / ".zshrc"
+        rc.write_bytes(b"# retained")
+        prefix = self.home / "custom '$()"
+        self.script("install.sh", "--shell", "zsh", "--prefix", prefix)
+        self.assertIn("zsh/interactive-help.zsh", rc.read_text())
+        self.script("install.sh", "--prefix", prefix, "--rc-file", rc, expected=1)
+        self.script("uninstall.sh", "--prefix", prefix)
+        self.assertEqual(rc.read_bytes(), b"# retained")
+        self.assertFalse((self.home / ".bashrc").exists())
+        self.script("install.sh", "--shell", "zsh", "--no-rc")
+        self.assertEqual(rc.read_bytes(), b"# retained")
+        self.script("uninstall.sh")
+
+    def test_zsh_refuses_bash_builtin_help_and_unsafe_context(self):
+        """Passive and interactive entry points reject before a probe or terminal open."""
+        result = subprocess.run([sys.executable, str(ROOT / "cli_help/main.py"), "--doctor", "--shell", "zsh"],
+                                env=self.environment, text=True, capture_output=True, timeout=10)
+        checks = {item["name"]: item for item in json.loads(result.stdout)["checks"]}
+        self.assertTrue(checks["zsh"]["required"])
+        self.assertNotIn("bash", checks)
+        self.assertNotIn("stty", checks)
+        for line, code in (("cd ", "bash_builtin_in_zsh"), ("builtin printf ", "bash_builtin_in_zsh"),
+                           ("rsync $(private) --", "unsupported_shell_syntax")):
+            env = dict(self.environment, CLI_HELP_LINE=line, CLI_HELP_POINT=str(len(line)))
+            for args in (["--explain", "--shell", "zsh"], ["--zsh"]):
+                res = subprocess.run([sys.executable, str(ROOT / "cli_help/main.py"), *args],
+                                     env=env, text=True, capture_output=True, timeout=10)
+                self.assertEqual(res.returncode, 1)
+                self.assertIn(code, res.stdout + res.stderr)
+                self.assertNotIn("private", res.stdout + res.stderr)
+        self.assertFalse(self.store.exists())

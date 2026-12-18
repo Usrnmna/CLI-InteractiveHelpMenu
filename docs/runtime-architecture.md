@@ -7,12 +7,12 @@
 ```mermaid
 sequenceDiagram
     actor User
-    participant Bash as Bash / Readline
+    participant Bash as Bash Readline or Zsh ZLE
     participant Python as Python helper
     participant TTY as Controlling terminal
     User->>Bash: Alt-H with a pending command
-    Bash->>Python: Start main.py --bash with line and cursor
-    Note over Bash,Python: Bash waits for the edit pipe
+    Bash->>Python: Start main.py --bash or --zsh with line and cursor
+    Note over Bash,Python: Shell waits for the edit response
     Python->>Python: Load JSON and resolve command context
     Python->>TTY: Open /dev/tty for curses input and output
     User->>TTY: Navigate, search, accept, or cancel
@@ -20,7 +20,7 @@ sequenceDiagram
     Python->>Python: Restore standard input and output
     alt Option accepted
         Python-->>Bash: Send cursor and edited line as two NUL-delimited fields
-        Bash->>Bash: Update Readline buffer and cursor
+        Bash->>Bash: Update editor buffer and cursor
     else Cancel or helper error
         Python-->>Bash: Close pipe without an edit
     end
@@ -32,17 +32,26 @@ Python process for each request and passes `CLI_HELP_LINE` and `CLI_HELP_POINT`.
 Curses draws and reads keys through the controlling terminal while the helper
 reserves its original stdout for `cursor\0line\0`. Bash applies an edit only
 when it reads two fields and the cursor is numeric.
-Accepting an option or a reviewed edit updates the buffer. A subsequent Enter in Bash
-can execute the resulting line. Bash checks the terminal size before and after
+Zsh uses `BUFFER` and `CURSOR` with multibyte input. The widget waits for a
+successful helper exit, checks the two terminated fields and character bounds,
+then assigns the result directly and asks ZLE to redisplay. It never evaluates
+the response. Neither adapter accepts the line. A subsequent Enter at the shell
+prompt can execute it. Bash checks the terminal size before and after
 the helper and requests a Readline redraw if it changed. The optional native
 `cli-help` command uses `execvp` to replace its own process with Python for
 runtime modes. The Alt-H binding invokes Python directly.
-[Bash adapter](../bash/interactive-help.bash#L13) · [Python entry point](../cli_help/main.py#L78) · [Native launcher](../native/cli_help.c#L14)
+[Bash adapter](../bash/interactive-help.bash#L13) · [Zsh widget](../zsh/interactive-help.zsh) · [Python entry point](../cli_help/main.py#L78) · [Native launcher](../native/cli_help.c#L14)
 
 
 The curses browser presents the same selected option and filter in both layouts. At 60–79 columns an opt-in narrow view gives Categories, Options and Details their own screens. The path and counter come from the current screen and filtered rows. The search editor uses the same row as in split view. The keyboard guide wraps full command and category names without changing the list or reading area.
 
-The shared renderer pages overflowing Details and anchors reflow to the text being read. Backing out to Options preserves the reading position for an immediate return. Only the Details screen handles narrow reading keys. The highlighted summary scrolls only after a two-second hold when clipped. Both layouts retain the same Bash insertion and cancellation boundary. [Controls](usage.md#browser-controls) · [Resize evidence](terminal-resize-review.md#u3-narrow-navigation-comparison)
+The shared renderer pages overflowing Details and anchors reflow to the text being read. Backing out to Options preserves the reading position for an immediate return. Only the Details screen handles narrow reading keys. The highlighted summary scrolls only after a two-second hold when clipped. Both layouts retain the same shell insertion and cancellation boundary. [Controls](usage.md#browser-controls) · [Resize evidence](terminal-resize-review.md#u3-narrow-navigation-comparison)
+
+[Personal favourites](usage.md#personal-favourites) use a separate [user store](../cli_help/favourites.py).
+Opening the list reads bounded JSON and maps exact spellings to current option
+positions. A jump selects the current row. Only normal menu acceptance can
+produce an edit. Explicit changes take a nonblocking directory lock, reread the
+file and replace it atomically. Cancelling a shell edit leaves these saves intact.
 
 ## 2. Which reference files are read
 

@@ -6,7 +6,7 @@ Commands in this guide are run from the repository root unless stated otherwise.
 
 ## Runtime components and data flow
 
-The [terminal runtime diagrams](runtime-architecture.md) show the Bash and
+The [terminal runtime diagrams](runtime-architecture.md) show the Bash and Zsh adapters, the
 Python process boundary, how JSON profiles and drivers are resolved, how the
 browser handles input and resizing, and which costs the local baseline measures.
 The [discovery and safety guide](discovery-and-safety.md) covers subprocess
@@ -21,12 +21,14 @@ their execution checks, and the optional regeneration dependencies.
 
 | Path | Responsibility |
 | --- | --- |
-| [install.sh](../install.sh), [update.sh](../update.sh), [uninstall.sh](../uninstall.sh), [scripts/installation.py](../scripts/installation.py) | Per-user runtime ownership, updates preserving local edits, and managed Bash startup registration/removal |
+| [install.sh](../install.sh), [update.sh](../update.sh), [uninstall.sh](../uninstall.sh), [scripts/installation.py](../scripts/installation.py) | Per-user runtime ownership, updates preserving local edits, and managed shell startup registration/removal |
 | [review-update.sh](../review-update.sh), [scripts/update_review.py](../scripts/update_review.py) | Update conflict comparison, explicit file choices, retained merge drafts, and backed-up saves |
 | [scripts/guided_merge.py](../scripts/guided_merge.py) | Byte-preserving acceptance or rejection of changed line blocks |
 | [update-from-github.sh](../update-from-github.sh), [scripts/release_update.py](../scripts/release_update.py) | GitHub release selection, bounded verified downloads, safe extraction, managed upgrades, and guided review routing |
 | [native/cli_help.c](../native/cli_help.c), [scripts/build_release.py](../scripts/build_release.py) | Native convenience launcher and versioned installer/archive/checksum generation |
 | [bash/interactive-help.bash](../bash/interactive-help.bash) | Readline shortcut and buffer update |
+| [zsh/interactive-help.zsh](../zsh/interactive-help.zsh) | ZLE registration, binding restoration and checked buffer updates |
+| [cli_help/favourites.py](../cli_help/favourites.py) | Private per-user command and option identities, bounded reads and atomic updates |
 | [cli_help/core.py](../cli_help/core.py) | Profile validation, literal context parsing, insertion |
 | [cli_help/git_choices.py](../cli_help/git_choices.py) | [Bundled Git controls](usage.md#git-option-controls), relationship hints, reviewed layouts and validation of ordered switch selections |
 | [cli_help/arguments.py](../cli_help/arguments.py) | Explicit value spellings and opt-in short bundle interpretation |
@@ -54,7 +56,7 @@ their execution checks, and the optional regeneration dependencies.
 | [tools/capture_readme_media.py](../tools/capture_readme_media.py) | Actual PTY captures, public terminal media, and local capture provenance |
 
 Run validation from Linux x86_64 or WSL with Bash, Python 3.10 or newer, GCC,
-Git, and tmux installed. GCC, Git, and tmux are test dependencies; installed runtime
+Git, Zsh 5.9+ and tmux installed. GCC, Git, and tmux are test dependencies; installed runtime
 packages do not require those test tools:
 
 ```bash
@@ -149,6 +151,18 @@ customized Readline configuration, command version, or help format.
 3. Run focused family, shared parser, edit and historical capture checks. Use a stub in real Bash/tmux to inspect each changed summary in Simple. Cycle through Detailed to Expanded for the full explanation. At 60×16, search for a manual term, scroll to a qualification, cancel with buffer and cursor intact, then verify exact midline insertion and absence of command execution. For discovery, record source/version, fixed probe arguments and any usage-only or fallback result.
 4. Reconcile the numerical inventory and inspect changed facts before refreshing fingerprints. Run the strict gate on the integrated profiles. Once focused checks pass, run one full offline suite per target from the same combined inputs. Include all required untracked fixtures. Fix failures, repeat affected focused checks and verify the corrected snapshot. Record versions, passes, failures and skips. Keep hosted runs and local evidence distinct. [Sandbox setup](#isolated-local-debugging) · [Combined verification example](next-extended-discovery-verification.md)
 5. Link family results and unresolved gaps from the [roadmap](../ROADMAP.md#recording-progress-and-finishing-the-audit). Record counts for original rows, additions, aliases and dispositions in the family audit.
+
+## Favourites and shell integration
+
+The [coordinated L2 and L4 checks](development-recommendations.md#favourites-and-linux-zsh)
+combine [storage and menu tests](../tests/test_favourites.py) with
+[native ZLE and Bash tests](../tests/test_zsh.py). Zsh tests select `ZSH_TEST_BINARY`
+or find `zsh` or `zsh-static` on PATH. Use an absolute path to a trusted Zsh 5.9+
+binary for isolated verification. Existing test images may need rebuilding or
+an explicit fixture. Missing Zsh or tmux skips native checks and leaves Zsh
+unverified. New sandbox images and Linux CI install both. Private tmux sessions
+capture the actual editor buffer and character cursor, including cancellation
+and insertion after resize. The test installer uses a temporary home.
 
 ## Context, diagnostics, and module freshness regressions
 

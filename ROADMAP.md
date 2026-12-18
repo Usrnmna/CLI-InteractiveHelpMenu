@@ -48,8 +48,12 @@ The maintainer accepted Categories → Options → Details for the preview, the 
 
 - [x] Implement [L1 readable diagnostics](docs/diagnostics.md#readable-reports). Doctor and explain offer text summaries with source and correction guidance. Keep JSON defaults, reason codes, redaction and passive behavior.
 - [x] Implement [L3 collection inspection and backup preview](docs/collection-recovery.md#preview-collection-precedence). Compare proposed overrides, flag stale reviews and show changed files without writing. Restoration remains a separate snapshot-bound choice.
-- [ ] Decide [L2 favourites](docs/development-recommendations.md#later-improvements) storage, privacy and removal behavior before adding persistence.
-- [ ] Establish demand and approve each [L4 shell or platform](docs/development-recommendations.md#later-improvements) separately. Require native verification before extending compatibility claims.
+
+#### Favourites and Linux Zsh
+
+- [x] Implement [L2 personal favourites](docs/usage.md#personal-favourites). Store explicit command paths and option spellings in private per-user data shared across shells. Resolve against the current menu and allow stale rows to be removed.
+- [x] Implement [L4 Linux Zsh support](docs/installation.md#linux-zsh). Register a ZLE widget, protect existing bindings and preserve the Bash default. Support shell-specific passive diagnostics and installer selection.
+- [ ] Consider [other adapters](docs/development-recommendations.md#later-improvements) only with demonstrated demand, separate approval and native verification. Fish, PowerShell and macOS remain deferred.
 
 ### Phase 3 · Reconcile provider evidence and discovery
 
@@ -89,6 +93,7 @@ The Ubuntu handoff is complete. The Noble package trigger is tracked in Phase 3.
 
 ### Phase 5 · Verify and close the ready batch
 
+- [x] Verify [L2 and Linux Zsh L4 together](docs/development-recommendations.md#combined-shell-verification). All 181 focused tests passed on each target. Each full run discovered 2,176 tests with zero failures and the previous skips. All 16 new tests passed, including actual Bash and Zsh sessions. Checkout and fixture hashes matched. [Results and scope](docs/audit-history.md#final-l2-and-l4-offline-runs)
 - [x] Verify [L1 and L3 together](docs/development-recommendations.md#shared-verification). All 173 focused tests and all 14 new cases passed on each target. One full matrix discovered 2,160 tests per target with zero failures and unchanged skips. Checkout and fixture hashes matched. [Final results](docs/audit-history.md#final-l1-and-l3-offline-runs)
 - [x] Verify V1–V3 together on all three offline targets. Each passed 241 focused checks with one Windows skip and all 15 rendering rechecks. The three unsharded runs each discovered 2,146 tests with no failures. All 20 new cases passed. P1 skip reasons and the frozen inputs matched. [Evidence and final results](docs/audit-history.md#coordinated-git-milestone)
 

@@ -172,7 +172,7 @@ Automatic subcommand discovery uses the built-in Git, Docker and APT routes and 
 loaded [JSON compatibility drivers](profiles-and-drivers.md#loadable-compatibility-drivers).
 Other programs retain top-level discovery unless an explicit subcommand profile
 exists. Arbitrary positional words are not inferred as executable subcommands.
-An allowlisted bare builtin or `builtin NAME` selects installed Bash help.
+In Bash, an allowlisted bare builtin or `builtin NAME` selects installed Bash help. The [Zsh adapter](usage.md#zsh-shortcuts) rejects these topics before discovery.
 An absolute executable path or external prefix such as `env` selects the
 external program. Executable lookup uses the literal path or `PATH`. Shell
 aliases and functions are outside this lookup. [Invocation examples](invocation-and-structured-arguments.md#bash-builtins-and-external-programs)

@@ -25,6 +25,7 @@ import test_release_update as release_fixtures
 
 
 REQUIRED_SOURCE = {
+    "zsh/interactive-help.zsh", "cli_help/favourites.py", "tests/test_favourites.py", "tests/test_zsh.py",
     "cli_help/arguments.py", "cli_help/collection.py", "cli_help/diagnostics.py", "cli_help/invocation.py",
     "cli_help/core.py", "cli_help/discovery.py", "cli_help/ui.py", "cli_help/review_forms.py",
     "profiles/7z-x.json", "profiles/7zz-x.json", "config/drivers.example/docker.json",
@@ -111,6 +112,7 @@ class ReleaseInventoryTests(unittest.TestCase):
 
     def test_private_nested_inputs_are_excluded_and_public_inputs_remain(self):
         private = {
+            "zsh/.zsh_history", "tests/cli-interactive-help-user/favourites.json",
             "cli_help/.env", "cli_help/.env.local", "docs/.cache/private.md", "tools/.aws/credentials",
             "config/.ssh/id_ed25519", "tests/.venv/bin/private", "tests/reports/private.json",
             "profiles/.review-backups/saved/0.json", "config/.import.lock", "config/.scan.lock",

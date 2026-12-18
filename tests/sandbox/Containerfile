@@ -1,7 +1,7 @@
 # Ubuntu 24.04 test environments. Build with an empty context.
 FROM docker.io/library/ubuntu:24.04 AS noble312
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        gcc libc6-dev git python3 tmux ncurses-term \
+        gcc libc6-dev git python3 tmux zsh ncurses-term \
     && rm -rf /var/lib/apt/lists/*
 
 FROM noble312 AS python-build

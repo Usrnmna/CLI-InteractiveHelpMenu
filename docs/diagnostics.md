@@ -53,7 +53,15 @@ also accepts `--format text` and has its own exit rules.
 python3 cli_help/main.py --doctor
 ```
 
-The report identifies Python, Linux, UTF-8, curses, Bash, stty, and optional man
+For the [Linux Zsh adapter](installation.md#linux-zsh), use `--doctor --shell zsh`
+to check `zsh` on PATH and `--explain --shell zsh` for the ZLE context rules.
+Both accept `--format text`. These checks cannot establish the installed Zsh
+version, active keymap, widget registration or terminal behavior. A
+`bash_builtin_in_zsh` rejection means the name would use Bash help. Use an
+explicit executable path if the external tool is intended. Diagnostics never
+open or change the favourites file.
+
+The default report identifies Python, Linux, UTF-8, curses, Bash, stty, and optional man
 availability. Bash 4.4 or newer remains required; its version is not established
 by this passive check. Terminal availability is informational, so redirected
 diagnostic output remains supported. The selected profile, driver, key, and cache
@@ -92,7 +100,7 @@ for precedence, conflict rules, and preserving local changes.
 ## Explain a command context
 
 `--explain` reads the same `CLI_HELP_LINE` and character-based `CLI_HELP_POINT`
-inputs as the Bash helper. It does not print the input buffer or operand values.
+inputs as the interactive adapters. It does not print the input buffer or operand values.
 The following example inspects a separate buffer without accepting a shell line:
 
 ```bash

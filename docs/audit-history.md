@@ -2,6 +2,30 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## Favourites and Linux Zsh
+
+The [combined L2 and L4 milestone](development-recommendations.md#favourites-and-linux-zsh) starts from `1d52d20`. [Favourites tests](../tests/test_favourites.py) checked explicit persistence, changed ordering, missing flags, remaps, search, review previews and storage failures. [Shell tests](../tests/test_zsh.py) used private tmux servers to verify the Readline and ZLE buffers after selecting `rsync --archive` before a quoted operand. The Zsh checks also covered Emacs and Vi insertion bindings, Ctrl-C, resize through 59×15, numbered history, invalid responses and startup registration in temporary homes.
+
+The offline targets used the same Ubuntu `zsh-static` 5.9-8ubuntu3 executable (SHA-256 prefix `6121c685c48c`) via `ZSH_TEST_BINARY`. The seven shell tests also passed on the host with the standard dynamically linked Zsh package of that version. Its modules were loaded from a temporary package extraction. Neither run qualified third-party shell frameworks or other platforms.
+
+The [focused suite](development-recommendations.md#combined-shell-verification) passed all 181 tests with the same ordered IDs and no skips on each target. Host, Noble Python 3.10 and Noble Python 3.12 reported 154.006, 165.629 and 156.367 seconds respectively. The initial lifecycle check exercised an unchanged update. The final suite also replaces the widget and checks the startup file and saved data byte for byte. Ignored evidence is under `tests/reports/l24-BkqH78kb/`.
+
+The [numerical review](numerical-inventory/review.json) covers the ZLE adapter and favourites module alongside the changed runtime, inventory script and CI configuration. Strict validation retained 4,426 of 4,426 required records, 93 warnings and 11 informational messages. Both configurations passed with 76 profiles and either seven or 55 drivers.
+
+### Final L2 and L4 offline runs
+
+One unsharded `bash tests/run.sh` per target covered both features. The three targets ran concurrently. The longest reported test time was 53 minutes 26 seconds, excluding setup and focused checks. This avoided three full target runs compared with separate matrices.
+
+| Target | Ubuntu | Python | Bash | Zsh | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 26.04.1 | 3.14.4 | 5.3.9 | 5.9 | 2,173 | 0 | 3 | 2,866.195 | 0 |
+| noble310 | 24.04.5 | 3.10.20 | 5.2.21 | 5.9 | 2,175 | 0 | 1 | 3,206.300 | 0 |
+| noble312 | 24.04.5 | 3.12.3 | 5.2.21 | 5.9 | 2,175 | 0 | 1 | 2,877.493 | 0 |
+
+The ordered lists matched across targets with 2,176 unique IDs each. All nine new favourites cases and seven shell and lifecycle cases passed on every target. The [previous 2,160 tests](#final-l1-and-l3-offline-runs) retained their order and skip reasons. Linux skipped the Windows-only probe. The host also skipped help comparisons for unmatched rsync 3.5.2 and APT editions.
+
+The 1,257 checkout files matched by path, mode and content before and after testing (combined SHA-256 prefix `e77f2c681073`). The Zsh executable and the host and Noble fixture manifests, modes and hashes also matched. Only the results and roadmap closure followed verification. Hosted CI and published packages are outside this local run.
+
 ## Diagnostics and collection management
 
 The [L1 and L3 milestone](development-recommendations.md#diagnostics-and-collection-management) uses `0ab07b0` as its baseline. Eleven synthetic doctor and explain cases produced byte-identical default and explicit JSON compared with the previous default. Text mode preserved their exit statuses. The [diagnostic tests](../tests/test_context_diagnostics.py) cover errors, optional tools, redaction and control characters. [Cache checks](../tests/test_module_freshness.py) cover expiry and unverified identity. A [private Bash binding](../tests/test_workflow_review_terminal.py) preserved terminal cells, a quoted Unicode suffix, cursor and history without executing the pending line.

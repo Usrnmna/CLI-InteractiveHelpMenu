@@ -53,6 +53,8 @@ dist/
 .netrc
 .pypirc
 .bash_history
+.zsh_history
+cli-interactive-help-user/
 .python_history
 .lesshst
 .wget-hsts

@@ -19,14 +19,14 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_DIRECTORIES = ("bash", "cli_help", "config", "docs", "native", "profiles", "scripts", "tests", "tools", ".github")
+SOURCE_DIRECTORIES = ("bash", "zsh", "cli_help", "config", "docs", "native", "profiles", "scripts", "tests", "tools", ".github")
 SOURCE_FILES = ("VERSION", "README.md", "ROADMAP.md", "CHANGELOG.md", "install.sh", "uninstall.sh", "update.sh",
                 "review-update.sh", "update-from-github.sh", ".gitignore", ".gitattributes", ".editorconfig", "lychee.toml")
-PRIVATE_DIRECTORIES = frozenset({".git", ".cache", ".venv", "venv", "__pycache__", "reports", "dist",
+PRIVATE_DIRECTORIES = frozenset({"cli-interactive-help-user", ".git", ".cache", ".venv", "venv", "__pycache__", "reports", "dist",
     "generated-help", "node_modules", "htmlcov", ".review-backups", ".pytest_cache", ".mypy_cache", ".ruff_cache",
     ".aws", ".azure", ".ssh", ".gnupg", ".kube", ".docker", ".dotnet", ".nuget", ".bun", ".ansible", ".arduino15", ".npm"})
 PRIVATE_NAMES = frozenset({".import.lock", ".scan.lock", ".cli-help-install.json", ".git-credentials", ".netrc",
-    ".pypirc", ".bash_history", ".python_history", ".lesshst", ".wget-hsts", ".lycheecache", ".coverage",
+    ".pypirc", ".bash_history", ".zsh_history", "favourites.json", ".python_history", ".lesshst", ".wget-hsts", ".lycheecache", ".coverage",
     ".DS_Store", "Thumbs.db", "Desktop.ini"})
 PRIVATE_PATHS = ((".config", "gcloud"), (".config", "gh"), (".config", "cli-help"),
                  (".config", "containers"), (".local", "share", "containers"),

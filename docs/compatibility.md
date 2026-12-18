@@ -9,6 +9,15 @@ rankings. A passing case establishes the selected option declarations, argument
 counts, and literal insertion behavior for the recorded version. It does not
 establish complete option coverage or successful execution of the program's work.
 
+## Shell compatibility
+
+| Interactive shell | Scope in the development checkout |
+| --- | --- |
+| Linux Bash 4.4+ | Default Readline adapter, external commands and the documented Bash builtin topics |
+| Linux Zsh 5.9+ | [ZLE adapter](installation.md#linux-zsh) in Emacs or Vi insertion mode with multibyte input. External tools use the same profile and discovery rules. Bash builtin topics are rejected before lookup. |
+
+Both adapters use a UTF-8 terminal and the same Python browser, including [favourites](usage.md#personal-favourites). Use an explicit executable path for a name that overlaps a Bash builtin. The command inventories below describe providers. They do not establish native shell behavior for every path. The [joint verification](audit-history.md#favourites-and-linux-zsh) records the actual environments. Other shells and native Windows or macOS adapters remain outside the verified scope.
+
 ## Ubuntu default coverage
 
 On Ubuntu 24.04 and 26.04, eligible external roots can use a packaged reference when installed help yields no selectable declarations. Certain reviewed manuals also select a declaration when the provider revision and manual fingerprint match. Optional executables can be installed independently. APT and dpkg routes follow the installed edition. Bash builtins use their own help topics.
