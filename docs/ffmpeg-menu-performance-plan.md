@@ -40,7 +40,7 @@ contract is a single shared reference**, reducing to 43 distinct reference
 and arity keys. The constructor repeats value-text preparation for each of
 those rows. Option-level source notes accounted for about 2 ms in a separate
 probe.
-[Browser construction](../cli_help/ui.py#L73) · [Presentation](../cli_help/presentation.py#L175) · [Shared-reference validation](../cli_help/value_semantics.py#L484)
+[Browser construction](../cli_help/ui.py#L119) · [Presentation](../cli_help/presentation.py#L444) · [Shared-reference validation](../cli_help/value_semantics.py#L484)
 
 ## Earlier prototype results
 
@@ -112,6 +112,7 @@ a plausible second experiment after the reference reuse.
 
 ### Deferred follow-up on prose and redraws
 
+- [x] Compare deferred row formatting with reducing redundant cleanup in the serial formatter. Retain complete row preparation, reuse each cleaned summary and skip impossible substitutions. [P1 opening, search and memory results](menu-cost-measurements.md#p1-opening-and-unit-search)
 - [x] Measured exact-input reuse with a 4,096-entry cache scoped to one constructor. Defer production adoption. [First-frame latency, memory, search and all three views](serial-prose-reuse-experiment.md)
 - [ ] If interactive traces identify significant redraw work, measure
   `Browser.options`, `option_label_width` and `wrap_cells` separately.
@@ -119,7 +120,7 @@ a plausible second experiment after the reference reuse.
   Details for the current option and width. Clear matches when the query
   changes and rewrap when the selection or width changes.
 - [x] Tested idle redraw suppression independently. The retained loop polls geometry and recovered after both shrinking and expanding. [Idle experiments and terminal checks](menu-cost-measurements.md#idle-redraw-experiment)
-- [ ] Keep the first experiment confined to presentation and browser
+- [x] Keep the first experiment confined to presentation and browser
   construction. Treat selective profile loading, a persistent index, or
   additional processes as separate architecture proposals.
 

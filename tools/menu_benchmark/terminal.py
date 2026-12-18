@@ -118,7 +118,7 @@ def proc(pid):
     }
 
 
-def timed(session, steps, idle=False):
+def timed(session, steps, idle=False, *, dismissal="q"):
     """Validate each decoded frame, time it from input and sample the live helper."""
     screen = TerminalScreen(100, 24)
     stream = TerminalStream(screen)
@@ -168,7 +168,7 @@ def timed(session, steps, idle=False):
             memory["short"] = proc(pid)
     memory["navigation"] = proc(pid)
     memory["dismiss"] = proc(pid)
-    session.finish("q")
+    session.finish(dismissal)
     return result
 
 

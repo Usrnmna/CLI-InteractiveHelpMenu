@@ -1,6 +1,6 @@
 # Development recommendations after v0.6.0-alpha
 
-**S1–S3 and U1–U3 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the narrow preview shows the navigation path. The [narrow layout](#u3-narrow-terminal-navigation) remains opt-in. [P1](#p1-menu-opening-and-search-latency) is the next proposed experiment.
+**S1–S3, U1–U3 and P1 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the [opt-in narrow layout](#u3-narrow-terminal-navigation) shows the navigation path. [P1](#p1-menu-opening-and-search-latency) reduces opening and unit-search latency. [V1](#v1-option-relationships) is the next feature proposal.
 
 This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes shipped controls. A proposed feature, key or version here carries no implementation or release approval.
 
@@ -163,7 +163,9 @@ For an unfamiliar layout, retain the original capture and identify the last genu
 
 ## P1 Menu opening and search latency
 
-**First experiment.** Determine how much text preparation can safely wait until the user needs it. The following local medians cover seven warm CPU samples after one warm-up, with profiles already loaded and an 80×24 simulated screen.
+**Implemented, unreleased.** The [serial formatter](../cli_help/presentation.py) reuses the cleaned summary within each row and skips substitutions when required markers are absent. All rows remain searchable from the first keystroke. The [paired measurements](menu-cost-measurements.md#p1-opening-and-unit-search) cover the deferred-formatting pilot, chosen implementation, comparison thresholds and reproduction steps.
+
+**Original observation.** The following pre-P1 medians cover seven warm CPU samples after one warm-up, with profiles already loaded and an 80×24 simulated screen.
 
 | Profile | Rows | Browser construction | First draw | Distinct rows requested through `Browser.text` during draw |
 | --- | ---: | ---: | ---: | ---: |
@@ -173,8 +175,10 @@ For an unfamiliar layout, retain the original capture and identify the last genu
 
 Loading and validating the 76 profiles separately took about 63 ms. The constructor prepared every row. These component measurements exclude Bash startup and terminal I/O. Six visible requests do not establish that all other work can be eliminated. Filtering, category counts, shared value notes and searchable evidence can require additional rows.
 
+**Repeat for future performance changes**
+
 1. Profile [Browser construction](../cli_help/ui.py), [option_text and description_blocks](../cli_help/presentation.py), unit aliases and shared value formatting separately. Compare unfiltered opens with `ffmpeg -map` and `ffmpeg -rw_timeout`. Include rsync and the small Git control.
-2. With approval for any architectural change, pilot deferred formatting for off-screen rows. Reuse explanations within one open menu. Retain profile validation, custom override precedence, complete search and fresh text after editing or reopening a preview.
+2. Reopen deferred formatting only with evidence that the first search and subsequent misses stay within tolerance. Obtain approval for any architectural change. Retain profile validation, custom override precedence, complete search and fresh text after editing or reopening a preview.
 3. Measure matched baseline and candidate opens on a quiet host. Follow the [measurement plan](menu-cost-measurements.md#measurement-plan) with 40 measured launches per primary comparison after warm-up. Separate CPU instrumentation from real key-to-complete-frame timings and memory sampling.
 4. Measure the first and repeated unit searches, scrolling, category changes, level changes, resizing, cancellation and insertion. Compare ordered results, exact text, cursor, memory and probe counts. Include custom profiles, discovery hits and misses, guarded identities, stale entries, mismatches and failed probes where relevant.
 5. If a trace identifies repeated work during redraw, test reusing matches for the active query or wrapping for the current option, width and level. Invalidate on relevant changes. If identity checks dominate discovery, verify the actual requests before considering reuse. Retain required identity checks and fallback behavior.

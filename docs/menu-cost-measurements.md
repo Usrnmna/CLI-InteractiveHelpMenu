@@ -1,5 +1,7 @@
 # Three-level menu performance measurements
 
+**Current result.** [P1 opening and unit search](#p1-opening-and-unit-search) reduced median FFmpeg opening time by 36.2–36.5% across two terminal sizes. The November comparisons below use earlier baselines.
+
 On November 24, 2026, the matched warm FFmpeg opening measured 518 ms before the redesign and 548 ms with the three-level menu. Eager prose preparation accounted for most of the constructor CPU. Four processes improved opening latency in a separate controlled experiment but more than doubled peak proportional memory. The first follow-up tested serial prose reuse. [Experiment results](serial-prose-reuse-experiment.md) [Five decisions and acceptance checks](#decisions)
 
 ## Measurement plan
@@ -15,6 +17,90 @@ Use the working tree as the serial reference. Run timing blocks sequentially wit
 | 5. Compare worker counts | Profile the eager row preparation first. Compare serial, fixed threads, fixed processes and workload-bounded automatic counts with affinity restricted to one CPU, two CPUs and the normal set. | Include pool setup, ordered results and shutdown before drawing. Compare complete first frames, subsequent key latency, total CPU and simultaneous process-tree memory. Check all-row and search parity, both terminal sizes and worker cleanup. Verify supported interpreter builds. |
 
 Use 40 measured launches per primary comparison after warm-up and report smaller diagnostic samples separately. Apply the existing 30% large-menu median improvement target, improved p95, interaction/control p95 tolerance of max(5 ms, 10%) and memory tolerance of max(2 MiB, 5%). Record one decision per investigation and an acceptance test for each proposed follow-up. [Comparison protocol](ffmpeg-menu-performance-plan.md#before-and-after-measurement)
+
+## P1 opening and unit search
+
+**Retain the serial formatter changes.** On December 17, 2026, the six FFmpeg cases opened 36.2–36.5% faster at the median and improved at p95. Completing the first `bps` filter took 40.6–41.5% less time. The [measurement criteria](#measurement-plan) allow the greater of 5 ms or 10% for interaction and control p95, and the greater of 2 MiB or 5% for memory. All comparisons stayed within those limits.
+
+### Where the time went
+
+A local pilot prepared each row only on first access. With FFmpeg already loaded, the unfiltered constructor fell from 307 ms to 0.22 ms but the first draw rose from 0.74 to 3.41 ms. Typing `b` rose from 0.71 to 34.95 ms. After `bps` and a repeat, a no-match query took 273 ms instead of 2.16 ms. These are diagnostic CPU medians from an 80×24 simulated screen, five baseline and seven pilot samples after warm-up. The pilot failed the interaction requirement. The cost resurfaced when the sidebar needed counts and the browser had to check every remaining row.
+
+The retained [presentation code](../cli_help/presentation.py) cleans a summary once for both the list and the combined description. It keeps the final combined cleanup because joining wrapped lines can expose repetitions. Compiled substitutions run only when the line has the markers they require. For example, a release heading requires a version followed by an optional qualifier and a colon, while a parenthetical version note can occur without any digits. URL removal skips plain lines, including during unit indexing. Original prose, formatter output and evidence still enter the search text. No new cache, profile loading policy or process is involved.
+
+Across 12 alternating CPU sweeps with preloaded profiles, all 76 constructor medians decreased. FFmpeg went from 318.61 to 133.31 ms, rsync from 39.11 to 16.60 ms, fzf from 37.37 to 17.14 ms and Git worktree remove from 0.40 to 0.13 ms. Eight separate instrumented FFmpeg replays measured the following inclusive CPU medians. Nested times overlap.
+
+| Operation | Before (ms) | P1 (ms) |
+| --- | ---: | ---: |
+| Browser construction | 355.69 | 156.64 |
+| All `option_text` calls | 352.42 | 153.55 |
+| `description_blocks` | 217.41 | 63.72 |
+| `concise_description` (7,919 → 6,160 calls) | 245.67 | 67.38 |
+| `value_text` with shared references | 55.55 | 42.11 |
+| First Simple draw | 0.75 | 0.78 |
+| First `bps` query and draw | 9.64 | 5.38 |
+| `terminal_prose` during that query (284 calls) | 4.57 | 0.39 |
+| Repeat draw with the same filter | 0.81 | 0.81 |
+
+Matching on the repeat draw took 0.17 ms with P1. The measurements give little reason to add a second cache for matches or wrapping. Keep the existing per-row unit aliases and shared value formatting. Reconsider if new workloads show substantial repeated work.
+
+### Matched Bash sessions
+
+The baseline was `9d450b2` on Ubuntu 26.04.1, Python 3.14.4 and Bash 5.3.9. Each row covers 40 alternating pairs after a discarded warm-up pair. Each Alt-H launched a fresh helper in isolated Bash with C.UTF-8, xterm-256color, warm files, discovery off and no project bytecode. The timer stopped when all decoded cells matched the baseline screen. These measurements cover the default split view on one host. Cold reads, other machines and physical display latency remain unmeasured.
+
+Times are **median/p95 in milliseconds**, baseline → P1. The initial filter, if present, was cleared before entering `b`. First search times the following `ps` through the complete `bps` screen. Repeat times restoring `s` after Backspace. The final column is median helper high-water memory in MiB before dismissal.
+
+| Terminal | Pending command | Open | Reduction | First search | Repeat | Peak MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 80×24 | FFmpeg | 526.35/537.06 → 334.17/348.14 | 36.5% | 25.61/28.13 → 15.11/16.44 | 2.54/3.08 → 2.53/2.70 | 54.73 → 54.76 |
+| 80×24 | FFmpeg `-map` | 520.87/535.98 → 331.71/352.93 | 36.3% | 25.35/26.68 → 14.95/16.59 | 2.50/2.76 → 2.53/2.68 | 54.78 → 54.80 |
+| 80×24 | FFmpeg `-rw_timeout` | 518.15/531.51 → 329.43/336.52 | 36.4% | 25.46/26.53 → 14.97/15.95 | 2.49/2.91 → 2.48/2.62 | 54.74 → 54.77 |
+| 80×24 | Git worktree remove | 196.61/201.36 → 195.30/199.55 | 0.7% | 1.85/2.22 → 1.84/2.13 | 0.95/1.02 → 0.94/1.00 | 49.18 → 49.19 |
+| 80×24 | rsync `--ar` | 237.11/241.72 → 214.50/219.92 | 9.5% | 21.54/23.24 → 14.73/16.29 | 1.30/1.40 → 1.29/1.44 | 49.42 → 49.41 |
+| 80×24 | fzf | 235.87/238.30 → 215.66/222.68 | 8.6% | 18.64/19.44 → 13.65/14.88 | 1.41/1.51 → 1.39/1.49 | 49.37 → 49.35 |
+| 60×16 | FFmpeg | 515.46/526.50 → 329.10/335.28 | 36.2% | 19.95/20.70 → 11.85/12.57 | 1.73/1.96 → 1.71/1.77 | 54.70 → 54.71 |
+| 60×16 | FFmpeg `-map` | 518.15/529.40 → 330.59/340.38 | 36.2% | 20.02/20.88 → 11.71/12.45 | 1.73/1.89 → 1.72/1.80 | 54.76 → 54.77 |
+| 60×16 | FFmpeg `-rw_timeout` | 518.39/532.49 → 330.43/335.73 | 36.3% | 20.06/22.20 → 11.85/12.93 | 1.73/2.11 → 1.72/2.00 | 54.69 → 54.71 |
+| 60×16 | Git worktree remove | 197.08/201.01 → 196.24/200.95 | 0.4% | 1.42/1.60 → 1.41/1.68 | 0.61/0.64 → 0.60/0.63 | 49.17 → 49.17 |
+| 60×16 | rsync `--ar` | 236.40/241.64 → 214.21/219.50 | 9.4% | 20.90/22.04 → 14.32/15.15 | 0.88/1.01 → 0.87/0.92 | 49.39 → 49.42 |
+| 60×16 | fzf | 235.89/244.55 → 214.60/219.07 | 9.0% | 18.27/19.55 → 13.00/13.85 | 1.01/1.05 → 0.99/1.05 | 49.37 → 49.37 |
+
+The 960 measured opens matched 16,000 complete frames. The controller checked all three levels, available Details scrolling and row movement, category changes where available, filtering, a miss, a rapid `'ms'` query, clearing, applying and resizing in both directions. Alternating Enter and cancellation preserved the expected Readline line, cursor and terminal modes. Execution markers stayed absent. The largest interaction p95 increase was 0.95 ms for the rapid query on 60×16 FFmpeg.
+
+A separate 100×24 [fixture replay](../tools/menu_benchmark/terminal.py) used 40 pairs per case, with 3,680 decoded frames including shrink and growth. The custom rsync override opened in 197.82/201.82 → 197.74/204.32 ms. Fixture discovery took 238.13/242.58 → 238.23/248.29 ms on a miss and 197.96/206.11 → 197.04/200.37 ms on a hit. The 5.71 ms miss p95 increase was within its 24.26 ms tolerance. These controls establish no material startup benefit.
+
+RSS and high-water checkpoints were read outside key timers after opening, returning to a short or empty query, navigating and just before dismissal. The largest median increase across all cases was 0.04 MiB. A separate six-pair diagnostic at each size sampled the FFmpeg and Git helper trees about every 5 ms via [sample_tree](../tools/menu_benchmark/phase1/terminal_matrix.py). Median peak RSS grew by at most 0.053 MiB and proportional memory by at most 0.038 MiB. Sampling can miss short peaks.
+
+### How to reproduce P1
+
+Use the P1 checkout for the controllers. The two test trees differ only in `cli_help/presentation.py`. Set `decoder` to a Python interpreter with the [media dependencies](../tools/requirements-media.txt). Keep timed blocks separate from the CPU and correctness runs.
+
+```bash
+export MENU_BENCH_DIR="$(mktemp -d)" PYTHONDONTWRITEBYTECODE=1 LC_ALL=C.UTF-8
+bench="$PWD/tools/menu_benchmark"
+for variant in before after; do
+    tree="$MENU_BENCH_DIR/$variant"
+    mkdir "$tree"
+    git archive 9d450b2 VERSION bash cli_help config profiles tests tools | tar -x -C "$tree"
+done
+cp cli_help/presentation.py "$MENU_BENCH_DIR/after/cli_help/"
+"$decoder" "$bench/prose/paired.py" --extended --cases ffmpeg map timeout small rsync fzf > "$MENU_BENCH_DIR/paired.jsonl"
+"$decoder" "$bench/terminal.py" 40 custom miss hit > "$MENU_BENCH_DIR/other.jsonl"
+python3 "$bench/constructor.py" > "$MENU_BENCH_DIR/constructors.jsonl"
+for variant in before after; do
+    tree="$MENU_BENCH_DIR/$variant"
+    for component in presentation discovery; do
+        (cd "$tree" && python3 "$bench/phase1/components.py" "$component") > "$MENU_BENCH_DIR/$component-$variant.jsonl"
+    done
+    python3 "$bench/parity.py" "$tree" > "$MENU_BENCH_DIR/model-$variant.jsonl"
+    python3 "$bench/prose/screens.py" "$tree" > "$MENU_BENCH_DIR/screens-$variant.jsonl"
+done
+for record in model screens; do
+    cmp "$MENU_BENCH_DIR/$record-before.jsonl" "$MENU_BENCH_DIR/$record-after.jsonl"
+done
+```
+
+Group the timing records by case, starting width and revision. Use the mean of the middle two sorted observations for the median and the 38th of 40 for p95. Compare each interaction separately. Divide the `memory` fields in KiB by 1,024 for MiB. The [offline verification record](audit-history.md#p1-menu-opening-and-search-latency) lists test coverage and local evidence.
 
 ## Opening and interaction
 
@@ -249,7 +335,7 @@ The resource pass uses helper and waited-child user plus system CPU through dism
 
 | Investigation | Affected menus and measured cost | Decision and smallest next experiment | Acceptance checks |
 | --- | --- | --- | --- |
-| Opening and interaction | FFmpeg added 30–32 ms per matched pair at the median. Eager prose handling dominates. View changes typically take 1–3 ms, while the first `bps` query costs 49 ms at 80 columns. [Opening evidence](#opening-and-interaction) | **Experiment completed. Defer production adoption.** The tested cache reduced FFmpeg opening by 4.4–5.4%. The first unit search showed little change. [Follow-up evidence](serial-prose-reuse-experiment.md) | Compare every view field, ordered matches, original evidence and rendered guidance, including custom, discovered and preview menus. Re-run 40 paired opens for all three FFmpeg cases and the small controls. Target 30% lower FFmpeg median and improved p95. Apply the existing control, interaction and memory limits. |
+| Opening and interaction | The [three-level redesign](#opening-and-interaction) added 30–32 ms to FFmpeg opening at the median. Prose cleanup dominated. | **Retain [P1](#p1-opening-and-unit-search).** Avoid redundant cleanup within each row. The earlier [general cache](serial-prose-reuse-experiment.md) saved only 4.4–5.4% and remains deferred. | Compare every view field, ordered matches, original evidence and rendered guidance, including custom, discovered and preview menus. Re-run 40 paired opens for all three FFmpeg cases and the small controls. Target 30% lower FFmpeg median and improved p95. Apply the existing control, interaction and memory limits. |
 | Idle redraws | Both baseline menus performed 66 full draws per 10 seconds with no input. [Idle evidence](#idle-redraws) | **Retain unchanged-timeout suppression.** All twelve idle windows had zero redundant draws. [Follow-up measurements](#idle-redraw-experiment) | Zero redundant draws during each stable 10-second window, lower CPU, and resize detected within the existing poll interval plus one draw. Verify insertion, cancellation, scrollback, all levels and terminal restoration at both sizes. |
 | Startup profile loading | All menus load 76 files. The unrelated 75 cost about 118 ms on the Git control. [Collection evidence](#startup-profile-loading) | **Retain the serial printable-text check.** Full enumeration and diagnostics matched. [Follow-up measurements](#serial-profile-validation-experiment) | Match all current acceptances, errors and diagnostics, including mixed controls, Unicode, duplicates and invalid unrelated files. Retain longest match, override freshness and full `--check`. Require lower loader CPU and improved small-menu first-frame median and p95 without a threshold regression. Selective loading or a persistent index requires separate approval. |
 | Guarded discovery | Ordinary fixture hit 0.4 ms, guarded hit 11.3 ms and guarded miss 23.5 ms. [Discovery evidence](#guarded-discovery) | **Defer** a discovery change. The remaining guarded-hit probe establishes present executable identity. | Preserve fixed arguments, fresh identity checks, cache validation and route-specific failure behavior. Revisit if representative installed-tool traces show a material spend beyond required probes. |

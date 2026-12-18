@@ -477,7 +477,7 @@
         "source||cli_help/media_help.py": "0231ef9ce1b0927a107e313ce461dc6a1638b605c307d638c53517ac936b9753",
         "source||cli_help/menu_units.py": "bfff124454947c3b4db17303553f1bb8d62849aaa79d93035ccccdfa8e9d3ce7",
         "source||cli_help/npm_help.py": "b13fb5dc591be2757b5a6f8a3a263ab42a2e54b1a8b56ac24805ed89d6aef1e6",
-        "source||cli_help/presentation.py": "51b283ed621811927b609ec3560834e721a717d267a17059066dcb6e8f817640",
+        "source||cli_help/presentation.py": "32154f75dc8f0b1e36fa718612ef9bf6797ec3f10ed9d5b24585ddbef4f381de",
         "source||cli_help/review.py": "005b0de552e4959e57cb39f43c33212e54a32efdbdebf6345a8070e3fce3a8b3",
         "source||cli_help/review_forms.py": "c9848d926827b61bcc627d21b79bca4bfaadfdcfaba6a757f60fd5225a8546c6",
         "source||cli_help/system_help.py": "f587281f16b018ce0cd1d5ff7a740fff189138bba70d10c51349ae363d751077",

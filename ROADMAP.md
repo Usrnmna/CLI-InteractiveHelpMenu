@@ -61,17 +61,21 @@ The Ubuntu audit and its reviewed usage guidance are complete. Reopen the affect
 
 ### Phase 4 · Measure conditional improvements
 
+- [x] Implement [P1 opening and unit search](docs/development-recommendations.md#p1-menu-opening-and-search-latency). Across 40 pairs per case, all six FFmpeg opening medians fell 36.2–36.5% and p95 improved. The first `bps` search improved 40.6–41.5%. Retain complete search text and the faster serial cleanup. Deferred row formatting moved too much work into filtering. [Measurements and reproduction](docs/menu-cost-measurements.md#p1-opening-and-unit-search) · [Parity and probe checks](docs/audit-history.md#p1-menu-opening-and-search-latency)
+
 #### Conditional decisions
 
 The Ubuntu handoff is complete. The Noble package trigger is tracked in Phase 3. Start each experiment when its trigger is met. Run comparable timing samples on an otherwise quiet host and share fixtures where the workload permits. Record the result and whether to adopt, defer or close the proposal before including any related change in Phase 5.
 
 | Trigger | Steps and completion criterion |
 | --- | --- |
-| Measurements identify a material menu or discovery cost | Isolate the costly operation in a current trace. Compare matched before/after first-frame or key-to-frame timings, memory and probe counts using large and small menus and the applicable discovery fixtures. Verify search, selection, resize, cancellation and insertion. For discovery, check matching, stale and mismatched identities and required fallback behavior. Record the outcomes against the existing timing tolerances. Selective loading, a persistent index or additional processes require explicit architecture approval. [Performance plan](docs/ffmpeg-menu-performance-plan.md#deferred-follow-up-on-prose-and-redraws) · [Measurement criteria](docs/menu-cost-measurements.md#measurement-plan) |
+| A new trace shows material menu or discovery costs after P1 | Isolate the costly operation and repeat the [P1 comparisons](docs/menu-cost-measurements.md#how-to-reproduce-p1). Verify search, selection, resize, cancellation and insertion. For discovery, compare actual probes, matching, stale and mismatched identities and required fallback behavior. Selective loading, a persistent index or additional processes require explicit architecture approval. [Performance plan](docs/ffmpeg-menu-performance-plan.md#deferred-follow-up-on-prose-and-redraws) · [Measurement criteria](docs/menu-cost-measurements.md#measurement-plan) |
 | Focused test selection still leaves substantial cost | Time the focused edit loop with its current selector and fixtures. If a bounded group still warrants reuse, pilot opt-in reuse on one pinned target. Verify new or changed source paths and modes, tests, binaries, fixtures, target and environment, plus failed or interrupted runs. Compare executed, reused, failed and skipped counts and reasons against an ordinary full run on the same inputs. Record parity and savings before proposing CI selection. [Result reuse](docs/test-selection-plan.md#5-reuse-green-results-only-after-selection-works) |
 | The maintainer requests another hosted sharding pair and matching runner images are available per target | Reuse the manual workflow. Run the timed control and three-shard pilot on the same commit with matching image and interpreter revisions for every target. Require equal test IDs, outcomes and skip reasons, successful required jobs, and recorded wall time, queue time and runner-minutes. The previous pair matched 2,066 IDs and outcomes per target, and its required image comparison failed. Keep ordinary unsharded CI until a valid pair succeeds and the maintainer separately approves a default change. [Recorded comparison](docs/audit-history.md#hosted-sharding-comparison-at-v050-alpha) · [Manual workflow](docs/development.md#manual-three-shard-pilot) |
 
 ### Phase 5 · Verify and close the ready batch
+
+- [x] Verify P1 across all three offline targets. Each run discovered 2,126 tests, with no failures and the same skips as U3. The working tree and fixtures matched throughout the runs. [Final results](docs/audit-history.md#final-p1-offline-runs)
 
 #### How to audit a batch
 

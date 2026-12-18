@@ -22,7 +22,7 @@ import terminal as bench
 from workers import capacity, worker_count
 
 
-def expected(profile, query, height, width, idle=False):
+def expected(profile, query, height, width, idle=False, *, extended=False):
     """Generate complete cells from the unmodified serial code outside timed sessions."""
     browser = bench.ui.Browser(profile, query)
     result = []
@@ -43,18 +43,40 @@ def expected(profile, query, height, width, idle=False):
     for level in ("Detailed", "Expanded", "Simple"):
         browser.level = level
         frame(level, "D")
+        if extended and level == "Expanded" and browser.next_detail_offset:
+            browser.detail_offset += 1
+            frame("scroll", "]")
+            browser.detail_offset = 0
     if len(browser.options()) > 1:
         browser.move_option(1)
         frame("row", "j")
     frame("search", "/", True)
+    if extended and browser.query:
+        browser.set_query("")
+        frame("clear_initial", "\x15", True)
     browser.set_query(browser.query + "b")
     frame("first_key", "b", True)
     for letter in "ps":
         browser.set_query(browser.query + letter)
     frame("unit_search", "ps", True)
+    if extended:
+        browser.set_query("bp")
+        frame("backspace", "\x7f", True)
+        browser.set_query("bps")
+        frame("repeat_unit", "s", True)
+        browser.set_query("bps~")
+        frame("no_match", "~", True)
+        browser.set_query("")
+        for letter in "'ms'":
+            browser.set_query(browser.query + letter)
+        frame("formatter", "\x15'ms'", True)
     browser.set_query("")
     frame("short_query", "\x15", True)
     frame("apply", "\n")
+    if extended and len(profile["categories"]) > 1:
+        forward = browser.category + 1 < len(profile["categories"])
+        browser.move_category(1 if forward else -1)
+        frame("category", "l" if forward else "h")
     height, width = (16, 60) if width == 80 else (24, 80)
     frame("resize", (height, width))
     return result, browser.options()[browser.selected]

@@ -2,6 +2,28 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## P1 menu opening and search latency
+
+The [performance record](menu-cost-measurements.md#p1-opening-and-unit-search) compares the checkout at `9d450b2` with a single runtime change in `cli_help/presentation.py` (SHA-256 prefix `bfe6cd9fe54c` → `c68f962e83ab`). The [new regressions](../tests/test_presentation_descriptions.py) cover release markers, retained URL operands, citation filtering, unit alias reuse, duplicate cleanup and fresh text on reopening. An additional 12,000 generated summary/detail pairs produced identical concise descriptions, terminal prose and combined blocks.
+
+The [model replay](../tools/menu_benchmark/parity.py) matched byte for byte across 6,487 bundled options and keywords, 14 custom, discovered and preview rows and 640 query transitions. The preview ran before and after a definition edit. Another 1,520 searches compared category order, option order and initial selection across all 76 profiles. The [screen replay](../tools/menu_benchmark/prose/screens.py) matched all 24,449 pages and 156 filtered states for FFmpeg and Git worktree remove at 80×24 and 60×16, across all three levels. Model and screen SHA-256 prefixes were `081af0b33104` and `efe9454cb383`.
+
+The [discovery replay](../tools/menu_benchmark/phase1/components.py) matched 84 recorded cases per revision. Ordinary misses and expired entries requested help and a manual, with zero probes on fresh hits. Guarded yq always checked identity once and requested help only for a miss or expiry. A mismatch was rejected. A separate timed-out identity probe failed before reading the fresh cache. The browser changes leave these requests and fallback rules intact.
+
+Each local target passed 246 of 247 focused checks with one Windows-only skip. The ten modules covered core, presentation, menu levels, Details columns, terminal rendering and sanitization, the functional matrix, real Bash and discovery. Both profile collections validated. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. Only the presentation source fingerprint changed. The local snapshots, timings, comparison files and sandbox logs are under `tests/reports/p1-XKWieunz/`.
+
+### Final P1 offline runs
+
+All three [offline targets](test-selection-plan.md#reproduce-the-paired-offline-baseline) ran the ordinary unsharded suite on the same working tree. The binary diff SHA-256 prefix `da2c8e87c509` and [fixture checksums](#final-s2-offline-runs) matched before and after the runs. Only this result and its roadmap entry were added afterward.
+
+| Target | Ubuntu | Python | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 26.04.1 | 3.14.4 | 2,123 | 0 | 3 | 2,818.410 | 0 |
+| noble310 | 24.04.5 | 3.10.20 | 2,125 | 0 | 1 | 3,146.846 | 0 |
+| noble312 | 24.04.5 | 3.12.3 | 2,125 | 0 | 1 | 2,829.023 | 0 |
+
+All targets discovered 2,126 unique tests in the same order. Excluding the three new presentation regressions reproduced the 2,123 U3 test IDs in order. Skip reasons matched U3. All targets skipped the Windows-only probe. The host also lacked matching captures for rsync 3.5.2 and its installed APT edition.
+
 ## U3 narrow terminal navigation
 
 **Maintainer decision.** Keep split view as the default. At 60–79 columns, only `CLI_HELP_NARROW_MENU=1` enables the [three screens](usage.md#narrow-menu-preview). The [comparison and resize replay](terminal-resize-review.md#u3-narrow-navigation-comparison) record the current frames, key counts and the existing Bash redraw limitation.

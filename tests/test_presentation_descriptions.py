@@ -12,7 +12,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "cli_help"))
 from discovery import build_profile, merge_profiles
-from presentation import concise_description, option_text
+import presentation
+from presentation import concise_description, description_blocks, option_text, terminal_prose
 from test_numerical_presentation import CellScreen
 from test_value_semantics import contract, synthetic_node
 from ui import Browser, draw, load_keys
@@ -158,6 +159,58 @@ specimen --sample yaml
         text = "Use HTTP/1.1. Requires TLS 1.2. Date format: YYYY-MM-DD. Range: 0.01 to 2.5."
         self.assertEqual(" ".join(concise_description(text)), text)
         self.assertEqual(concise_description("Use a. Use A."), ("Use a.", "Use A."))
+
+    def test_annotation_shortcuts_preserve_cleanup_order_and_version_shapes(self):
+        """Exercise each required marker, including cases without a decimal point."""
+        cases = (
+            ("v１.２: Keep v1.0 and 1.2.3.4 intact...", ("Keep v1.0 and 1.2.3.4 intact..",)),
+            ("Use A; Tool/kit 1.2.3.4: Keep B.", ("Use A; Keep B.",)),
+            ("Tool v3.2b4 (Linux) reference: Keep bounds.", ("Keep bounds.",)),
+            ("Limit (SINCE 2) input rEfErEnCe ScOpE: ignored", ("Limit input",)),
+            ("Keep data such as 12h30m", ("Keep data",)),
+            ("Use N in Widget v1.2. Keep v2.3 defaults. Releases before 1.2 have limits.",
+             ("Use N.", "Keep defaults.", "Other targets may have limits.")),
+            ("Format: %.2f. Host: 127.0.0.1:8080.", ("Format: %.2f.", "Host: 127.0.0.1:8080.")),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(concise_description(text), expected)
+
+    def test_citation_shortcut_preserves_operands_and_searchable_units(self):
+        """Only operational text supplies prose aliases, even on a repeated search."""
+        self.assertEqual(terminal_prose("Send to https://example.test."), "Send to https://example.test.")
+        self.assertEqual(terminal_prose("Delegated grammar: 2 seconds  ; source"), "Delegated grammar: 2 seconds")
+        self.assertEqual(terminal_prose("Use 1. See docs at HTTPS://example.test/x"), "Use 1.")
+        profile = self.profile("Rate", "Use [bits](HTTPS://example.test/x) per second.")
+        rows = profile["categories"][0]["options"]
+        rows.append(dict(rows[0], flag="--other", detail="Source: bits per second"))
+        browser = Browser(profile)
+        with patch.object(presentation, "prose_aliases", wraps=presentation.prose_aliases) as aliases:
+            for _ in range(2):
+                browser.set_query("bps")
+                self.assertEqual(browser.options(), rows[:1])
+                self.assertEqual(browser.text(rows[0]).match_reason(rows[0], "bps"), "unit")
+                browser.set_query("bits per second")
+                self.assertEqual(browser.options(), rows)
+                browser.set_query("Source: bits")
+                self.assertEqual(browser.options(), rows[1:])
+            self.assertEqual(aliases.call_count, 2)
+
+    def test_summary_cleanup_is_shared_only_within_the_row(self):
+        """Reuse the first pass while keeping the combined description cleanup and raw evidence."""
+        summary = "v1.2: First. Second."
+        detail = "First. Second. Third."
+        profile = self.profile(summary, detail)
+        option = profile["categories"][0]["options"][0]
+        with patch.object(presentation, "concise_description", wraps=concise_description) as clean:
+            view = Browser(profile).text(option)
+            self.assertEqual(sum(call.args == (summary,) for call in clean.call_args_list), 1)
+        self.assertEqual(view.summary, "First.")
+        self.assertEqual(view.details[1:], ("First.", "Second.", "Third."))
+        self.assertEqual(view.details[1:], description_blocks(summary, detail))
+        self.assertIn(summary.casefold(), view.searchable)
+        option["summary"] = "Changed."
+        self.assertEqual(Browser(profile).text(option).summary, "Changed.")
 
     def test_no_value_flag_keeps_operational_guidance_without_argument_instructions(self):
         profile = json.loads((ROOT / "profiles/rsync.json").read_text(encoding="utf-8"))

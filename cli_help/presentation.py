@@ -104,7 +104,7 @@ class OptionText:
         for line in self.original.splitlines():
             clean = terminal_prose(line)
             if clean:
-                paragraphs.extend(re.split(r"(?<=[.!?])\s+(?=[A-Z])", clean))
+                paragraphs.extend(_SENTENCE_BREAK.split(clean))
         return tuple(dict.fromkeys(part for part in paragraphs if part.rstrip(".") != self.summary.rstrip(".")))
 
     @cached_property
@@ -158,9 +158,20 @@ _BACKGROUND = re.compile(
     r"(?:Last )?[Uu]pdated (?:on|in)\b|Released on\b|"
     r"Selecting this option\b|The cursor remains\b|Enter and quote\b|Combine with\b|"
     r"Other releases require verification\b)", re.I)
+# Both heading forms require this final version component. Checking it first
+# avoids scanning ordinary prose for every possible product name.
+_RELEASE_END = re.compile(r"\.\d+(?:[a-z]\d*)?(?:\s+\([^)]*\))?(?: reference)?:")
 _RELEASE_HEADING = re.compile(
-    r"(?:^|(?<=; )|(?<=\. ))(?:[\w./-]+\s+){1,3}v?\d+(?:\.\d+){1,3}(?:[a-z]\d*)?"
-    r"(?:\s+\([^)]*\))?(?: reference)?:\s*")
+    r"(?:^|(?<=; )|(?<=\. ))(?:[\w./-]+\s+){1,3}v?\d+(?:\.\d+){0,2}" + _RELEASE_END.pattern + r"\s*")
+_RELEASE_PREFIX = re.compile(r"^(?:[\w.-]+\s+){0,3}v?\d+(?:\.\d+){1,3}(?:[a-z]\d*)?:\s*")
+_VERSION_NOTE = re.compile(r"\s*\((?:added|introduced|since|version)\s+[^)]*\)", re.I)
+_REFERENCE_SCOPE = re.compile(r"\bReference scope:.*$", re.I)
+_PRODUCT_VERSION = re.compile(r"\s+in [A-Za-z][\w-]* v?\d+(?:\.\d+){1,3}\b")
+_QUALIFIED_VERSION = re.compile(r"\s+v?\d+(?:\.\d+){1,3}(?= (?:date grammar|defaults|reference)\b)")
+_EARLIER_RELEASES = re.compile(r"Releases before \d+(?:\.\d+)+ have ")
+_VERSION_EXAMPLE = re.compile(r"\s+such as \d+[a-z]+(?:\d+[a-z]+)*")
+_EXAMPLE_HEADING = re.compile(r"^(?:Examples?|Usage|Output)\s*:", re.I)
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
 
 
 _CITATION = re.compile(r"(?:\s*[(\[]?(?:see(?: also)?|source|reference|documentation|manual)\s*[:=]?\s+https?://\S+|\[([^\]]+)\]\(https?://[^)]+\))", re.I)
@@ -173,10 +184,33 @@ def terminal_prose(text):
         return ""
     if line.startswith("Delegated grammar:"):
         line = line.partition(";")[0]
+    if "://" not in line:
+        return line.strip()
     line = _CITATION.sub(lambda m: m.group(1) or "", line)
     line = re.sub(r"\s*\(https?://[^)]*\)|(?:read|see|consult) (?:the )?(?:guide|manual|docs) at https?://\S+",
                   "", line, flags=re.I)
     return line.strip()
+
+
+def _strip_annotations(line):
+    """Skip substitutions missing mandatory literals, preserving cleanup order."""
+    if ":" in line and _RELEASE_END.search(line):
+        line = _RELEASE_PREFIX.sub("", line)
+        line = _RELEASE_HEADING.sub("", line)
+    if "(" in line:
+        line = _VERSION_NOTE.sub("", line)
+    if ":" in line and "scope:" in line.casefold():
+        line = _REFERENCE_SCOPE.sub("", line)
+    if "." in line:
+        if "in " in line:
+            line = _PRODUCT_VERSION.sub("", line)
+        if "date grammar" in line or "defaults" in line or "reference" in line:
+            line = _QUALIFIED_VERSION.sub("", line)
+        if "Releases before " in line:
+            line = _EARLIER_RELEASES.sub("Other targets may have ", line)
+    if "such as " in line:
+        line = _VERSION_EXAMPLE.sub("", line)
+    return line
 
 
 def concise_description(text):
@@ -196,7 +230,7 @@ def concise_description(text):
             continue
         if in_code:
             continue
-        if re.match(r"^(?:Examples?|Usage|Output)\s*:", line, re.I):
+        if _EXAMPLE_HEADING.match(line):
             if current:
                 paragraphs.append(" ".join(current))
                 current = []
@@ -213,22 +247,15 @@ def concise_description(text):
             in_examples = False
         if in_examples or line.startswith(("$ ", "> ", "https://", "http://")):
             continue
-        # Strip a release annotation without discarding the rule after it.
-        line = re.sub(r"^(?:[\w.-]+\s+){0,3}v?\d+(?:\.\d+){1,3}(?:[a-z]\d*)?:\s*", "", line)
-        line = _RELEASE_HEADING.sub("", line)
-        line = re.sub(r"\s*\((?:added|introduced|since|version)\s+[^)]*\)", "", line, flags=re.I)
-        line = re.sub(r"\bReference scope:.*$", "", line, flags=re.I)
-        line = re.sub(r"\s+in [A-Za-z][\w-]* v?\d+(?:\.\d+){1,3}\b", "", line)
-        line = re.sub(r"\s+v?\d+(?:\.\d+){1,3}(?= (?:date grammar|defaults|reference)\b)", "", line)
-        line = re.sub(r"Releases before \d+(?:\.\d+)+ have ", "Other targets may have ", line)
-        line = re.sub(r"\s+such as \d+[a-z]+(?:\d+[a-z]+)*", "", line)
-        current.append(line)
+        current.append(_strip_annotations(line))
     if current:
         paragraphs.append(" ".join(current))
     sentences, seen = [], set()
     for paragraph in paragraphs:
-        for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", paragraph):
-            sentence = re.sub(r"\.{2}$", ".", sentence.strip())
+        for sentence in _SENTENCE_BREAK.split(paragraph):
+            sentence = sentence.strip()
+            if sentence.endswith(".."):
+                sentence = sentence[:-1]
             if not sentence or _BACKGROUND.match(sentence) or sentence == "Documented option":
                 continue
             key = sentence.rstrip(".")
@@ -404,9 +431,9 @@ def _source_notes(profile, option):
     return tuple(selected), needs_review
 
 
-def description_blocks(summary, detail):
-    """Join wrapped descriptions and remove repeated summary/detail prose."""
-    summary = " ".join(concise_description(summary))
+def description_blocks(summary: str | tuple[str, ...], detail: str):
+    """Join wrapped details with a raw summary or its already cleaned sentences."""
+    summary = " ".join(concise_description(summary) if isinstance(summary, str) else summary)
     detail = " ".join(concise_description(detail))
     if summary and detail.startswith(summary) and (
             len(detail) == len(summary) or detail[len(summary)] in " .;:,!?"):
@@ -424,7 +451,8 @@ def option_text(profile, category, option, *, positional=None, shared_values=Non
         lines.insert(0, "Conflicting or incomplete value guidance; verify before use.")
     # Review warnings precede ordinary prose even if active metadata is absent.
     lines.append("Option: " + option_label(option))
-    description = description_blocks(option["summary"], option.get("detail", ""))
+    summary_sentences = concise_description(option["summary"])
+    description = description_blocks(summary_sentences, option.get("detail", ""))
     # A grammar copied verbatim into both metadata and prose is shown once.
     value_clauses = {clause.rstrip(".") for line in numerical.lines
                      for clause in line.split("; ")}
@@ -455,7 +483,7 @@ def option_text(profile, category, option, *, positional=None, shared_values=Non
     if needs_review:
         compact = "Source review needed; " + (compact or "see details.")
         list_hint, notice = "", "[review]"
-    summary = next(iter(concise_description(option["summary"])), "")
+    summary = summary_sentences[0] if summary_sentences else ""
     source = option.get("detail", "")
     summary = terminal_prose(summary)
     if not summary:

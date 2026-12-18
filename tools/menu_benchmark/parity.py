@@ -133,9 +133,9 @@ if __name__ == "__main__":
         screen = CellScreen(16, 60, ["\x1b"])
         browser_class = ui.Browser
 
-        def construct(*args):
+        def construct(*args, **kwargs):
             """Observe the Browser opened by the real preview entry point."""
-            browser = browser_class(*args)
+            browser = browser_class(*args, **kwargs)
             capture(label, browser)
             return browser
 

@@ -111,10 +111,16 @@ flowchart TD
     W -->|"Accept or cancel"| E["Return selection or close"]
 ```
 
-The browser keeps derived display, detail and search text for the selected
-profile in memory until the helper exits. Search uses original prose and evidence
-alongside unit aliases. The display omits citations. Each new browser starts
-in Simple. Changing the level retains the filter and selected option while
+The browser prepares display, detail and search text for every row of the
+selected profile before drawing. A row's cleaned summary supplies both the
+list and the combined description. Search retains original prose and evidence.
+The first relevant unit query also checks operational prose for aliases and
+keeps them on that row until the browser closes. Lines without `://` skip
+URL cleanup after metadata and delegated grammar handling. This keeps
+filtered counts and results available without deferring whole rows to the
+first keystroke. [P1 measurements](menu-cost-measurements.md#p1-opening-and-unit-search)
+
+Each new browser starts in Simple. Changing the level retains the filter and selected option while
 reallocating space between the list and its explanation. The browser redraws the visible
 window and recomputes filter matches and detail wrapping in the draw path.
 The timeout lets it detect resizes when Bash process substitution prevents
@@ -184,8 +190,9 @@ unmeasured. [PTY harness](../tests/test_bash_pty.py#L21) · [Discovery fixtures]
 
 The redraw loop checks geometry on each timeout and redraws after input or a resize. The loader validates every bundled and custom profile. It checks a whole printable field in one call and examines individual characters when it needs to distinguish allowed tabs and newlines from other controls. Ordinary discovery
 cache hits made zero probes in the measured fixture. The guarded yq route
-retained its required identity probe. Worker pools and serial prose reuse were
-evaluated and deferred. [Measurements and decisions](menu-cost-measurements.md#decisions) · [Prose-reuse experiment](serial-prose-reuse-experiment.md)
+retained its required identity probe. Worker pools and a general prose cache
+remain deferred. P1 reuses a cleaned summary only within its own row.
+[Measurements and decisions](menu-cost-measurements.md#decisions) · [Prose cache experiment](serial-prose-reuse-experiment.md)
 
 For future comparisons, record first display, key-to-redraw latency, idle CPU,
 peak memory and probe counts on equivalent inputs. Exercise small and large

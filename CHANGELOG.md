@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Large menus open faster and the first unit search spends less time processing citations. The browser still searches every option, including original descriptions and source notes. [Opening and search measurements](docs/menu-cost-measurements.md#p1-opening-and-unit-search)
 - The [narrow menu preview](docs/usage.md#narrow-menu-preview) keeps the navigation path, category and position visible while filtering. The keyboard reference shows full titles. Details shows the visible line range when it fits and resumes the same page after a trip back to Options.
 - Press `?` or F1 for a [keyboard reference](docs/usage.md#keyboard-reference) that follows the current screen and custom bindings. During search F1 opens the guide and `?` types a question mark. Escape closes the guide without changing the pending edit.
 - Filtered menus explain why the selected option matched, including unit aliases and hidden source references. Bold underlining marks visible matches in both layouts, including with color disabled. [Search examples](docs/usage.md#why-an-option-matched)
