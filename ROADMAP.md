@@ -42,7 +42,14 @@ The maintainer accepted Categories → Options → Details for the preview, the 
 - [x] Implement [V1 option relationships](docs/development-recommendations.md#v1-option-relationships). Show prerequisite state, conflicts, overrides and related rows in the bundled worktree list and log menus. Press `r` to follow a link without inserting a flag. [Updated walkthrough](docs/menu-demo-storyboards.md#3-git--list-worktrees-for-a-script)
 - [x] Implement [V2 argument choices](docs/development-recommendations.md#v2-argument-value-browser). Press `v` on `git log --pretty` for the bare form, five named layouts and two custom prefixes. Direct Enter keeps the existing equals spelling.
 - [x] Implement [V3 multiple option selection](docs/development-recommendations.md#v3-multiple-option-selection). Mark reviewed `git log` switches with `x`, review with Shift+X or Enter, and confirm one ordered edit. Reject unsupported combinations without losing earlier marks. [Controls and limits](docs/usage.md#git-option-controls)
-- [x] Verify the [combined milestone](docs/development-recommendations.md#consolidated-verification) in Phase 5. Keep operand-taking batches and additional providers deferred pending separate source and interaction review. The next independent proposal is [L1 readable diagnostics](docs/development-recommendations.md#later-improvements).
+- [x] Verify the [combined milestone](docs/development-recommendations.md#consolidated-verification) in Phase 5. Keep operand-taking batches and additional providers deferred pending separate source and interaction review.
+
+#### Diagnostics and collection management
+
+- [x] Implement [L1 readable diagnostics](docs/diagnostics.md#readable-reports). Doctor and explain offer text summaries with source and correction guidance. Keep JSON defaults, reason codes, redaction and passive behavior.
+- [x] Implement [L3 collection inspection and backup preview](docs/collection-recovery.md#preview-collection-precedence). Compare proposed overrides, flag stale reviews and show changed files without writing. Restoration remains a separate snapshot-bound choice.
+- [ ] Decide [L2 favourites](docs/development-recommendations.md#later-improvements) storage, privacy and removal behavior before adding persistence.
+- [ ] Establish demand and approve each [L4 shell or platform](docs/development-recommendations.md#later-improvements) separately. Require native verification before extending compatibility claims.
 
 ### Phase 3 · Reconcile provider evidence and discovery
 
@@ -82,6 +89,7 @@ The Ubuntu handoff is complete. The Noble package trigger is tracked in Phase 3.
 
 ### Phase 5 · Verify and close the ready batch
 
+- [x] Verify [L1 and L3 together](docs/development-recommendations.md#shared-verification). All 173 focused tests and all 14 new cases passed on each target. One full matrix discovered 2,160 tests per target with zero failures and unchanged skips. Checkout and fixture hashes matched. [Final results](docs/audit-history.md#final-l1-and-l3-offline-runs)
 - [x] Verify V1–V3 together on all three offline targets. Each passed 241 focused checks with one Windows skip and all 15 rendering rechecks. The three unsharded runs each discovered 2,146 tests with no failures. All 20 new cases passed. P1 skip reasons and the frozen inputs matched. [Evidence and final results](docs/audit-history.md#coordinated-git-milestone)
 
 - [x] Verify P1 across all three offline targets. Each run discovered 2,126 tests, with no failures and the same skips as U3. The working tree and fixtures matched throughout the runs. [Final results](docs/audit-history.md#final-p1-offline-runs)

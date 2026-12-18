@@ -364,15 +364,16 @@ See [supported value spellings and bundles](argument-syntax.md).
 
 ## Passive troubleshooting
 
-Run `python3 cli_help/main.py --doctor` to inspect runtime availability and selected
+Run `python3 cli_help/main.py --doctor --format text` to inspect runtime availability and selected
 configuration without launching target programs. `--explain` uses the Bash
 helper's buffer/cursor environment inputs to report command recognition, profile
 provenance, cache state, and rejection codes while omitting pending operand values.
 See [passive diagnostics and troubleshooting](diagnostics.md) for invocation
 examples, statuses, privacy boundaries, and explicit active lookup instructions.
 For imported collections, `--check-collection DIRECTORY` provides a separate
-read-only consistency report. [Collection inspection and recovery](collection-recovery.md)
-describes warning severity and explicit guarded backup restoration.
+read-only consistency report. All three default to JSON and accept `--format text`.
+[Collection inspection and recovery](collection-recovery.md) explains how to preview
+profile and route overrides or see which files a backup would change.
 
 ## Terminal resizing and display recovery
 

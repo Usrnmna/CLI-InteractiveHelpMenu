@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "cli_help"))
 
 from command_paths import help_route, load_driver_registry, resolve_path
 from core import HelpError, find_context, insert_option, load_profiles
-from diagnostics import doctor, explain
+from diagnostics import doctor, explain, format_text
 from discovery import ProbeExitError, Settings, discover
 from drivers import parse_driver
 
@@ -163,12 +163,93 @@ class PassiveDiagnosticTests(unittest.TestCase):
             health = doctor(ROOT)
             ready = explain(ROOT, "rsync --ar", len("rsync --ar"))
             pending = explain(ROOT, "docker compose -f private.yml up --det", len("docker compose -f private.yml up --det"))
+            for report in (health, ready, pending):
+                original = copy.deepcopy(report)
+                self.assertNotIn("private.yml", format_text(report))
+                self.assertEqual(report, original)
         self.assertEqual(health["mode"], "doctor")
         self.assertEqual(ready["status"], "ready")
         self.assertEqual(ready["profile"]["kind"], "bundled")
         self.assertEqual(pending["resolved_command"], ["docker", "compose", "up"])
         self.assertEqual(pending["code"], "discovery_required")
         self.assertFalse((self.folder / "absent-cache").exists())
+
+    def diagnostic_cli(self, *args, line="", **variables):
+        """Run the public passive interface with captured streams and a controlled cursor."""
+        env = dict(os.environ, CLI_HELP_LINE=line, CLI_HELP_POINT=str(len(line)), LC_ALL="C.UTF-8")
+        env.update(variables)
+        return subprocess.run([sys.executable, str(ROOT / "cli_help/main.py"), *args], env=env,
+                              capture_output=True, text=True, timeout=15)
+
+    def test_text_and_json_status_parity_and_private_inputs(self):
+        for mode, line, env, status, fragments in (
+            ("--doctor", "", {"PATH": str(self.folder)}, 1,
+             ("attention_required", "Required  bash unavailable", "Optional  man unavailable", "PATH")),
+            ("--doctor", "", {"CLI_HELP_ESCAPE_DELAY": SECRET}, 1,
+             ("invalid_escape_delay", "CLI_HELP_ESCAPE_DELAY", "20-1000")),
+            ("--explain", "git log --pretty", {}, 0,
+             ("ready", "context_valid", "Command  git log", "Profile  bundled", "git-log.json", "Route  built in")),
+            ("--explain", "docker compose -f " + SECRET + " up --det", {"CLI_HELP_DISCOVERY": "off"}, 0,
+             ("needs_discovery", "discovery_disabled", "docker compose up", "Route  configured", "CLI_HELP_DISCOVERY")),
+            ("--explain", "missing-fixture-command --", {"PATH": str(self.folder)}, 0,
+             ("discovery_required", "executable missing", "PATH")),
+            ("--explain", "git " + SECRET + " --", {}, 1,
+             ("rejected", "unsupported_subcommand", "driver route")),
+            ("--explain", "rsync -- " + SECRET + " --ar", {}, 1,
+             ("end_of_options", "before the -- delimiter")),
+            ("--explain", "rsync --ar", {"CLI_HELP_POINT": SECRET}, 1,
+             ("invalid_cursor", "character offset")),
+        ):
+            with self.subTest(mode=mode, fragments=fragments):
+                default = self.diagnostic_cli(mode, line=line, **env)
+                explicit = self.diagnostic_cli("--format", "json", mode, line=line, **env)
+                text = self.diagnostic_cli(mode, "--format", "text", line=line, **env)
+                for result in (default, explicit, text):
+                    self.assertEqual(result.returncode, status, result)
+                    self.assertEqual(result.stderr, "")
+                    self.assertNotIn(SECRET, result.stdout)
+                self.assertEqual(default.stdout, explicit.stdout)
+                self.assertEqual(json.loads(default.stdout)["schema_version"], 1)
+                for fragment in fragments:
+                    self.assertIn(fragment, text.stdout)
+        self.assertFalse((self.folder / "absent-cache").exists())
+
+    def test_invalid_format_or_nonpassive_mode_rejected_before_dispatch(self):
+        for args in (("--doctor", "--format", SECRET), ("--explain", "--format"),
+                     ("--bash", "--format", "text"), ("--check", "--format", "json"),
+                     ("--discover", SECRET, "--format", "text")):
+            result = self.diagnostic_cli(*args)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, "")
+            self.assertNotIn(SECRET, result.stderr)
+
+    def test_text_escapes_configuration_paths_and_omits_contents(self):
+        config = self.folder / "broken\n\x1b[31m.json"
+        config.write_text(json.dumps({"keys": {SECRET: ["z"]}}))
+        result = self.diagnostic_cli("--doctor", "--format=text", CLI_HELP_CONFIG=str(config))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("configuration_invalid", result.stdout)
+        self.assertIn("CLI_HELP_CONFIG", result.stdout)
+        self.assertIn("keybindings", result.stdout)
+        self.assertIn(r"broken\n\x1b[31m", result.stdout)
+        self.assertNotIn(SECRET, result.stdout + result.stderr)
+        self.assertNotIn("\x1b", result.stdout)
+
+    def test_failure_section_does_not_change_json_or_expose_rejected_values(self):
+        invalid = self.folder / "café"
+        invalid.mkdir()
+        (invalid / "bad.json").write_text(json.dumps({"command": SECRET}))
+        for name, value in (("CLI_HELP_DRIVERS", str(invalid)), ("CLI_HELP_PROFILES", str(invalid)),
+                            ("CLI_HELP_DISCOVERY", SECRET), ("CLI_HELP_CACHE_TTL", SECRET)):
+            with self.subTest(variable=name), patch.dict(os.environ, {name: value}):
+                for mode in ("--doctor", "--explain"):
+                    text = self.diagnostic_cli(mode, "--format=text", line="git log --", PYTHONIOENCODING="ascii")
+                    self.assertEqual(text.returncode, 1)
+                    self.assertIn(name, text.stdout)
+                    self.assertNotIn(SECRET, text.stdout + text.stderr)
+                    self.assertEqual(text.stderr, "")
+                self.assertNotIn("section", doctor(ROOT)["configuration"])
+                self.assertNotIn("section", explain(ROOT, "git log --", 10))
 
     def test_pending_values_unknown_prefixes_and_operands_are_not_reported(self):
         lines = ["kubectl --token=" + SECRET + " get --", "sudo --bad=" + SECRET + " rsync --",
@@ -180,6 +261,7 @@ class PassiveDiagnosticTests(unittest.TestCase):
                 report = explain(ROOT, line, len(line))
                 self.assertNotIn(SECRET, json.dumps(report))
                 self.assertNotIn(line, json.dumps(report))
+                self.assertNotIn(SECRET, format_text(report))
         registry = load_driver_registry(ROOT / "config/drivers.example")
         with self.assertRaises(HelpError) as raised:
             find_context(lines[0], len(lines[0]), [], driver_registry=registry)
@@ -213,6 +295,10 @@ class PassiveDiagnosticTests(unittest.TestCase):
                                     env=environment, capture_output=True, text=True, timeout=15)
             self.assertNotIn(SECRET, result.stdout + result.stderr)
             self.assertEqual(json.loads(result.stdout)["mode"], mode[2:])
+            result = subprocess.run([sys.executable, str(runtime / "cli_help/main.py"), mode, "--format", "text"],
+                                    env=environment, capture_output=True, text=True, timeout=15)
+            self.assertNotIn(SECRET, result.stdout + result.stderr)
+            self.assertIn(mode[2:].capitalize(), result.stdout)
         self.assertFalse(list(runtime.rglob("*.pyc")))
         result = subprocess.run([sys.executable, str(ROOT / "cli_help/main.py"), "--doctor", "--bad=" + SECRET],
                                 capture_output=True, text=True, timeout=15)

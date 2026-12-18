@@ -13,8 +13,9 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "cli_help"))
-from collection import inspect_collection, restore_review_backup, RecoveryIncomplete
+from collection import inspect_collection, preview_review_backup, restore_review_backup, RecoveryIncomplete
 from core import HelpError
+from diagnostics import explain, format_text
 from manual_import import ManualCollection, atomic_json, atomic_bytes
 from review import ReviewSession
 from review_forms import edit_options
@@ -52,6 +53,173 @@ class CollectionTests(unittest.TestCase):
 
     def codes(self):
         return {item["code"] for item in inspect_collection(self.root)["findings"]}
+
+    def collection_cli(self, *options, mode="--check-collection", status=0):
+        """Run against only this disposable collection with unrelated personal settings disabled."""
+        environment = dict(os.environ, CLI_HELP_PROFILES="/missing/profiles", CLI_HELP_DRIVERS="/missing/drivers",
+                           CLI_HELP_LINE=SECRET, CLI_HELP_CONFIG="/missing/keys", CLI_HELP_DISCOVERY=SECRET)
+        result = subprocess.run([sys.executable, str(ROOT / "cli_help/main.py"), mode, str(self.root), *options],
+                                env=environment, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, status, result)
+        self.assertNotIn(SECRET, result.stdout + result.stderr)
+        if status == 2:
+            self.assertEqual(result.stdout, "")
+        else:
+            self.assertEqual(result.stderr, "")
+        return result.stdout
+
+    def test_text_precedence_matches_explicit_activation_and_keeps_json_stable(self):
+        profile = copy.deepcopy(PROFILE)
+        profile.update(command=["git", "log"], description=SECRET)
+        atomic_json(self.root / "profiles/local.json", profile)
+        atomic_json(self.root / "drivers/git.json", {"command": "git", "paths": [
+            {"command": ["log"], "help": ["--help", SECRET], "man": SECRET},
+            {"command": ["local"], "help": ["--help"]}]})
+        original = self.collection_cli()
+        self.assertEqual(original, self.collection_cli("--format=json"))
+        self.assertNotIn("sources", json.loads(original))
+        text = self.collection_cli("--format", "text")
+        self.assertIn("git log  replaces bundled profile  profiles/local.json", text)
+        self.assertIn("git log  replaces built-in route  drivers/git.json", text)
+        self.assertIn("git local  adds driver route  drivers/git.json", text)
+        self.assertIn("driver_profile_missing", text)
+        self.assertIn("typed  adds profile", text)
+        self.assertNotIn("missing/profiles", text)
+        self.assertEqual(original, self.collection_cli())
+        with patch.dict(os.environ, CLI_HELP_PROFILES=str(self.root / "profiles"),
+                        CLI_HELP_DRIVERS=str(self.root / "drivers"), CLI_HELP_DISCOVERY="off"):
+            line = "git log --"
+            active = format_text(explain(ROOT, line, len(line)))
+            self.assertIn("Profile  custom", active)
+            self.assertIn("profiles/local.json", active)
+            self.assertIn("Route  configured", active)
+            self.assertIn("drivers/git.json", active)
+            self.assertNotIn(SECRET, active)
+            line = "git commit --"
+            retained = format_text(explain(ROOT, line, len(line)))
+            self.assertIn("Profile  bundled", retained)
+            self.assertIn("Route  built in", retained)
+            self.assertIn("Global option overlay", retained)
+
+    def test_text_flags_stale_evidence_and_suppresses_ambiguous_precedence(self):
+        self.backup()
+        self.assertNotIn("[stale review]", self.collection_cli("--format=text"))
+        Path(self.paths["profile"]).write_text(json.dumps(self.profile))
+        text = self.collection_cli("--format=text")
+        self.assertIn("review_evidence_stale", text)
+        self.assertIn("typed  adds profile", text)
+        self.assertIn("[stale review]", text)
+        atomic_json(self.root / "profiles/duplicate.json", self.profile)
+        text = self.collection_cli("--format=text", status=1)
+        self.assertIn("duplicate_profile", text)
+        self.assertNotIn("adds profile", text)
+
+    def test_preview_then_restore_rechecks_snapshot_and_preserves_original_bytes(self):
+        name, original = self.backup()
+        target = Path(self.paths["profile"])
+        before = inspect_collection(self.root)
+        preview = ("--preview-backup", name, "--expect-snapshot", before["snapshot"])
+        result = json.loads(self.collection_cli(*preview))
+        self.assertEqual(result["mode"], "preview_backup")
+        self.assertEqual(result["status"], "preview")
+        self.assertEqual(result["snapshot"], before["snapshot"])
+        relative = str(target.relative_to(self.root))
+        self.assertEqual({(item["action"], item["path"]) for item in result["changes"]},
+                         {("replace", relative), ("replace", "scan-report.json")})
+        text = self.collection_cli(*preview, "--format=text")
+        self.assertIn("replace  " + relative, text)
+        self.assertIn("Stop here", text)
+        self.assertNotIn("Changed café", text)
+        self.assertEqual(inspect_collection(self.root), before)
+        target.write_text(SECRET)
+        restore = ("--restore-backup", name, "--expect-snapshot")
+        self.assertIn("collection_changed", self.collection_cli(*preview, "--format=text", status=1))
+        self.assertIn("collection_changed", self.collection_cli(*restore, before["snapshot"],
+                      mode="--recover-collection", status=1))
+        self.assertEqual(target.read_text(), SECRET)
+        current = inspect_collection(self.root)
+        result = json.loads(self.collection_cli(*restore, current["snapshot"], mode="--recover-collection"))
+        self.assertEqual(result["status"], "restored")
+        self.assertEqual(target.read_bytes(), original)
+        after = inspect_collection(self.root)
+        noop = preview_review_backup(self.root, name, after["snapshot"])
+        self.assertEqual((noop["status"], noop["changes"]), ("unchanged", []))
+        self.assertEqual(inspect_collection(self.root), after)
+
+    def test_preview_and_restoration_share_rejections_without_writes(self):
+        name, _ = self.backup()
+        backup = self.root / ".review-backups" / name
+        manifest = backup / "manifest.json"
+        def reject(code):
+            before = inspect_collection(self.root)
+            for action in (preview_review_backup, restore_review_backup):
+                with self.assertRaises(HelpError) as error:
+                    action(self.root, name, before["snapshot"])
+                self.assertEqual(error.exception.code, code)
+            self.assertEqual(inspect_collection(self.root), before)
+        with patch("collection.MAX_ENTRIES", 2):
+            reject("collection_changed")
+        lock = self.root / ".scan.lock"
+        lock.write_text(SECRET)
+        reject("collection_locked")
+        lock.unlink()
+        atomic_json(manifest, {"files": [{"path": "scan-report.json", "backup": None}]})
+        reject("restore_requires_removal")
+        atomic_json(manifest, {"files": [{"path": "../outside.json", "backup": "0.json"}]})
+        reject("invalid_backup")
+
+    def test_missing_recovery_parent_is_rejected_before_any_staging(self):
+        name, _ = self.backup()
+        (self.root / "profiles").rename(self.root / "saved-profiles")
+        before = inspect_collection(self.root)
+        with patch("collection.atomic_bytes", side_effect=AssertionError("Backup staged")), \
+             patch("os.mkdir", side_effect=AssertionError("Directory created")):
+            for action in (preview_review_backup, restore_review_backup):
+                with self.assertRaises(HelpError) as error:
+                    action(self.root, name, before["snapshot"])
+                self.assertEqual(error.exception.code, "invalid_backup")
+        self.assertEqual(inspect_collection(self.root), before)
+
+    def test_collection_text_with_lock_and_private_evidence_stays_passive(self):
+        name, _ = self.backup()
+        (self.root / ".import.lock").write_text(SECRET)
+        atomic_json(self.root / "notes\n\x1b[31m.json", {"error": SECRET, "records": [{"command": [SECRET]}]})
+        snapshot = inspect_collection(self.root)["snapshot"]
+        text = self.collection_cli("--format=text", status=1)
+        self.assertIn("lock_ownership_uncertain", text)
+        self.assertIn(r"notes\n\x1b[31m.json", text)
+        self.assertNotIn("\x1b", text)
+        self.assertNotIn("--preview-backup", text)
+        rejected = self.collection_cli("--preview-backup", name, "--expect-snapshot", snapshot,
+                                       "--format=text", status=1)
+        self.assertIn("collection_locked", rejected)
+        self.assertEqual(inspect_collection(self.root)["snapshot"], snapshot)
+
+    def test_preview_detects_creation_and_never_acquires_a_lock(self):
+        name, _ = self.backup()
+        Path(self.paths["profile"]).unlink()
+        before = inspect_collection(self.root)
+        original_open = os.open
+        def read_only(path, flags, *arguments, **keywords):
+            self.assertFalse(flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))
+            return original_open(path, flags, *arguments, **keywords)
+        with patch("subprocess.Popen", side_effect=AssertionError("Process started")), \
+             patch("os.mkdir", side_effect=AssertionError("Write")), patch("os.replace", side_effect=AssertionError("Write")), \
+             patch("os.open", side_effect=read_only):
+            preview = preview_review_backup(self.root, name, before["snapshot"])
+            self.assertIn("create  profiles/", format_text(preview))
+        self.assertEqual(inspect_collection(self.root), before)
+
+    def test_preview_and_write_arguments_cannot_be_mixed(self):
+        name, _ = self.backup()
+        before = inspect_collection(self.root)
+        snapshot = ("--expect-snapshot", before["snapshot"])
+        for options in (("--preview-backup", SECRET), snapshot, ("--restore-backup", name, *snapshot),
+                        ("--preview-backup", name, "--restore-backup", name, *snapshot)):
+            self.collection_cli(*options, status=2)
+        for options in (("--preview-backup", name), ("--format=text",)):
+            self.collection_cli("--restore-backup", name, *snapshot, *options, mode="--recover-collection", status=2)
+        self.assertEqual(inspect_collection(self.root), before)
 
     def test_complete_collection_is_read_only_and_snapshot_is_stable(self):
         original_open = os.open

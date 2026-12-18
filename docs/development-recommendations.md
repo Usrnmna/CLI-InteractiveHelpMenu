@@ -1,6 +1,6 @@
 # Development recommendations after v0.6.0-alpha
 
-**S1–S3, U1–U3, P1 and V1–V3 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the [opt-in narrow layout](#u3-narrow-terminal-navigation) shows the navigation path. [P1](#p1-menu-opening-and-search-latency) reduces opening and unit-search latency. The [coordinated Git milestone](#coordinated-git-milestone) adds relationship hints, layout choices and an ordered review. [L1 readable diagnostics](#later-improvements) is the next independent proposal.
+**S1–S3, U1–U3, P1, V1–V3, L1 and L3 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the [opt-in narrow layout](#u3-narrow-terminal-navigation) shows the navigation path. [P1](#p1-menu-opening-and-search-latency) reduces opening and unit-search latency. The [coordinated Git milestone](#coordinated-git-milestone) adds relationship hints, layout choices and an ordered review. [L1 and L3](#diagnostics-and-collection-management) share readable inspection and backup previews. [L2 and L4](#later-improvements) remain separate decisions.
 
 This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes the checkout controls. A proposed feature, key or version here carries no implementation or release approval.
 
@@ -13,7 +13,8 @@ This guide records proposals and reproducible findings from the December 16, 202
 | 0.6.3-alpha | [P1 · Opening and search latency](#p1-menu-opening-and-search-latency) | Matched timings, memory and behavior justify adoption |
 | 0.7.0-alpha | [V1 · Option relationships](#v1-option-relationships), [V2 · Argument choices](#v2-argument-value-browser) and [V3 · Multiple options](#v3-multiple-option-selection) | One [coordinated milestone](#coordinated-git-milestone) with independent acceptance checks and one final verification batch |
 | 0.7.1-alpha | Subsequent fixes and refinements if needed | Reproduce the affected workflows and verify the correction |
-| 0.8.0-alpha or later | [L1–L4 · Diagnostics, favourites, collections and compatibility](#later-improvements) | Separate scope decisions for persistence, compatibility and adapters |
+| 0.8.0-alpha or later | [L1 · Readable diagnostics and L3 · Collection management](#diagnostics-and-collection-management) | Shared source and recovery checks with one full matrix |
+| Pending separate decisions | [L2 · Favourites and L4 · Compatibility](#later-improvements) | Storage and privacy scope for L2, native target approval and verification for L4 |
 | Alongside feature work | [Code and test maintenance](#code-and-test-maintenance), [release follow-ups](#release-follow-ups) | Measured savings, verified artifacts and documented dispositions |
 
 Apply [versioning rules](versioning.md#assigning-the-next-number) in actual shipping order. Independent fixes can ship separately. Skip deferred steps without reserving numbers. Documentation, CI and test maintenance alone do not advance `VERSION`.
@@ -229,13 +230,42 @@ bash tests/run.sh --selected test_git_choices test_git_commit_log_packaged \
 
 **Deferred scope.** Keep operand-taking batches, arbitrary combinations, order-sensitive operations and other providers separate. For an extension, establish provider and revision evidence, define conflict and value completion rules and repeat the edit tests. Obtain explicit approval before changing architecture, profile schema, grammar or the response protocol. Include validation, authoring, import, review and collection round trips for any new fields.
 
+## Diagnostics and collection management
+
+**Implemented together, unreleased.** L1 and L3 share source selection, redaction and the passive CLI. [Verification record](audit-history.md#diagnostics-and-collection-management)
+
+### L1 Readable diagnostics
+
+1. Start with [doctor in text mode](diagnostics.md#readable-reports). Correct required runtime or configuration errors. Check the configured directories before investigating a particular command.
+2. Use `--explain --format text` with a synthetic line and a character offset. Compare the selected command, profile, route, global options, discovery policy and cache evidence. Treat expired or unverified metadata as inconclusive. Active discovery requires a separate operation.
+3. For changes to [report formatting](../cli_help/diagnostics.py), compare the default and explicit JSON against previous output. Check exit codes in both formats for invalid settings, missing tools, rejected input, stale and unverified caches. Preserve operand redaction and verify no probes, writes, bytecode, line edits or history changes.
+
+### L3 Collection management
+
+1. [Inspect the collection](collection-recovery.md#preview-collection-precedence). Check additions and replacements against shipped defaults. Resolve duplicates and inspect stale reviews. Compare selected sources before and after applying the proposed directories to a single explanation.
+2. Use a disposable reviewed collection for [backup preview and restoration](collection-recovery.md#preview-a-backup). Confirm the paths to create or replace, decline by stopping and compare the tree with its original state. Verify a changed snapshot, lock or deletion requirement prevents the operation.
+3. In the fixture only, explicitly restore a selected valid backup, compare exact bytes and inspect again. A fresh preview should show no remaining changes. Keep [planning and validation](../cli_help/collection.py) shared between preview and restore. Only restoration may stage or replace files.
+
+### Shared verification
+
+During development, rerun affected tests after corrections. After integration, use the following selection once per prepared offline target with the [isolated runner](#focused-host-checks). These arguments follow its command separator.
+
+```bash
+bash tests/run.sh --selected test_context_diagnostics test_recommendation_review \
+  test_workflow_review test_workflow_review_terminal test_module_freshness \
+  test_collection test_syntax_collection_review test_review test_review_workflows \
+  test_argument_syntax test_numerical_authoring test_terminal_sanitization
+```
+
+Validate the default and example driver configurations, strict numerical inventory and offline documentation links. Freeze the integrated checkout and fixture manifests. Run one unsharded `bash tests/run.sh` on each of `host`, `noble310` and `noble312`. Compare ordered test IDs, skips and exit statuses with the preceding matrix. This requires three full runs and saves three compared with verifying each feature separately.
+
 ## Later improvements
+
+L2 needs an explicit storage and privacy decision before implementation. Include persistence cases in a future shared matrix only after that decision. L4 can reuse the Bash regression suite. Each approved adapter also needs its own native verification.
 
 | Task | Suggested steps | Acceptance |
 | --- | --- | --- |
-| L1 · Readable diagnostics | Add an optional text presentation of existing [doctor and explain reports](diagnostics.md). Show the matched path, source, configuration problem and suggested correction. Use [the existing diagnostics](../cli_help/diagnostics.py) as the data source. | Preserve JSON defaults, exit codes and redaction. Exercise missing tools, unsupported input and stale caches without probes, writes or disclosure of operands. |
 | L2 · Personal favourites | Decide persistence and storage scope first. Save only an explicit command path and selected option identity. Resolve against the active profile on each open. Support removal and flag stale entries. | Reordering or replacing a profile cannot silently substitute a new flag. Never store pending lines, values or search history. Check read-only locations and user separation. |
-| L3 · Collection management | Make source, override precedence and stale declarations easier to inspect before activation. Reuse [review](review.md), [collection inspection and recovery](collection-recovery.md) and existing backup checks. | A user can identify the active source, preview a change, reject it without writes and recover a selected backup after snapshot verification. |
 | L4 · Compatibility | Establish demand and obtain approval for each shell or platform. Document cursor units, quoting, keybinding conflicts, terminal ownership and installation behavior before proposing an adapter. Keep Bash as the verified baseline. | Require native tests for cancellation, Unicode, midline edits, resize, nonexecution, installation and removal before advertising support. |
 
 ### Command coverage

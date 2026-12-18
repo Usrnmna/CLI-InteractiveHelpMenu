@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `--format text` to `--doctor`, `--explain` and `--check-collection` for [readable diagnostics](docs/diagnostics.md#readable-reports). JSON remains the default.
+- [Preview collection overrides and backup changes](docs/collection-recovery.md#preview-collection-precedence) without activating a collection or writing files. Explicit restoration still requires the selected backup and a matching snapshot.
+
 - [Git option controls](docs/usage.md#git-option-controls) show prerequisites, conflicts and overrides in the bundled `git worktree list` and `git log` menus. Press `r` to jump to a linked option. In `git log`, press `v` to choose a `--pretty` layout or `x` to mark reviewed switches. Shift+X previews the ordered edit before Enter applies it.
 - Large menus open faster and the first unit search spends less time processing citations. The browser still searches every option, including original descriptions and source notes. [Opening and search measurements](docs/menu-cost-measurements.md#p1-opening-and-unit-search)
 - The [narrow menu preview](docs/usage.md#narrow-menu-preview) keeps the navigation path, category and position visible while filtering. The keyboard reference shows full titles. Details shows the visible line range when it fits and resumes the same page after a trip back to Options.

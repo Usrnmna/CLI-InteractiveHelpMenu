@@ -154,8 +154,8 @@ including its review annotations, while preserving corrected files by default.
 
 New backup directories are private (mode 0700). The
 [collection consistency and recovery guide](collection-recovery.md) provides
-read-only inspection and explicit snapshot-bound restoration of existing
-manifests. It rejects changed evidence, uncertain locks, unsafe paths, and
+read-only inspection, a [backup preview](collection-recovery.md#preview-a-backup)
+and explicit snapshot-bound restoration of existing manifests. It rejects changed evidence, uncertain locks, unsafe paths, and
 deletion-dependent backups while preserving original bytes before replacement.
 Recovery remains atomic per file; it does not introduce multi-file transactions.
 Explicit argument styles and bundle metadata survive review/save, and clearing

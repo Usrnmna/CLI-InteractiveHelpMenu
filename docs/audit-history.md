@@ -2,6 +2,28 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## Diagnostics and collection management
+
+The [L1 and L3 milestone](development-recommendations.md#diagnostics-and-collection-management) uses `0ab07b0` as its baseline. Eleven synthetic doctor and explain cases produced byte-identical default and explicit JSON compared with the previous default. Text mode preserved their exit statuses. The [diagnostic tests](../tests/test_context_diagnostics.py) cover errors, optional tools, redaction and control characters. [Cache checks](../tests/test_module_freshness.py) cover expiry and unverified identity. A [private Bash binding](../tests/test_workflow_review_terminal.py) preserved terminal cells, a quoted Unicode suffix, cursor and history without executing the pending line.
+
+[Disposable collections](../tests/test_collection.py) compared proposed overrides with selected sources and exercised stale reviews, missing directories, locked collections, preview refusal and changes between preview and restore. Explicit restoration preserved the selected bytes. The [numerical review](numerical-inventory/review.json) refreshed source fingerprints for `collection.py`, `diagnostics.py` and `main.py`. Strict validation retained 4,426 of 4,426 required records, 93 warnings and 11 informational messages. Configuration checks passed with 76 profiles, seven default drivers and 55 with examples.
+
+The [shared focused selection](development-recommendations.md#shared-verification) passed all 173 unique tests in the same order without skips on every target. Test times were 33.940 seconds on the host, 39.466 on Noble Python 3.10 and 34.803 on Noble Python 3.12. Local logs are under `tests/reports/l1-CznlABzV/`.
+
+### Final L1 and L3 offline runs
+
+One full matrix ran concurrently on the three prepared targets. Each ran the ordinary unsharded `bash tests/run.sh` once. The longest test time was 53 minutes 4 seconds, excluding setup and focused checks. Sharing the matrix saved three full target runs.
+
+| Target | Ubuntu | Python | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 26.04.1 | 3.14.4 | 2,157 | 0 | 3 | 2,849.093 | 0 |
+| noble310 | 24.04.5 | 3.10.20 | 2,159 | 0 | 1 | 3,184.368 | 0 |
+| noble312 | 24.04.5 | 3.12.3 | 2,159 | 0 | 1 | 2,858.293 | 0 |
+
+All targets discovered the same 2,160 unique test IDs in order. All 14 additions passed. The [previous milestone](#coordinated-git-milestone) retained all 2,146 of its tests in the same order with unchanged skip reasons. The Windows-only probe was skipped on Linux. The host also lacked matching captured help for rsync 3.5.2 and the installed APT edition.
+
+Before and after the matrix, the 1,253 checkout files matched by path, mode and content (combined SHA-256 prefix `d6de8be209f1`). The fixture manifests and their file hashes and modes matched (host `f08addd63144`, both Noble targets `585b29b53ef0`). Only this results record and the roadmap closure followed the matrix. No release or new platform qualification was performed.
+
 ## Coordinated Git milestone
 
 The [V1–V3 batch](development-recommendations.md#coordinated-git-milestone) is based on `a733b29`. The two bundled command paths share the existing [context and edit boundary](runtime-architecture.md#1-one-alt-h-request). No edits to declarations, argument grammar, Bash response fields, Ubuntu inventories or discovery inputs were needed. Custom replacements and inspection previews retain ordinary navigation.

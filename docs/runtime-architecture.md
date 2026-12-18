@@ -37,7 +37,7 @@ can execute the resulting line. Bash checks the terminal size before and after
 the helper and requests a Readline redraw if it changed. The optional native
 `cli-help` command uses `execvp` to replace its own process with Python for
 runtime modes. The Alt-H binding invokes Python directly.
-[Bash adapter](../bash/interactive-help.bash#L13) · [Python entry point](../cli_help/main.py#L66) · [Native launcher](../native/cli_help.c#L14)
+[Bash adapter](../bash/interactive-help.bash#L13) · [Python entry point](../cli_help/main.py#L78) · [Native launcher](../native/cli_help.c#L14)
 
 
 The curses browser presents the same selected option and filter in both layouts. At 60–79 columns an opt-in narrow view gives Categories, Options and Details their own screens. The path and counter come from the current screen and filtered rows. The search editor uses the same row as in split view. The keyboard guide wraps full command and category names without changing the list or reading area.

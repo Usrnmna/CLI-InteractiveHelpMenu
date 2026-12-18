@@ -15,7 +15,7 @@ class DiagnosticReviewScreenTests(TerminalTestCase):
     pending = workflow_terminal.WorkflowScreenTests.pending
     assert_restored = workflow_terminal.WorkflowScreenTests.assert_restored
 
-    def configure(self, shell, command):
+    def configure(self, shell, command, *, text=False):
         """Bind passive explanation in a private shell without accepting pending input."""
         profiles = shell.folder / "profiles"
         profiles.mkdir()
@@ -29,7 +29,7 @@ class DiagnosticReviewScreenTests(TerminalTestCase):
         cache = shell.folder / "absent-cache"
         callback = ('_review_explain() { CLI_HELP_LINE="$READLINE_LINE" CLI_HELP_POINT="$READLINE_POINT" '
                     + shlex.quote(sys.executable) + " -B " + shlex.quote(str(ROOT / "cli_help/main.py"))
-                    + " --explain > " + shlex.quote(str(report)) + "; }; ")
+                    + " --explain " + ("--format text " if text else "") + "> " + shlex.quote(str(report)) + "; }; ")
         shell.text(command[0] + "() { printf executed > " + shlex.quote(str(shell.executed)) + "; }; "
                    + "export CLI_HELP_PROFILES=" + shlex.quote(str(profiles))
                    + " CLI_HELP_DRIVERS=" + shlex.quote(str(drivers))
@@ -39,13 +39,30 @@ class DiagnosticReviewScreenTests(TerminalTestCase):
         shell.wait_for(lambda state: state.cells[state.y] == PROMPT.rstrip())
         return report, cache
 
-    def inspect_pending(self, shell, before, report):
+    def inspect_pending(self, shell, before, report, *, text=False):
         """Check rendered preservation before using the logical buffer snapshot."""
         shell.keys("C-x", "C-e")
         state = shell.wait_for(lambda value: report.is_file() and report.read_text().endswith("\n") and value == before)
         self.assertEqual(state, before)
         self.assertEqual(state.alternate, 0)
-        return json.loads(report.read_text())
+        return report.read_text() if text else json.loads(report.read_text())
+
+    def test_text_explanation_distinguishes_profile_and_route_without_editing(self):
+        shell = self.start()
+        report, cache = self.configure(shell, ["fixture"], text=True)
+        marked = "fixture --fl@  '" + SECRET + " café 界'"
+        _, _, before = self.pending(shell, marked)
+        text = self.inspect_pending(shell, before, report, text=True)
+        self.assertIn("Command  fixture", text)
+        self.assertIn("Profile  custom", text)
+        self.assertIn("Route  configured", text)
+        self.assertIn("profiles/fixture.json", text)
+        self.assertIn("drivers/fixture.json", text)
+        self.assertNotIn(SECRET, text)
+        self.assertNotIn("--token", text)
+        self.assert_restored(shell, marked)
+        self.assertFalse(cache.exists())
+        self.assertFalse(shell.executed.exists())
 
     def test_static_only_explanation_preserves_cursor_resize_and_insertion(self):
         shell = self.start()

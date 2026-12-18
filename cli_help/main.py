@@ -63,6 +63,18 @@ def choose_option(context, keys):
         os.close(saved_output)
 
 
+def print_report(report, output_format):
+    """Keep the original JSON serialization unless readable output was requested."""
+    if output_format == "text":
+        from diagnostics import format_text
+        text = format_text(report)
+        # Redirected output can use a narrower encoding than a local path.
+        encoding = sys.stdout.encoding or "utf-8"
+        print(text.encode(encoding, "backslashreplace").decode(encoding))
+    else:
+        print(json.dumps(report, ensure_ascii=True, indent=2))
+
+
 def main():
     """Validate inputs, run the selector, and emit edits only after acceptance."""
     parser = SafeArgumentParser(description="Browse command help without executing the pending command.")
@@ -70,13 +82,16 @@ def main():
     mode.add_argument("--bash", action="store_true", help="Read the buffer and character cursor from CLI_HELP_LINE/CLI_HELP_POINT")
     mode.add_argument("--list-commands", action="store_true", help="List available command profiles")
     mode.add_argument("--check", action="store_true", help="Validate profiles and key configuration")
-    mode.add_argument("--doctor", action="store_true", help="Passively report runtime requirements and configuration as JSON")
-    mode.add_argument("--explain", action="store_true", help="Passively explain CLI_HELP_LINE/CLI_HELP_POINT as redacted JSON")
+    mode.add_argument("--doctor", action="store_true", help="Passively report runtime requirements and configuration")
+    mode.add_argument("--explain", action="store_true", help="Explain CLI_HELP_LINE/CLI_HELP_POINT without disclosing operands")
     mode.add_argument("--list-drivers", action="store_true", help="List built-in and configured driver paths")
     mode.add_argument("--import-man", metavar="COMMAND", nargs="+", help="Import manual documentation as a profile and manual-only driver")
     mode.add_argument("--scan-installed", action="store_true", help="Bulk import installed commands' manuals without executing the commands")
     mode.add_argument("--review-report", type=Path, metavar="REPORT", help="Interactively correct and preview a scan collection")
-    mode.add_argument("--check-collection", type=Path, metavar="DIRECTORY", help="Passively inspect collection consistency as safe JSON")
+    mode.add_argument("--check-collection", type=Path, metavar="DIRECTORY", help="Passively inspect collection consistency")
+    parser.add_argument("--format", choices=("json", "text"),
+                        help="Output for --doctor, --explain or --check-collection (default: json)")
+    parser.add_argument("--preview-backup", metavar="ID", help="Check a restoration without writes using --check-collection and --expect-snapshot")
     mode.add_argument("--recover-collection", type=Path, metavar="DIRECTORY", help="Restore a selected existing review backup after snapshot confirmation")
     parser.add_argument("--restore-backup", help="Review-backup identifier for --recover-collection")
     parser.add_argument("--expect-snapshot", help="Exact snapshot identifier from --check-collection")
@@ -95,9 +110,14 @@ def main():
     parser.add_argument("--scan-subcommands", action="store_true", help="Also scan manual paths declared by loaded drivers")
     parser.add_argument("--strict-scan", action="store_true", help="Return failure if the scan reports entries needing adjustment")
     args = parser.parse_args()
-    if args.recover_collection and not (args.restore_backup and args.expect_snapshot):
-        parser.error("Recovery requires a selected backup and inspection snapshot")
-    if not args.recover_collection and (args.restore_backup or args.expect_snapshot):
+    if args.format and not (args.doctor or args.explain or args.check_collection):
+        parser.error("--format requires passive inspection")
+    if args.preview_backup is not None and not (args.check_collection and args.preview_backup and args.expect_snapshot):
+        parser.error("Preview requires collection inspection, a backup and a snapshot")
+    if args.recover_collection:
+        if not (args.restore_backup and args.expect_snapshot):
+            parser.error("Recovery requires a selected backup and inspection snapshot")
+    elif args.restore_backup is not None or (args.expect_snapshot is not None and not args.preview_backup):
         parser.error("Recovery choices require --recover-collection")
     if args.refresh and not args.discover:
         parser.error("--refresh requires --discover COMMAND")
@@ -113,34 +133,40 @@ def main():
         parser.error("Scan options require --scan-installed")
     try:
         if args.check_collection or args.recover_collection:
-            from collection import inspect_collection, restore_review_backup
+            from collection import inspect_collection, preview_review_backup, restore_review_backup
+            mode_name = ("preview_backup" if args.preview_backup else
+                         "check_collection" if args.check_collection else "recover_collection")
             try:
-                report = (inspect_collection(args.check_collection) if args.check_collection else
-                          restore_review_backup(args.recover_collection, args.restore_backup, args.expect_snapshot))
+                if args.preview_backup:
+                    report = preview_review_backup(args.check_collection, args.preview_backup, args.expect_snapshot)
+                elif args.check_collection:
+                    report = inspect_collection(args.check_collection, include_sources=args.format == "text")
+                else:
+                    report = restore_review_backup(args.recover_collection, args.restore_backup, args.expect_snapshot)
             except (OSError, ValueError, RuntimeError, RecursionError) as error:
-                report = {"schema_version": 1, "mode": "check_collection" if args.check_collection else "recover_collection",
+                report = {"schema_version": 1, "mode": mode_name,
                           "status": "rejected", "code": getattr(error, "code", "collection_unreadable"),
                           "detail": "Collection inspection or recovery was rejected; inspect paths, locks, schema validity, and snapshot freshness."}
                 if getattr(error, "backup", None) is not None:
                     report["backup"] = str(error.backup)
             except KeyboardInterrupt:
-                report = {"schema_version": 1, "mode": "check_collection" if args.check_collection else "recover_collection", "status": "rejected",
+                report = {"schema_version": 1, "mode": mode_name, "status": "rejected",
                           "code": "inspection_cancelled" if args.check_collection else "recovery_cancelled",
                           "detail": "Inspection was cancelled." if args.check_collection else "Recovery was cancelled; inspect the collection and retained backups before retrying."}
-            print(json.dumps(report, ensure_ascii=True, indent=2))
+            print_report(report, args.format)
             return int(report["status"] in {"invalid", "rejected"})
         if args.doctor or args.explain:
             from diagnostics import doctor, explain
             if args.doctor:
-                report = doctor(ROOT)
+                report = doctor(ROOT, include_section=args.format == "text")
             else:
                 try:
                     line, point = buffer_input()
-                    report = explain(ROOT, line, point)
+                    report = explain(ROOT, line, point, include_section=args.format == "text")
                 except HelpError as error:
                     report = {"schema_version": 1, "mode": "explain", "status": "rejected",
                               "code": error.code, "detail": str(error)}
-            print(json.dumps(report, ensure_ascii=True, indent=2))
+            print_report(report, args.format)
             return int(report["status"] in {"rejected", "attention_required"})
         if args.review_report:
             from review import run_review

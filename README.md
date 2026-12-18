@@ -131,7 +131,7 @@ Automatic discovery may separately invoke an installed program’s fixed help ro
 
 ## Build and refine a help collection
 
-Import a manual or scan installed commands. Review the generated options in a guided form, preview them in the browser, then save and activate the collection. The reviewer validates edits and keeps backups.
+Import a manual or scan installed commands. Review the generated options in a guided form, preview them in the browser, then save and activate the collection. The reviewer validates edits and keeps backups. [Preview overrides](docs/collection-recovery.md#preview-collection-precedence) before activation or [check which files a backup would change](docs/collection-recovery.md#preview-a-backup) before restoring.
 
 ![Guided reviewer editing an option argument placeholder in a disposable collection](docs/assets/guided-review.png)
 

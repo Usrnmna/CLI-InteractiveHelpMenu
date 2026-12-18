@@ -152,6 +152,13 @@ customized Readline configuration, command version, or help format.
 
 ## Context, diagnostics, and module freshness regressions
 
+The [shared L1 and L3 checks](development-recommendations.md#shared-verification)
+cover both report formats, selected and proposed overrides, and preview versus
+restore. [Collection tests](../tests/test_collection.py) compare directory
+contents before and after passive requests and exercise stale snapshots.
+[Terminal tests](../tests/test_workflow_review_terminal.py) use a private Bash
+binding to verify that a text explanation preserves the line and cursor.
+
 [test_context_diagnostics.py](../tests/test_context_diagnostics.py) covers scoped
 parent options, independent route expectations, literal midline edits, missing
 values, child boundaries, metadata preservation, and fixed probe operands. Its

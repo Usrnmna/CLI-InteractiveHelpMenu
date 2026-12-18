@@ -10,7 +10,7 @@ import re
 import stat
 import uuid
 
-from core import validate_profile
+from core import load_profiles, validate_profile
 from command_paths import load_driver_registry
 from drivers import parse_driver
 from errors import HelpError
@@ -193,7 +193,34 @@ def validated_driver(document):
     return name, driver
 
 
-def inspect_state(directory):
+def collection_sources(profiles, drivers, stale):
+    """Compare validated declarations with shipped defaults, ignoring personal settings.
+
+    Read the inspected files only through the bounded snapshot. A declaration
+    can replace a static profile and a driver route independently. Never take
+    display names from arbitrary scan records or private help arguments.
+    """
+    registry = load_driver_registry()
+    try:
+        bundled = {tuple(profile["command"]) for profile in
+                   load_profiles(Path(__file__).resolve().parent.parent / "profiles")}
+    except (OSError, ValueError, RuntimeError):
+        bundled = None
+    sources = []
+    for command, (relative, _) in profiles.items():
+        effect = ("bundled comparison unavailable" if bundled is None else
+                  "replaces bundled profile" if command in bundled else "adds profile")
+        sources.append({"command": command, "file": relative, "effect": effect, "stale": command in stale})
+    for name, (relative, _, driver) in drivers.items():
+        for path in driver.paths:
+            command = (name, *path)
+            replaces = name in registry and path in registry[name].paths
+            sources.append({"command": command, "file": relative, "stale": command in stale,
+                            "effect": "replaces built-in route" if replaces else "adds driver route"})
+    return sorted(sources, key=lambda item: (item["command"], item["file"]))
+
+
+def inspect_state(directory, *, include_sources=False):
     """Return a public report and private bounded bytes for validation/recovery."""
     root = directory.expanduser().resolve(strict=True)
     if not root.is_dir():
@@ -301,6 +328,7 @@ def inspect_state(directory):
     for name, (relative, _, driver) in drivers.items():
         if any((name, *path) not in profiles for path in driver.paths):
             finding("driver_profile_missing", "warning", [relative], "A driver route has no static profile; discovery-only routes may be intentional.")
+    stale = set()
     for relative, document in documents.items():
         if "/" in relative or relative != "scan-report.json" and (not isinstance(document, dict) or "records" not in document):
             continue
@@ -324,6 +352,7 @@ def inspect_state(directory):
                     if pair is None or driver is None or any(
                             entries[path].get("sha256") != review.get(field)
                             for path, field in ((pair[0], "profile_sha256"), (driver[0], "driver_sha256"))):
+                        stale.add(command)
                         finding("review_evidence_stale", "warning", [relative], "Reviewed files differ from recorded review fingerprints.")
         except (ValueError, TypeError, KeyError, AttributeError):
             finding("scan_report_invalid", "error", [relative], "Scan/review evidence has an invalid structure or duplicate identities.")
@@ -344,22 +373,18 @@ def inspect_state(directory):
               "inspection_complete": complete, "snapshot": snapshot_digest(entries), "files": entries,
               "findings": findings, "review_backups": backups,
               "execution": "passive; no targets, discovery, writes, or lock changes"}
+    if include_sources and complete and status != "invalid":
+        report["sources"] = collection_sources(profiles, drivers, stale)
     return root, report, data
 
 
-def inspect_collection(directory):
+def inspect_collection(directory, *, include_sources=False):
     """Expose only safe locations, reason codes, and snapshot evidence."""
-    return inspect_state(directory)[1]
+    return inspect_state(directory, include_sources=include_sources)[1]
 
 
-def restore_review_backup(directory, backup_name, expected_snapshot):
-    """Restore a validated existing review backup after an explicit snapshot choice.
-
-    Existing scanner/importer locks exclude cooperative writers. Every source
-    and target is rechecked before replacement. Originals are backed up first;
-    interruption retains that backup. No lock is inferred stale or removed.
-    """
-    root, report, data = inspect_state(directory)
+def recovery_plan(root, report, data, backup_name, expected_snapshot):
+    """Validate a bounded inspection and return changed targets without taking locks or writing."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", backup_name):
         raise HelpError("Select a literal backup identifier from collection inspection.", "invalid_backup")
     if not report["inspection_complete"] or report["snapshot"] != expected_snapshot:
@@ -381,6 +406,8 @@ def restore_review_backup(directory, backup_name, expected_snapshot):
                 if (root / target).exists():
                     raise HelpError("This backup requires deleting a later file; retain it for explicit manual review.", "restore_requires_removal")
                 continue
+            if str(path.parent) not in report["files"]:
+                raise ValueError("Recovery requires an existing metadata directory")
             if not isinstance(source, str) or not re.fullmatch(r"[0-9]+\.json", source):
                 raise ValueError
             raw = data[prefix + source]
@@ -417,9 +444,30 @@ def restore_review_backup(directory, backup_name, expected_snapshot):
         raise HelpError("The selected backup does not restore valid metadata; inspect it locally.", "invalid_backup") from None
     except (KeyError, ValueError, TypeError, RecursionError):
         raise HelpError("The selected backup is incomplete, invalid, or does not restore a valid pair.", "invalid_backup") from None
-    plan = {target: value for target, value in plan.items() if data.get(target) != data[value[0]]}
+    return {target: value for target, value in plan.items() if data.get(target) != data[value[0]]}
+
+
+def preview_review_backup(directory, backup_name, expected_snapshot):
+    """Describe an explicit recovery choice without disclosing file contents or committing it."""
+    root, report, data = inspect_state(directory)
+    plan = recovery_plan(root, report, data, backup_name, expected_snapshot)
+    return {"schema_version": 1, "mode": "preview_backup", "status": "preview" if plan else "unchanged",
+            "directory": str(root), "snapshot": report["snapshot"], "backup": backup_name,
+            "changes": [{"path": target, "action": "replace" if target in data else "create"} for target in plan]}
+
+
+def restore_review_backup(directory, backup_name, expected_snapshot):
+    """Restore a validated existing review backup after an explicit snapshot choice.
+
+    Existing scanner/importer locks exclude cooperative writers. Every source
+    and target is rechecked before replacement. Originals are backed up first;
+    interruption retains that backup. No lock is inferred stale or removed.
+    """
+    root, report, data = inspect_state(directory)
+    plan = recovery_plan(root, report, data, backup_name, expected_snapshot)
     if not plan:
         return {"schema_version": 1, "mode": "recover_collection", "status": "unchanged", "restored": []}
+    prefix = ".review-backups/" + backup_name + "/"
     owned = {}
     with ExitStack() as stack:
         root_fd = stack.enter_context(directory_descriptor(root, ".", report["files"]["."]))

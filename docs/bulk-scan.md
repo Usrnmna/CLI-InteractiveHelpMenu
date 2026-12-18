@@ -52,7 +52,8 @@ profile and driver directories. A zero-success scan does not create them.
 ## Activating a collection
 
 After inspecting the [scan report](#report-statuses-and-diagnostics) and correcting
-entries through the [interactive reviewer](review.md), enable the generated files:
+entries through the [interactive reviewer](review.md), [preview the profile and route overrides](collection-recovery.md#preview-collection-precedence).
+To activate the reviewed collection, export its directories and validate the selection.
 
 ```bash
 export CLI_HELP_PROFILES="$HOME/.config/cli-help/scanned/profiles"

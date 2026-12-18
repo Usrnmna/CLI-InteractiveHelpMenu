@@ -11,7 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "cli_help"))
 from core import HelpError
-from diagnostics import explain
+from diagnostics import explain, format_text
 from discovery import ProbeError, Settings, discover
 
 
@@ -187,6 +187,34 @@ class ModuleFreshnessTests(unittest.TestCase):
         self.assertEqual(report["cache"]["source_warnings"], ["source_timeout", "source_unparsed"])
         self.assertNotIn("/isolated/module", json.dumps(report))
         self.assertNotIn("PRIVATE_SENTINEL", json.dumps(report))
+        text = format_text(report)
+        self.assertIn("metadata_unverified", text)
+        self.assertIn("identity_verification_required", text)
+        self.assertIn("source_timeout, source_unparsed", text)
+        self.assertNotIn("PRIVATE_SENTINEL", text)
+
+    def test_expired_report_offers_refresh_without_probe_or_cache_change(self):
+        with patch("discovery.run_probe", side_effect=self.response):
+            discover("python3", self.settings, module="pip")
+        path = next(self.settings.cache_dir.glob("*.json"))
+        document = json.loads(path.read_text())
+        document["created"] = 100
+        document["profile"]["description"] = "PRIVATE_SENTINEL"
+        path.write_text(json.dumps(document))
+        before = path.read_bytes(), path.stat().st_mtime_ns
+        with patch.dict(os.environ, {"CLI_HELP_CACHE_DIR": str(self.settings.cache_dir), "CLI_HELP_DISCOVERY": "auto",
+                                     "CLI_HELP_DRIVERS": "", "CLI_HELP_PROFILES": "", "CLI_HELP_CACHE_TTL": "60"}), \
+                patch("diagnostics.time.time", return_value=160), \
+                patch("discovery.run_probe", side_effect=AssertionError("Passive probe")), \
+                patch("discovery.write_cache", side_effect=AssertionError("Passive write")):
+            line = "python3 -m pip --old"
+            text = format_text(explain(ROOT, line, len(line)))
+        self.assertIn("Cache  expired", text)
+        self.assertIn("Age  60s   TTL  60s", text)
+        self.assertIn("needs_discovery", text)
+        self.assertIn("--refresh", text)
+        self.assertNotIn("PRIVATE_SENTINEL", text)
+        self.assertEqual((path.read_bytes(), path.stat().st_mtime_ns), before)
 
 
 if __name__ == "__main__":

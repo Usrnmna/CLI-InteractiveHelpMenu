@@ -12,7 +12,7 @@ Start with [installation](installation.md), then try the
 check [driver activation and supported paths](compatibility.md#enable-the-drivers)
 or [build a help collection](bulk-scan.md#first-collection-walkthrough).
 
-The operating guides describe the development checkout. The [Git option controls](usage.md#git-option-controls) are unreleased. See the [release guide](releases.md#version-060---alpha) for v0.6.0-alpha and the [changelog](../CHANGELOG.md) for subsequent changes.
+The operating guides describe the development checkout. The [Git option controls](usage.md#git-option-controls), [readable reports](diagnostics.md#readable-reports) and [backup preview](collection-recovery.md#preview-a-backup) are unreleased. See the [release guide](releases.md#version-060---alpha) for v0.6.0-alpha and the [changelog](../CHANGELOG.md) for subsequent changes.
 
 The [five Bash scenarios](menu-demo-storyboards.md) show both layouts, three detail levels and the resulting command lines. The [resize review](terminal-resize-results.md) shows the accepted behavior at layout boundaries. [Release notes](release-notes-v0.6.0-alpha.md)
 
@@ -31,7 +31,7 @@ The [terminal gallery](assets/README.md) shows the candidate checkout. The [Ubun
 | Check GitHub releases, verify downloads, and upgrade with guided conflict review | [Updating from GitHub releases](github-updates.md) |
 | Requirements, loading, navigation, search, and custom shortcuts | [Setup, browser controls, and keybindings](usage.md) |
 | Discovery modes, subcommands, cache settings, and insertion limits | [Discovery and execution boundaries](discovery-and-safety.md) |
-| Passive runtime checks, redacted context explanations, and troubleshooting | [Passive diagnostics and troubleshooting](diagnostics.md) |
+| Runtime checks and redacted context explanations in text or JSON | [Passive diagnostics and troubleshooting](diagnostics.md) |
 | Editable option definitions and loadable command adapters | [Help profiles and compatibility drivers](profiles-and-drivers.md) |
 | Prefix chains, Python modules, keywords, joined selectors, and repeated groups | [Invocation and structured arguments](invocation-and-structured-arguments.md) |
 | Declared value spellings, selected bundles, and protected attached payloads | [Explicit argument syntax](argument-syntax.md) |
@@ -44,7 +44,7 @@ The [terminal gallery](assets/README.md) shows the candidate checkout. The [Ubun
 | One installed manual, rendered text file, or local manual file | [Importing manual pages](manual-import.md) |
 | A set of installed commands and their manuals | [Bulk scanning and report interpretation](bulk-scan.md) |
 | Scan entries requiring corrections or verification | [Interactive review, guided forms, preview, and saving](review.md) |
-| Read-only consistency checks and explicit snapshot-bound backup restoration | [Collection inspection and recovery](collection-recovery.md) |
+| Inspect overrides, preview a backup and explicitly restore it against a snapshot | [Collection inspection and recovery](collection-recovery.md) |
 
 ```mermaid
 flowchart TD
@@ -57,7 +57,9 @@ flowchart TD
     P --> V
     V -->|Explicit save with backups| P
     P --> Ck[Read-only consistency inspection]
-    Ck -->|Explicit backup and snapshot choice: restore files| P
+    Ck -->|Select backup and snapshot| B[Preview affected files]
+    B -->|Decline| D[Leave files unchanged]
+    B -->|Explicit restore after revalidation| P
     P -->|Inspect generated content| A[Export profile and driver directories]
     A --> K[Validate with --check then browse in Bash]
 ```

@@ -231,9 +231,9 @@ guided corrections for collections with scan reports. See
 
 The default registry includes Git, Docker and five APT tools. Bash topic lookup and the Ubuntu root reference use their own built-in providers. [Ubuntu runtime sources](ubuntu-coverage-audit.md#runtime-and-sources)
 
-Supplying
-that variable selects one directory; no search path, automatic supplied-driver
-activation, or directory layering is performed. `--doctor` reports the selection,
+[Preview overrides](collection-recovery.md#preview-collection-precedence) before
+activation. `CLI_HELP_DRIVERS` selects one directory. The loader has no search
+path, automatic supplied-driver activation or directory layering. `--doctor` reports the selection,
 and `--explain` reports the selected route's file separately from profile
 provenance. `--list-drivers` retains its plain route-list interface.
 Diagnostic route arguments and custom manual aliases use

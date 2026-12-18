@@ -55,6 +55,68 @@ produces errors. Restoration uses the shared structural check for supplied field
 before writes. See [numerical authoring and inspection](numerical-inventory/step6-authoring.md)
 for preservation, inactive evidence and platform verification limits.
 
+## Preview collection precedence
+
+```bash
+dir=/path/to/collection
+python3 cli_help/main.py --check-collection "$dir" --format text
+```
+
+For a complete, valid inspection, read the command and relative file on each
+row. A profile adds a command or replaces the bundled profile for that path.
+A driver adds a route or replaces a built-in route. These comparisons use the
+checkout defaults and ignore personal settings. Invalid or incomplete
+collections have no precedence listing. If the bundled profiles cannot be
+loaded, the profile comparison is unavailable. Resolve duplicate declarations
+before relying on the result.
+
+`[stale review]` means recorded review evidence no longer matches the files
+for that command. A shared driver edit can affect multiple commands. Reopen
+the [reviewer](review.md) to check current metadata. Inspection leaves the
+selection and any previous review unchanged.
+
+To compare the current selection with a candidate, run both commands below
+using a path in the collection. The assignments on the second command apply
+only to that process. Set only the directories being evaluated.
+
+```bash
+CLI_HELP_LINE='git log --pretty' CLI_HELP_POINT=16 \
+  python3 cli_help/main.py --explain --format text
+CLI_HELP_PROFILES="$dir/profiles" CLI_HELP_DRIVERS="$dir/drivers" \
+  CLI_HELP_LINE='git log --pretty' CLI_HELP_POINT=16 \
+  python3 cli_help/main.py --explain --format text
+```
+
+Compare the selected profile, route and any global option overlay independently.
+For example, a custom static profile can use the built-in route. Review
+[driver composition](profiles-and-drivers.md#activation-and-manual-composition)
+before changing exported settings. Omit `--format text` or use `--format json`
+for the existing machine-readable inspection report.
+
+## Preview a backup
+
+Copy a backup ID and snapshot from the same fresh inspection. Replace the
+placeholders below with those exact values.
+
+```bash
+python3 cli_help/main.py --check-collection /path/to/collection \
+  --preview-backup BACKUP_ID --expect-snapshot SNAPSHOT --format text
+```
+
+The preview checks the snapshot, locks, manifest, target directories and
+resulting metadata with the same planning checks as restoration. It acquires
+no locks, stages no files and writes nothing. **To decline, stop here.**
+A successful preview does not reserve the collection or authorize a later
+write. If anything changes, inspect again and review a new preview.
+
+The default JSON report has mode `preview_backup`. A successful report includes
+the directory, snapshot, backup ID and a `changes` array. Each entry specifies
+a relative `path` and an `action` of `create` or `replace`. Identical files
+are omitted. Both `preview` and `unchanged` exit with 0. A stale snapshot,
+existing lock, missing target directory, deletion requirement or invalid plan
+returns `rejected` with a reason code and exit 1. Invalid flag combinations
+exit with 2. Preview cannot be combined with restore.
+
 ## Explicit restoration of an existing review backup
 
 First inspect the collection and choose a backup ID locally. Then supply both
@@ -65,7 +127,8 @@ python3 cli_help/main.py --recover-collection /path/to/collection \
   --restore-backup BACKUP_ID --expect-snapshot SNAPSHOT
 ```
 
-The command is an explicit replacement choice. It reuses manifests created by
+This separate JSON-only command rechecks the plan even after a successful
+preview. It is an explicit replacement choice. It reuses manifests created by
 the existing review/save workflow; it does not infer a repair from an error.
 Only direct JSON children of `profiles/` and `drivers/`, and the canonical root
 `scan-report.json`, can be restored. Existing metadata directories are required.

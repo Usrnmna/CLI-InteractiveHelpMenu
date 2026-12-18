@@ -3,11 +3,49 @@
 [Project overview](../README.md) · [Documentation index](README.md) ·
 [Discovery and execution boundaries](discovery-and-safety.md)
 
-Commands in this guide run from the repository root. Both diagnostic modes emit
-JSON. They do not invoke target programs, run documentation probes, write caches
+Commands in this guide run from the repository root. Both modes emit JSON by
+default. Use `--format text` for a readable summary or `--format json` for the
+same structured report as the default. They do not invoke target programs, run documentation probes, write caches
 or bytecode, change bindings, open a terminal browser, or edit pending input.
 Filesystem configuration and existing cache envelopes are inspected read-only.
 Executable availability does not establish executable versions or live operation.
+
+## Readable reports
+
+```bash
+python3 cli_help/main.py --doctor --format text
+CLI_HELP_DISCOVERY=off CLI_HELP_LINE='git log --pretty' CLI_HELP_POINT=16 \
+  python3 cli_help/main.py --explain --format text
+```
+
+With the bundled configuration, the second command prints the following
+summary. The checkout path is shortened here.
+
+```text
+Explain  ready  (context_valid)
+Passive check. No command was run or edited.
+Command  git log
+Profile  bundled  /.../profiles/git-log.json
+Route  built in
+Discovery  off
+Cache  disabled
+The cursor position is valid for the available documentation.
+```
+
+For a rejected position, try `CLI_HELP_LINE='git log -- --all'` with the same
+point. The `end_of_options` message suggests moving before `--`. If a setting
+such as `CLI_HELP_ESCAPE_DELAY` is invalid, check the named setting with
+`--doctor` before retrying. Optional tools and a missing interactive terminal
+are listed separately from required dependencies. Cache age and identity
+warnings describe existing evidence. Any suggested active lookup is a separate
+operation that may invoke a program.
+
+Text omits probe arguments and manual aliases. Control characters in displayed
+paths are escaped. Review local paths and command names before sharing either
+format. Use JSON for automation. Both formats return 1 for `attention_required`
+from doctor or `rejected` from explain, 0 for other reported statuses, and 2
+for invalid CLI arguments. [Collection inspection](collection-recovery.md#preview-collection-precedence)
+also accepts `--format text` and has its own exit rules.
 
 ## Runtime and configuration inspection
 
@@ -25,8 +63,8 @@ If the configured interpreter cannot start, the native launcher reports the
 runtime role and operating-system error without echoing `CLI_HELP_PYTHON`.
 The Bash adapter reports `interpreter_unavailable`, preserves pending input, and
 directs inspection of `CLI_HELP_PYTHON` and `PATH` without reproducing their values.
-These startup failures precede JSON report generation; passive Python reports
-require a usable interpreter.
+These startup failures precede report generation. Both formats require a usable
+interpreter.
 `configuration.escape_delay_ms` reports the validated curses key-sequence delay;
 invalid values produce `invalid_escape_delay` without reproducing the value.
 The UTF-8 check examines the shell locale rather than Python UTF-8 mode. An ASCII
