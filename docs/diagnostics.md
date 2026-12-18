@@ -155,6 +155,20 @@ static profile without an installed executable. Cache inspection does not make
 generated documentation authoritative. Module and vendor/version cache candidates
 remain unverified until their normal active identity checks run.
 
+A `ready` report with `option_value_protected` means browsing is available
+but the final choice must preserve the option and its separate value. A
+`rejected` report with `active_delimiter` stops before lookup, so command
+and cache fields may be absent. Compare the two positions without opening
+a browser or submitting either sample line.
+
+```bash
+CLI_HELP_LINE='rsync -- --delete' CLI_HELP_POINT=8 python3 -B cli_help/main.py --explain --format text
+CLI_HELP_LINE='git log -n 10 HEAD' CLI_HELP_POINT=10 python3 -B cli_help/main.py --explain --shell zsh --format text
+```
+
+The first command returns status 1 and the second returns 0. Omit
+`--format text` for the same reason codes in JSON.
+
 Passive cache inspection reports age, TTL, source-warning count, and fixed warning
 codes such as `source_timeout`, `source_unparsed`, and `manual_unavailable` without
 printing cached descriptions or arbitrary probe output. Identity-dependent
@@ -173,6 +187,8 @@ entry cannot cause an unbounded read. Rejected entries are treated as misses.
 | `option_value_required` | Complete the preceding required argument; use an attached form for ambiguous dash-leading parent values |
 | `unsupported_subcommand` | Add an explicit supported route or static profile |
 | `cursor_in_operand`, `cursor_in_value` | Move to an empty argument or editable option name |
+| `active_delimiter` | Move between two spaces before `--` to insert an option without replacing the delimiter |
+| `option_value_protected` | Keep the same spelling or edit the option and its required values manually. A refused edit returns no replacement. |
 | `end_of_options`, `child_argument_boundary` | Move before the delimiter or child-command region |
 | `incomplete_quote`, `incomplete_escape` | Complete the literal shell word |
 | `unsupported_shell_syntax` | Use a supported single simple command |
@@ -186,7 +202,7 @@ entry cannot cause an unbounded read. Rejected entries are treated as misses.
 Unsupported tokens and their attached values are omitted from normal errors.
 For example, an unrecognized `--token=...` global option reports unknown arity
 without reproducing its value. The original pending command can still be visible
-at the Bash prompt; preserving that buffer is separate from diagnostic output.
+at the shell prompt. Preserving that buffer is separate from diagnostic output.
 
 ## Explicit active inspection and timing
 

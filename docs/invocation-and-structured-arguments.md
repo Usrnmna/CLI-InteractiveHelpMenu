@@ -10,7 +10,7 @@ terminal display columns can differ for wide characters.
 
 ## Bash builtins and external programs
 
-A bare builtin, `builtin NAME`, or `command -- NAME` opens the installed Bash help topic. For example, `echo ` opens Bash documentation and `/usr/bin/echo ` opens external utility documentation. An external prefix such as `env echo ` or `sudo echo ` also selects the executable. A literal custom root profile can override a bare builtin. In manual-only discovery mode, builtins give a Bash help reference. With discovery disabled, only static profiles are available. [Ubuntu reference editions](ubuntu-coverage-audit.md)
+In Bash, a bare builtin, `builtin NAME`, or `command -- NAME` opens the installed Bash help topic. For example, `echo ` opens Bash documentation and `/usr/bin/echo ` opens external utility documentation. An external prefix such as `env echo ` or `sudo echo ` also selects the executable. In Bash, a literal custom root profile can override a bare builtin. Zsh rejects Bash builtin topics before lookup. Use an explicit executable path such as `/usr/bin/echo ` to request external documentation. In manual-only discovery mode, builtins give a Bash help reference. With discovery disabled, only static profiles are available. [Ubuntu reference editions](ubuntu-coverage-audit.md)
 
 ## Recognized prefixes
 

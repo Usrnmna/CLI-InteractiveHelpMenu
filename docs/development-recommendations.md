@@ -1,15 +1,14 @@
 # Development recommendations after v0.6.0-alpha
 
-**Next recommended work — protect the meaning of a pending line before the next release.** The browser can replace an end-of-options delimiter in front of another word or leave a required value behind when switching flags. Start with [E1 and E2](#edit-safeguards), then check [both shell adapters](#e3-shell-integration-checks) against the same fixes.
+**E1–E3 are implemented in the development checkout.** [Edit safeguards](#edit-safeguards) cover both shell adapters. The next decision is whether to qualify a combined release under [R1](#r1-qualify-the-combined-release). If feature work continues first, group U4 and U5 for one menu verification cycle.
 
 ## Choose a task
 
 | Order | Proposed work | Decision or completion evidence |
 | --- | --- | --- |
-| 1 | [E1 · Delimiters](#e1-preserve-an-active-delimiter) and [E2 · Required values](#e2-keep-required-values-with-their-option) | Reproduce the edits below, then verify refusals and ordinary completions in the model, Bash and Zsh |
-| 2 | [E3 · Shell integration](#e3-shell-integration-checks) and [R1 · Combined candidate](#r1-qualify-the-combined-release) | Verify installed behaviour and qualify the exact artifacts once the maintainer chooses the release scope |
-| 3 | [U4 · Jump to an exact search result](#u4-jump-to-an-exact-search-result) and [U5 · Saved option feedback](#u5-make-saved-options-visible) | Reduce navigation in both layouts while retaining search order, explicit saves and cancellation |
-| 4 | [V4 · A second reviewed value chooser](#v4-extend-reviewed-values-to-git-log-color) | Extend the existing Git workflow by one source-backed row after validating both packaged clients |
+| 1 | [R1 · Combined candidate](#r1-qualify-the-combined-release) | Choose the release scope and qualify the exact artifacts, including both installed shell integrations |
+| 2 | [U4 · Jump to an exact search result](#u4-jump-to-an-exact-search-result) and [U5 · Saved option feedback](#u5-make-saved-options-visible) | Reduce navigation in both layouts while retaining search order, explicit saves and cancellation |
+| 3 | [V4 · A second reviewed value chooser](#v4-extend-reviewed-values-to-git-log-color) | Extend the existing Git workflow by one source-backed row after validating both packaged clients |
 | Alongside the next affected batch | [P2 · Measure startup](#p2-measure-startup-before-changing-the-renderer) and [T1 · Shorter feedback cycles](#t1-expand-focused-test-selection) | Measure before changing performance-sensitive code. Preserve full verification and evidence of native shell coverage |
 | When evidence becomes available | [Provider gaps](#command-coverage), [other shells](#later-improvements) and [release follow-ups](#release-follow-ups) | Use the existing reopening conditions. Keep independent historical issues visible |
 
@@ -17,7 +16,7 @@ These are recommendations. No new binding, storage format, architecture, platfor
 
 ### Current checkout
 
-The December 17, 2026 local review covered the integrated checkout at `5efbcf6`, including L2 and L4. `VERSION` still reads `0.6.0-alpha`. The [latest offline matrix](audit-history.md#final-l2-and-l4-offline-runs) passed all 16 additions on all targets. Each discovered 2,176 cases. The host skipped three and the two Noble targets skipped one each. The 181 focused checks passed on each target in 154–166 test seconds and the slowest full run took 53 minutes 26 seconds. These results describe the integrated working tree before this planning update. They do not qualify a published package.
+The December 17 review at `5efbcf6` identified the two unsafe edits below. The E1–E3 implementation starts from `49be24c`. The [December 18 offline runs](audit-history.md#final-e1e3-offline-runs) passed all 14 new tests. Each target discovered 2,190 cases with the same skips as L2 and L4. `VERSION` still reads `0.6.0-alpha`. A later candidate requires its own package checks.
 
 | Implemented and unreleased | Outcome |
 | --- | --- |
@@ -25,6 +24,7 @@ The December 17, 2026 local review covered the integrated checkout at `5efbcf6`,
 | [U1](#u1-show-why-an-option-matched), [U2](#u2-keyboard-reference), [U3](#u3-narrow-terminal-navigation), [P1](#p1-menu-opening-and-search-latency) | Match explanations, keyboard guide, opt-in narrow navigation and lower opening latency |
 | [V1–V3](#coordinated-git-milestone) | Reviewed Git relationships, layouts and ordered marks |
 | [L1 and L3](#diagnostics-and-collection-management), [L2 and L4](#favourites-and-linux-zsh) | Readable reports, collection previews, per-user favourites and Linux Zsh support |
+| [E1 and E2](#edit-safeguards), [E3](#e3-shell-integration-checks) | Protected delimiters and required values, shared wording and cross-shell checks |
 
 Keep Bash as the install default. Retain split view by default at 60–79 columns and `CLI_HELP_NARROW_MENU=1` for the optional narrow screens. The [original baseline](#baseline-evidence) and completed task sections below retain the earlier reproduction steps.
 
@@ -53,20 +53,20 @@ Identify any decision still needed. Leave unrelated tasks and release actions un
 
 ## Edit safeguards
 
-The following results used bundled profiles, [find_context and insert_option](../cli_help/core.py), the [real menu loop](../cli_help/ui.py) and the [80×24 simulated screen](../tests/test_numerical_presentation.py). The examples compare pending text before and after an edit. **Use inert fixtures for terminal replays. Never submit the example lines at a prompt.**
+**Implemented, unreleased.** The original reproductions used the bundled profiles, the [menu loop](../cli_help/ui.py) and an [80×24 simulated screen](../tests/test_numerical_presentation.py). The first and third problems were also reproduced at `5efbcf6` in private 100×24 Bash and Zsh sessions with discovery off. **Use inert fixtures for terminal replays. Never submit these lines at a prompt.**
 
-| Pending text | Character cursor | Menu action | Observed returned text |
-| --- | ---: | --- | --- |
-| `rsync -- --delete` | 8, after `--` | Enter | `rsync --archive --delete` |
-| `git log -- --graph` | 10, after `--` | Enter | `git log --oneline --graph` |
-| `git log -n 10 HEAD` | 10, after `-n` | `/`, Ctrl-U, type `--oneline`, Enter twice | `git log --oneline 10 HEAD` |
-| `rsync --ar "private dir" dest` | 10, after `--ar` | Enter | `rsync --archive "private dir" dest`, a successful control |
-
-The first and third rows were also reproduced at `5efbcf6` on Ubuntu 26.04.1 using the [Bash test shell](../tests/test_terminal_screen.py) and [Zsh fixture](../tests/test_zsh.py). Separate 100×24 tmux sessions used Bash 5.3.9 and Zsh 5.9 with discovery off and inert command functions. Both returned cursor 16 for rsync and 18 for Git. Neither execution marker appeared. The tests inspected pending buffers and closed the sessions without submitting either command.
+| Pending text and character cursor | Action after Alt-H | Before E1–E3 | Required result now |
+| --- | --- | --- | --- |
+| `rsync -- --delete` at 8 | Previously Enter | `rsync --archive --delete` at 16 | No menu or edit, cursor 8 |
+| `git log -- --graph` at 10 | Previously Enter | `git log --oneline --graph` | No menu or edit, cursor 10 |
+| `git log -n 10 HEAD` at 10 | `/`, Ctrl-U, type `--oneline`, Enter twice | `git log --oneline 10 HEAD` at 18 | No edit, cursor 10 |
+| `rsync --ar "private dir" dest` at 10 | Enter | `rsync --archive "private dir" dest` | Same completion, cursor 16 |
 
 ### E1 Preserve an active delimiter
 
-**First task.** Options after a preceding `--` are already protected. A cursor on the delimiter itself still selects it as the replacement span. In the first example, what was a positional word could become a deletion option. Both passive shell modes currently report `ready` and `context_valid` for this case. Reproduce without opening a terminal.
+[Context resolution](../cli_help/core.py#L248) rejects a decoded `--` with any following token before discovery or a menu action. [Core tests](../tests/test_core.py) cover every cursor position, quoting, escaping, tabs and an empty quoted word. The earlier `end_of_options` rule still applies after the delimiter. A trailing prefix remains editable, including the [7-Zip stop switch](argument-syntax.md#7-zip-extraction-switches). When a preceding option consumes `--` as a value, subsequent options remain available where the grammar allows.
+
+For a passive replay, run the following in each mode. Expect `rejected` and `active_delimiter` with exit 1, advice to move before the marker and no suffix in the report. Repeat with `CLI_HELP_LINE='git log -n 10 HEAD'` and `CLI_HELP_POINT=10` for E2. Expect `ready` and `option_value_protected` with exit 0. Omit `--format text` to check JSON.
 
 ```bash
 for shell in bash zsh; do
@@ -75,27 +75,38 @@ for shell in bash zsh; do
 done
 ```
 
-1. Add failing tests for the start, middle and end of an active `--` before a suffix. Compare the existing handling after a delimiter and the [Git protection](../cli_help/git_choices.py) for special actions. Check the actual token boundary, including quoted spellings and intervening tabs.
-2. Preserve `--` when another token follows. Refuse a destructive replacement with a stable reason and advice to move to an empty position before the delimiter. Share the check across ordinary selection, favourites, Git edits and passive explanations. Reject before discovery where the boundary is already known. Do not include the suffix in the message.
-3. Keep a trailing `--` usable as a long-option prefix when no operand follows. Check [7-Zip’s literal stop switch](argument-syntax.md#7-zip-extraction-switches), a required value equal to `--` and a quoted operand separately. Never strip or reposition an existing operand to make a selection fit.
-
-**Acceptance.** The first two examples return no edit. Both adapters preserve every character, cursor and history entry. Confirm correct behaviour before, on and after the delimiter and retain the successful `--ar` control. Use `test_core`, `test_argument_syntax`, `test_context_diagnostics`, `test_git_choices`, `test_bash_pty` and `test_zsh`.
-
 ### E2 Keep required values with their option
 
-The [Git chooser](../cli_help/git_choices.py) already restricts some value-taking replacements. A single ordinary menu row can bypass that distinction. In the third example, `10` loses its relationship to `-n`. A second model check replacing `-map` with `-n` in `ffmpeg -map 0:v out.mkv` left `0:v` behind.
+[Declared forms](../cli_help/arguments.py), profile metadata and inherited route options determine how many separate words a bare spelling requires. When at least one follows, [final insertion](../cli_help/core.py#L506) refuses a different spelling, count or reviewed Git edit with `option_value_protected`. Direct selection and a [favourite jump](../tests/test_favourites.py) share that check. The [passive report](diagnostics.md#explain-a-command-context) permits browsing because an ordinary same-name selection can keep the original token. Values stay out of reports, menu proposals and discovery arguments.
 
-1. Derive ownership from the existing [value forms and option parser](../cli_help/arguments.py) and resolved profile. Recognize required separate operands, including multiple values and supported dash-leading forms. Keep optional, attached, equals-only, bundled and provider-specific syntax distinct.
-2. Start conservatively. If a new spelling would detach a present operand, refuse it and explain how to edit the flag and its value manually. Preserve the ordinary same-spelling case when attachment and arity remain unchanged. Check whether adding `=` would itself detach a separate value. Never infer equivalence from similarly named flags or erase following words.
-3. Validate the final proposed edit in the common insertion path. Keep diagnostics honest when the decision depends on the selected replacement. Reuse one rule for direct selection, a jump from favourites and reviewed Git edits. Check that drafts, prompts and probes omit operand text.
-
-**Acceptance.** Cover `git log -n 10 HEAD`, `git commit -m "a b" HEAD`, FFmpeg mapping, incomplete values and quoted Unicode suffixes. Include a legitimate prefix completion and an empty insertion point. Compare the exact line, cursor and refusal code. Add `test_invocation_expansion`, `test_favourites` and `test_menu_levels` to E1’s selection. Preserve the existing [argument grammar](argument-syntax.md). Any broader grammar proposal needs its own decision.
+Regression checks include `git commit -m "a b" HEAD`, `ffmpeg -map 0:v out.mkv`, negative maps, incomplete pairs, route-only declarations and quoted Unicode. Treat `ip route to` as an exact value-taking keyword even though it prefixes `tos`. Preserve completion of `ffmpeg -c:` to `-c:v`. See [argument syntax](argument-syntax.md#protecting-existing-words) for the boundary between complete names and prefixes.
 
 ### E3 Shell integration checks
 
-Use the same disposable-home fixtures as [test_zsh.py](../tests/test_zsh.py) and [Bash PTYs](../tests/test_bash_pty.py). Reproduce E1 and E2 through both adapters, including after a resize and with a remapped shortcut. Compare editor state directly and check execution markers. Run a second session against the same private data to confirm a favourite saved in Bash resolves in Zsh and removal is visible when Bash reopens the list.
+[Shell tests](../tests/test_zsh.py) inspect the Readline and ZLE buffers, cursor, numbered scrollback and execution markers in disposable homes. Replay the table at the default binding, then after resizing and remapping. Save in Bash, resolve and remove in Zsh, then reopen in a fresh Bash session. Verify default, overridden and restored bindings and compare the Zsh builtin rejection with an explicit external path. [Upgrade tests](../tests/test_update.py) simulate an older Bash-only manifest and compare startup bytes.
 
-Check shell-specific wording in both the terminal and help pages. For example, the [custom Git layout label](../cli_help/git_choices.py) still says “Continue a custom format in Bash” in a shared chooser. Use neutral wording for shared actions. Verify Zsh builtin rejection and the explicit external path separately. Confirm default, overridden and restored bindings, plus an update from a pre-Zsh manifest.
+Shared actions use neutral wording, including the [Git layout chooser](../cli_help/git_choices.py). Shell-specific instructions remain explicit for Bash builtins, Readline and ZLE. Follow the [manual walkthroughs](#manual-bash-walkthrough) for a terminal check.
+
+### Combined edit verification
+
+The [verification record](audit-history.md#edit-safeguards-and-shell-integration) covers 318 focused tests per target across the initial selection and the two additional fixture modules. Use the [focused runner](#focused-host-checks) with a trusted Zsh binary available inside the sandbox. Keep the rendering tests for the changed quoting guidance. On a prepared host with Zsh installed, run the following from the repository root.
+
+```bash
+python3 -I tests/run_sandbox.py -- bash tests/run.sh --selected \
+  test_core test_argument_syntax test_context_diagnostics test_git_choices test_bash_pty \
+  test_zsh test_invocation_expansion test_favourites test_menu_levels test_update \
+  test_installation test_program_corpus test_expansion_development test_expansion_systems \
+  test_psql_manual_inventory test_7zip_manual_inventory test_fd_manual_inventory \
+  test_dotnet_manual_inventory test_iproute2_manual_coverage \
+  test_syntax_terminal.SyntaxScreenTests.test_extraction_all_rows_and_complete_details \
+  test_syntax_terminal.SyntaxScreenTests.test_fd_all_rows_and_complete_details \
+  test_syntax_terminal.SyntaxScreenTests.test_iproute2_manual_menus \
+  test_syntax_terminal.SyntaxScreenTests.test_dotnet_manual_menus \
+  test_syntax_terminal.SyntaxScreenTests.test_psql_and_playbook_manual_menus \
+  test_ubuntu_provider_roots test_operations_manual_inventories test_workflow_baseline
+```
+
+Verify identical ordered cases and account for skipped native checks. Validate both driver sets, strict numerical coverage and offline links. Freeze the integrated inputs once for [one full run per target](../ROADMAP.md#how-to-audit-a-batch). Keep package qualification separate until release inputs exist.
 
 ### R1 Qualify the combined release
 
@@ -180,7 +191,7 @@ The [impact map](../tests/test-impact.json) covers iproute2 and yq. Pilot **fzf*
 
 | Batch | During iteration | Final evidence |
 | --- | --- | --- |
-| E1–E3 | Start with the two failing model examples, then the shared resolver, menu, diagnostics and shell modules | One full run per prepared target. Include R1 in these runs only if the release decision and exact artifacts are ready before the freeze |
+| E1–E3 | [Combined edit verification](#combined-edit-verification) covers the resolver, menu, reports, both shells, migration and affected help screens | One full run per prepared target on the integrated checkout. R1 remains separate |
 | U4 and U5 | Shared menu loop, guide, persistence, Git and terminal checks. Measure search and saved-state interactions together | One shared matrix on the integrated changes. Keep V4 separate unless both client fixtures and chooser evidence are ready |
 | P2 and T1 | Collect profiles and test timing separately. Run latency comparisons on an otherwise quiet host | Reuse the next matching full run for parity. Record the measured decision even if no change is retained |
 
@@ -212,7 +223,7 @@ The clean checkout at `c1dd558` reported `0.6.0-alpha`. Its runtime, Bash adapte
 
 1. [find_context](../cli_help/core.py) supplies the pending token. The [opening priority](usage.md#which-option-opens-highlighted) applies across all categories and distinguishes `-v` from `-V`. No values are stripped or aliases inferred.
 2. The selected position is relative to the filtered category. Empty queries open normal browsing. Explicit `/` edits retain the [existing search behavior](../tests/test_numerical_presentation.py), including units and cross-field matches.
-3. [Core tests](../tests/test_core.py) exercise the four examples, same-category collisions, a custom profile, no matches and quoted suffixes. [Terminal checks](../tests/test_menu_levels.py) cover resizing, cancellation and insertion with the cursor immediately after `--bwlimit=`.
+3. [Core tests](../tests/test_core.py) exercise the four examples, same-category collisions, a custom profile, no matches and quoted suffixes. [Terminal checks](../tests/test_menu_levels.py) cover resizing and cancellation. E2 retains the same highlight but preserves an existing separate operand on acceptance.
 
 ### Reproduce the selection survey
 
@@ -459,7 +470,7 @@ Prefer small changes alongside the relevant feature. Preserve unrelated behavior
 
 ### Shorten the development test cycle
 
-The latest [L2 and L4 matrix](audit-history.md#final-l2-and-l4-offline-runs) took roughly 48–53 test minutes per target. See [T1](#t1-expand-focused-test-selection) for the proposed next pilot. In the separate [Python 3.14 timing estimates](../tests/ci-module-seconds.json), discovery-tier, essential and syntax terminal modules together account for about 1,496 of 2,502 module seconds. These estimates identify where to investigate. They do not predict savings.
+The [L2 and L4 baseline](audit-history.md#final-l2-and-l4-offline-runs) took roughly 48–53 test minutes per target. See [T1](#t1-expand-focused-test-selection) for the proposed next pilot. In the separate [Python 3.14 timing estimates](../tests/ci-module-seconds.json), discovery-tier, essential and syntax terminal modules together account for about 1,496 of 2,502 module seconds. These estimates identify where to investigate. They do not predict savings.
 
 1. Time the specific edit loop with `CLI_HELP_TEST_TIMING=1`. Separate fixture setup, repeated helper launches, screen polling and actual test execution. Examine the [shared discovery checks](../tests/test_essential_terminal.py), [tier routes](../tests/test_discovery_tier_terminal.py) and [syntax screens](../tests/test_syntax_terminal.py).
 2. Extend the [impacted-test mapping](../tests/test-impact.json) beyond iproute2 and yq one family at a time. Include fixtures, profiles, shared consumers, numerical checks and insertion tests. Test a changed shared file, a deleted input and an unmapped path. Retain full discovery when scope is uncertain.
@@ -494,7 +505,7 @@ Type the pending inputs below **without pressing Enter at the Bash prompt**. Use
 | Choose a value | Open `git log --pretty`, press `v`, Down, Enter. Repeat with End in the chooser. | The first edit ends with `--pretty=oneline `. The second ends with `--pretty=tformat:`, ready for more input. |
 | Review a batch | Type `git log  HEAD -- "résumé 界"` and open help between the two spaces. In Options press `x`, Down, `x`, Shift+X, then Enter. | Review shows `--oneline --graph`. The line reads `git log --oneline --graph HEAD -- "résumé 界"` with the cursor before `HEAD`. Repeat and press Ctrl-C in review to check restoration. |
 | Exact flag | Type `rsync --force`, open help, inspect the highlight, accept it once inside the menu. | The pending option stays `--force`. No command runs. |
-| Midline value | Type `rsync --bwlimit "quoted path"`. Move the cursor immediately after the final `t` in `--bwlimit`. Open help and accept the intended row. | The line reads `rsync --bwlimit= "quoted path"` with the cursor after `=`. |
+| Midline value | Type `rsync --bwlimit "quoted path"`. Move immediately after the final `t` in `--bwlimit`. Open help and accept the highlighted row. | The line stays unchanged and the cursor moves past one space. Repeat without the suffix to check that `=` is added at the end. |
 | Cancel search | Type `rsync` followed by a space. Open help, note the category, type `/zz`, press Escape, then Escape again. | First Escape restores Transfer and `--archive`. Second Escape restores the pending edit. |
 | Cancel a replacement filter | Open `rsync --force`, type `/`, press Ctrl-U, type `zz` and press Escape. | The filter and highlight return to `--force`. Down selects `--no-force`. |
 | Cancel after resize | With the preview enabled at 160×40, open `rsync --bwlimit`, press Shift+D twice and `]` five times. Press `/`, Ctrl-U and type `zz`. Shrink through 80 and 79 columns to 60×16, then press Escape. | Expanded Details shows “fractions are supported” for `--bwlimit=RATE`. Space advances the explanation. Enter inserts the missing `=`. |

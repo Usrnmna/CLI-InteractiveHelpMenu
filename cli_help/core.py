@@ -12,7 +12,7 @@ from ubuntu_packaging import APT_DRIVERS
 from ubuntu_reference import keyword_prefix
 from invocation import INTERPRETER_FLAGS, module_driver, resolve_invocation
 from errors import HelpError
-from arguments import VALUE_STYLES, option_tokens, value_forms
+from arguments import VALUE_STYLES, option_tokens, required_separate_count, value_forms
 from git_choices import GitChoices, GitEdit, reviewed_choices
 
 
@@ -32,6 +32,10 @@ class Context:
     query: str
     profile: dict
     choices: GitChoices | None = None
+    protected_arity: int = 0
+
+
+VALUE_ADVICE = "Keep this option with its required value. Edit the option and its values manually to change them."
 
 
 def read_json(path: Path):
@@ -245,8 +249,7 @@ def find_context(line: str, point: int, profiles: list[dict], discover=None, dri
                  observe=None, *, bundled_commands=(), shell="bash") -> Context:
     """Resolve the longest literal command profile and the editable option span.
 
-    Bash's bind -x interface exposes character offsets in a UTF-8 locale,
-    rather than the byte offsets used internally by the Readline library.
+    Both shell adapters supply character offsets in a UTF-8 locale.
     An optional observer receives resolved path and invocation metadata before
     lookup, allowing passive reports to reuse parsing without receiving operands.
     """
@@ -265,6 +268,9 @@ def find_context(line: str, point: int, profiles: list[dict], discover=None, dri
     active = next((token for token in tokens if token.start <= point <= token.end), None)
     start, end = (active.start, active.end) if active else (point, point)
     query = active.value if active else ""
+    has_following_word = tokens[-1].start > end
+    if query == "--" and has_following_word:
+        raise HelpError("Move to an empty position before the -- delimiter.", "active_delimiter")
     if active and "=" in query:
         raise HelpError("Move the cursor outside the attached option value.", "cursor_in_value")
     words = [token.value for token in tokens if token.end <= start]
@@ -475,11 +481,26 @@ def find_context(line: str, point: int, profiles: list[dict], discover=None, dri
         if following and not following.value.startswith("-") and (not active or not options.get(query, {}).get("argument")):
             raise HelpError("Place v4 write options before the first or after the last positional pair.",
                             "positional_group_boundary")
+    # Protect even the first word of an incomplete group. Only arity crosses
+    # the edit boundary, never a copy of the following values. A partial name
+    # has no owner unless FFmpeg recognizes a qualified or file-loaded form.
+    protected_arity = 0
+    if active and has_following_word:
+        owner = options.get(query)
+        # An empty stream specifier such as -c: is still a name prefix.
+        if owner is None and switch_syntax == "ffmpeg" and (query.startswith("-/") or query.partition(":")[2]):
+            parsed = option_tokens(query, options, switch_syntax=switch_syntax, partial_inventory=True)
+            if parsed:
+                owner = parsed[0][1]
+        if owner is not None:
+            protected_arity = required_separate_count(owner)
+        elif query in scoped_values:
+            protected_arity = 1
     choices = None
     if profile_path in bundled_commands and profile_path[0] == "git":
         following = [token.value for token in tokens if token.start > end]
         choices = reviewed_choices(profile, previous, following, query)
-    return Context(line, point, start, end, query, profile, choices)
+    return Context(line, point, start, end, query, profile, choices, protected_arity)
 
 
 def insert_option(context: Context, option: dict | GitEdit) -> tuple[str, int]:
@@ -488,14 +509,22 @@ def insert_option(context: Context, option: dict | GitEdit) -> tuple[str, int]:
     Only validated flags and reviewed literal choices can be inserted. No shell
     program, expression, completion script or pending command is evaluated.
     """
+    if not isinstance(option, GitEdit):
+        allowed = [item for category in context.profile["categories"] for item in category["options"]]
+        if option not in allowed:
+            raise HelpError("The selected option is absent from the active profile.")
+    if context.protected_arity:
+        if (isinstance(option, GitEdit) or option["flag"].rstrip("=") != context.query
+                or required_separate_count(option) != context.protected_arity):
+            raise HelpError(VALUE_ADVICE, "option_value_protected")
+        # Keep the original spelling, including quoting. Adding a legacy
+        # row's trailing '=' would detach the separate value already there.
+        return context.line, context.end + 1
     if isinstance(option, GitEdit):
         if not context.choices:
             raise HelpError("The selected edit is unavailable for this profile.")
         flag, joined = context.choices.replacement(context.profile, option)
     else:
-        allowed = [item for category in context.profile["categories"] for item in category["options"]]
-        if option not in allowed:
-            raise HelpError("The selected option is absent from the active profile.")
         flag = option["flag"]
         if option.get("argument_style") == "equals" and not flag.endswith("="):
             flag += "="

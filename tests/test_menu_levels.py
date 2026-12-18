@@ -715,11 +715,11 @@ class TerminalMenuLevelTests(TerminalTestCase):
         shell.keys("Space")
         shell.wait_for(lambda s: s.cells[4] != restored.cells[4] and s.cells[3].startswith("--bwlimit=RATE"))
         shell.cancel("Enter")
-        self.assertEqual(shell.read_buffer(), (prefix + "=" + suffix, len(prefix) + 1))
+        self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix) + 1))
         self.assertFalse(shell.executed.exists())
 
     def test_initial_highlight_survives_layout_changes_and_midline_insertion(self):
-        """Read the actual highlighted cells before accepting an equals spelling."""
+        """Accept the highlighted equals row without detaching the separate value."""
         shell = self.start()
         shell.text("export CLI_HELP_NARROW_MENU=1")
         shell.keys("Enter")
@@ -738,7 +738,7 @@ class TerminalMenuLevelTests(TerminalTestCase):
         narrow = shell.open_menu()
         self.assertTrue(any(row.startswith("> --bwlimit=RATE") for row in narrow.cells), narrow.cells)
         shell.cancel("Enter")
-        self.assertEqual(shell.read_buffer(), (prefix + "=" + suffix, len(prefix) + 1))
+        self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix) + 1))
         self.assertFalse(shell.executed.exists())
 
     def test_ffmpeg_views_and_search_at_both_sizes(self):

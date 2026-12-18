@@ -12,7 +12,7 @@ import sys
 import time
 
 from command_paths import help_route, load_driver_registry
-from core import find_context, load_profiles, read_json, tokenize, validate_profile
+from core import VALUE_ADVICE, find_context, load_profiles, read_json, tokenize, validate_profile
 from discovery import (CACHE_VERSION, Settings, cache_identity,
                        module_help_route, read_cache_document)
 from errors import HelpError
@@ -313,11 +313,17 @@ def explain(root, line, point, *, shell="bash", include_section=False):
                 return observed["cache_profile"]
             raise HelpError("Documentation requires an explicit help/manual lookup; passive inspection performs none.", "discovery_required")
 
-        find_context(line, point, profiles, discover=passive_lookup, driver_registry=registry, observe=observe, shell=shell)
+        context = find_context(line, point, profiles, discover=passive_lookup, driver_registry=registry,
+                               observe=observe, shell=shell)
         unverified = report.get("profile", {}).get("kind") == "cached" and report["cache"]["status"] == "candidate_requires_verification"
         report.update({"status": "metadata_unverified" if unverified else "ready",
                        "code": "identity_verification_required" if unverified else "context_valid",
                        "detail": "Cached metadata was used only for passive argument checks; active identity remains unverified." if unverified else "The editable position is valid for the available metadata; no insertion or execution occurred."})
+        if context.protected_arity:
+            if unverified:
+                report["detail"] += " " + VALUE_ADVICE
+            else:
+                report.update(code="option_value_protected", detail=VALUE_ADVICE)
     except HelpError as error:
         report.update({"code": error.code, "detail": str(error) if error.code != "invalid_configuration" else "The configuration or command context is unsupported; inspect the documented constraints."})
         if error.code in {"discovery_required", "identity_verification_required", "discovery_disabled"}:
@@ -332,7 +338,7 @@ def explain(root, line, point, *, shell="bash", include_section=False):
 RUNTIME_FIXES = {
     "linux": "Run the interactive helper on Linux.",
     "python": "Select Python 3.10 or newer with CLI_HELP_PYTHON.",
-    "utf8": "Select an installed UTF-8 shell locale, then restart Bash.",
+    "utf8": "Select an installed UTF-8 shell locale, then restart the shell.",
     "curses": "Use a Python build with curses support.",
     "zsh": "Make Zsh 5.9 or newer available on PATH.",
     "bash": "Make Bash 4.4 or newer available on PATH.",

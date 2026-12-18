@@ -67,7 +67,7 @@ source "${XDG_DATA_HOME:-$HOME/.local/share}/cli-interactive-help/zsh/interactiv
 
 The installer uses `.zshrc` in the exported absolute `ZDOTDIR` or, when unset, in `HOME`. If `ZDOTDIR` is set only inside Zsh, pass `--rc-file "$ZDOTDIR/.zshrc"` explicitly. The same backup and unchanged-block checks apply. `--shell zsh` leaves `.bashrc` untouched by default. Select the Emacs or Vi insertion keymap before sourcing the adapter. See [Zsh shortcuts](usage.md#zsh-shortcuts) for Alt-H conflicts.
 
-Both adapters ship in one runtime. Existing Bash installations can run `bash update.sh` from this checkout and source the Zsh file above in Zsh. To enable both shells permanently, add the second source command manually to its interactive startup file. Remove that manual line separately on uninstall. To switch the managed startup file, uninstall the existing registration first. The default `--shell bash` keeps the existing Bash setup.
+Both adapters ship in one runtime. Updates treat an older manifest without a `shell` field as Bash and preserve the existing startup file. Existing Bash installations can run `bash update.sh` from this checkout and source the Zsh file above in Zsh. To enable both shells permanently, add the second source command manually to its interactive startup file. Remove that manual line separately on uninstall. To switch the managed startup file, uninstall the existing registration first. The default `--shell bash` keeps the existing Bash setup.
 
 ## Custom locations and manual loading
 

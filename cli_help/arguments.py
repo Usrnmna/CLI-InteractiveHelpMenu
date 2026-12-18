@@ -15,6 +15,13 @@ def value_forms(option):
     return {"separate", "equals"} | ({"attached"} if option.get("attached") else set())
 
 
+def required_separate_count(option):
+    """Return the number of words a bare option requires after its name."""
+    if option.get("argument") and not option.get("argument_optional") and "separate" in value_forms(option):
+        return option.get("argument_count", 1)
+    return 0
+
+
 def _seven_zip_tokens(word, options, strict):
     """Resolve the longest ASCII switch name before interpreting its attached suffix."""
     if not word.startswith("-"):

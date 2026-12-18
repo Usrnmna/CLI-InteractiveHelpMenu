@@ -265,7 +265,7 @@ def complete_system_document(parsed, lines, source, command, summarize):
             if not manual:
                 row["summary"] = "Show help for command-line options, commands or variables."
                 row["detail"] = ("Use --help by itself, or attach =options, =commands or =variables. "
-                                 "Quote the short alias as '-?' in Bash to prevent filename expansion.\nSource: " + source)
+                                 "Quote the short alias as '-?' to prevent filename expansion.\nSource: " + source)
         if program == "journalctl" and flag in {"--list-catalog", "--dump-catalog"}:
             row.update(argument="", argument_optional=False)
         if program == "openssl" and not manual:

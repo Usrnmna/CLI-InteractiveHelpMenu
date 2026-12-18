@@ -351,11 +351,14 @@ inspection uses the same reader and treats rejected entries as misses.
 
 ## Insertion behavior and prototype limits
 
-The current option token is replaced as a whole, including text after a cursor
+An editable option token is replaced as a whole, including text after a cursor
 position inside that token. Other arguments, quoting, and whitespace are
 preserved. Insertion at an empty argument adds the selected option at the cursor.
-Bash's `bind -x` interface exposes character offsets in a UTF-8 locale. The
-helper uses those offsets when editing and returning the cursor position.
+Readline and ZLE supply character offsets in a UTF-8 locale. An active
+`--` with a following word stops the request before discovery. A known
+option with a required separate value permits browsing, then the final
+selection is checked for [value preservation](argument-syntax.md#protecting-existing-words).
+A refusal emits no edit and restores the original character cursor.
 
 The bundled [Git actions](usage.md#git-option-controls) use a fixed list of
 literal layouts and switches. No pending argument, search text or proposed
@@ -386,8 +389,8 @@ longest contiguous literal path.
 
 The browser does not execute the command under construction, source completion
 scripts, or evaluate profile content. Help discovery follows the separate,
-bounded invocation rules above. The Bash adapter launches the configured Python
-helper and accepts only a complete two-field edit response. Cancellation and
+bounded invocation rules above. Both adapters launch the configured Python
+helper and accept only a complete two-field edit response. Cancellation and
 helper errors leave the pending buffer unchanged. The browser temporarily uses
 the terminal's alternate screen; terminal state is restored on normal exit and
 handled errors.

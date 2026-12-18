@@ -175,6 +175,24 @@ class GitChoicesTests(unittest.TestCase):
             line = "git log " + expected + " "
             self.assertEqual(result, (line, len(line)))
 
+    def test_protected_operand_across_direct_and_reviewed_edits(self):
+        ctx = self.context("git log -n", " 10 'private 界'")
+        with self.assertRaises(HelpError) as caught:
+            self.play(ctx, "/\x15--oneline\n\n")
+        self.assertEqual(caught.exception.code, "option_value_protected")
+        self.assertNotIn("private", "".join(self.frames))
+        for edit in (GitEdit(("--graph",)), GitEdit(("--pretty",), "short")):
+            with self.assertRaises(HelpError) as caught:
+                insert_option(ctx, edit)
+            self.assertEqual(caught.exception.code, "option_value_protected")
+        with self.assertRaises(HelpError) as caught:
+            self.context("git log --", " --graph")
+        self.assertEqual(caught.exception.code, "active_delimiter")
+
+    def test_custom_format_uses_shared_prompt_wording(self):
+        self.play(self.context("git log --pretty", " HEAD"), "v\x1b\x1b")
+        self.assertIn("Continue a custom format at the prompt", "".join(self.frames))
+
     def test_batch_checks_entire_edit_at_the_insertion_boundary(self):
         for prior, suffix, flags, message in (
             ("", "", (), "at least one"),
@@ -191,8 +209,6 @@ class GitChoicesTests(unittest.TestCase):
             ("", " --format=%s", ("--all",), "individual review"),
             ("", " --unknown", ("--all",), "boundaries"),
             ("", " -n", ("--all",), "boundaries"),
-            ("-n", " 5", ("--graph",), "boundaries"),
-            ("--", " --file", ("--all",), "boundaries"),
             ("", "", ("--graph", "--pretty"), "without values"),
             ("", "", ("--all", "--all;echo"), "reviewed switches"),
         ):

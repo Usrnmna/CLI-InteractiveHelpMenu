@@ -227,8 +227,8 @@ class ProgramCorpusTests(unittest.TestCase):
                 write_executable(folder / "man", "import pathlib, sys\n"
                                  f"pathlib.Path({str(manual_log)!r}).write_text(repr(sys.argv[1:]))\n"
                                  f"print({fixture_text(case['command'])!r})\n")
-                prefix = case["command"] + " --"
-                line = prefix + " '$(literal private argument)'"
+                prefix = case["command"] + " "
+                line = prefix + " -- '$(literal private argument)'"
                 discover_case = lambda command, subcommands=(): discover(command, Settings(cache_ttl=0),
                     subcommands=subcommands, driver_registry=REGISTRY)
                 with patch.dict(os.environ, {"PATH": directory}):

@@ -1045,14 +1045,14 @@
         {
           "flag": "-h",
           "summary": "Show this SDK’s command help",
-          "detail": "The SDK prints help for this command and exits. The help aliases include -h, -? and /?. Quote question-mark spellings in Bash.",
+          "detail": "The SDK prints help for this command and exits. The help aliases include -h, -? and /?. Quote question-mark spellings to prevent filename expansion.",
           "argument": "",
           "argument_optional": false
         },
         {
           "flag": "--help",
           "summary": "Show this SDK’s command help",
-          "detail": "The SDK prints help for this command and exits. The help aliases include -h, -? and /?. Quote question-mark spellings in Bash.",
+          "detail": "The SDK prints help for this command and exits. The help aliases include -h, -? and /?. Quote question-mark spellings to prevent filename expansion.",
           "argument": "",
           "argument_optional": false
         },

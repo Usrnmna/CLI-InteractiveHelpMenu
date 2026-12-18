@@ -164,6 +164,12 @@ unverified. New sandbox images and Linux CI install both. Private tmux sessions
 capture the actual editor buffer and character cursor, including cancellation
 and insertion after resize. The test installer uses a temporary home.
 
+The [E1–E3 checks](development-recommendations.md#edit-safeguards) also compare
+numbered scrollback, buffers, character offsets and execution markers with the
+default and remapped shortcuts. They share a private favourites file across
+three fresh shells. The [update tests](../tests/test_update.py) simulate a
+Bash-only manifest without the shell field or Zsh and favourites files.
+
 ## Context, diagnostics, and module freshness regressions
 
 The [shared L1 and L3 checks](development-recommendations.md#shared-verification)

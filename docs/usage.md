@@ -57,9 +57,9 @@ case-sensitive. Ties follow display order. If no spelling qualifies, the first
 ordinary search match is highlighted. An empty filter opens normal browsing.
 
 For example, `rsync --force` highlights `--force` even though another option's
-description mentions it. Accepting `rsync --bwlimit` inserts `--bwlimit=` and
-leaves the cursor after the equals sign. The same rule applies to supported
-keywords and both menu layouts. Other matches stay in place and category
+description mentions it. At the end of the line, accepting `rsync --bwlimit`
+inserts `--bwlimit=` and leaves the cursor after the equals sign. The opening
+priority applies to supported keywords and both menu layouts. Other matches stay in place and category
 counts include them.
 
 Press Ctrl-U in the browser to clear the initial filter and browse all categories.
@@ -96,12 +96,30 @@ filter, then ↓ to see **Matches flag** on `--force`. Clear the filter with
 Ctrl-U and type `/KiB/s` to see **Matches unit** on `--bwlimit=RATE`.
 Applying that filter and accepting the row inserts only `--bwlimit=`.
 
+### Editing before existing arguments
+
+In Bash and Zsh, Alt-H checks the whole word under the cursor. An empty position
+between two spaces lets the browser add an option without replacing either
+neighbour. Keep each example pending. Never press Enter at the shell prompt.
+
+| Pending line | Cursor and action | Result |
+| --- | --- | --- |
+| `rsync -- --delete` | On either dash or immediately after the pair, press Alt-H | The menu stays closed. To insert before the delimiter, add a second space before it and move between the spaces. |
+| `rsync --` | At the end, press Alt-H and accept `--archive` | The prefix completes normally. |
+| `git log -n 10 HEAD` | On `-n`, choose `--oneline` | The editor keeps the original line and cursor. Edit `-n` and `10` together manually. |
+| `rsync --bwlimit 5000` | On `--bwlimit`, accept the highlighted `--bwlimit=` row | The spelling stays separate. The cursor moves past the first separator, before `5000`. |
+| `rsync --ar "private dir" dest` | On `--ar`, accept `--archive` | Only the prefix changes. The quotes and following arguments stay in place. |
+
+The same checks apply after a favourite jump and to reviewed Git actions.
+Protection depends on the [declared value forms](argument-syntax.md#protecting-existing-words).
+Review the resulting line at the prompt before running it.
+
 ### Other pending input examples
 
 On supported Ubuntu editions, type `apt install ` and press Alt-H to browse
-that verb’s options. In Bash, type `builtin read ` to browse the installed Bash topic.
-For names shared with an executable, `echo ` selects the Bash builtin and
-`/usr/bin/echo ` selects the external utility. Keep the trailing space after
+that verb’s options. In Bash, `builtin read ` opens the installed Bash topic
+and `echo ` selects the builtin. Zsh rejects Bash builtin help.
+Use `/usr/bin/echo ` in either shell for the external utility. Keep the trailing space after
 the command or verb. Escape returns to the pending line. [Ubuntu terminal snapshots](assets/README.md#ubuntu-command-menus)
 
 Examples of supported pending input:
@@ -382,8 +400,8 @@ See [supported value spellings and bundles](argument-syntax.md).
 ## Passive troubleshooting
 
 Run `python3 cli_help/main.py --doctor --format text` to inspect runtime availability and selected
-configuration without launching target programs. `--explain` uses the Bash
-helper's buffer/cursor environment inputs to report command recognition, profile
+configuration without launching target programs. `--explain` uses the interactive
+helper’s buffer and cursor inputs (`--shell zsh` for ZLE) to report command recognition, profile
 provenance, cache state, and rejection codes while omitting pending operand values.
 See [passive diagnostics and troubleshooting](diagnostics.md) for invocation
 examples, statuses, privacy boundaries, and explicit active lookup instructions.

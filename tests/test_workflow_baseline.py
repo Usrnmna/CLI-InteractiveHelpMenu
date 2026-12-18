@@ -81,12 +81,17 @@ class WorkflowCorpusTests(unittest.TestCase):
     def test_required_values_and_each_literal_insertion(self):
         for case in CASES:
             profile = profile_for(case['command'])
+            prefix = case['command'] + '  '
+            suffix = "\t'café file'  suffix"
+            with self.assertRaises(HelpError) as marker:
+                find_context(prefix + '--' + suffix, len(prefix) + 2, [profile], driver_registry=REGISTRY)
+            self.assertEqual(marker.exception.code, 'active_delimiter')
+            # Keep the cursor after the dashes, inside an editable name.
+            line = prefix + '--part' + suffix
+            context = find_context(line, len(prefix) + 2, [profile], driver_registry=REGISTRY)
             for flag, argument in case['flags'].items():
                 with self.subTest(command=case['command'], flag=flag):
-                    prefix = case['command'] + '  '
-                    line = prefix + '--' + "\t'café file'  suffix"
-                    context = find_context(line, len(prefix) + 2, [profile], driver_registry=REGISTRY)
-                    expected = prefix + flag + "\t'café file'  suffix"
+                    expected = prefix + flag + suffix
                     point = len(prefix + flag) + int(not flag.endswith('='))
                     self.assertEqual(insert_option(context, options_for(profile)[flag]), (expected, point))
                     if argument and flag not in case['optional']:

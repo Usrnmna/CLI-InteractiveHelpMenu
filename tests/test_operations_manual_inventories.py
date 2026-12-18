@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "cli_help"))
 
 from command_paths import load_driver_registry
-from core import find_context, insert_option
+from core import HelpError, find_context, insert_option
 
 INVENTORIES = ROOT / "tests/fixtures/operations-manual"
 HISTORICAL = ROOT / "tests/fixtures/help"
@@ -92,7 +92,12 @@ class OperationsManualInventoryTests(unittest.TestCase):
                     prefix = f"{executable} {selector} -f {route} "
                     line = prefix + "-- 'pending value'"
                     with self.subTest(line=line):
-                        context = find_context(line, len(prefix) + 2, [profile], driver_registry=registry)
+                        with self.assertRaises(HelpError) as caught:
+                            find_context(line, len(prefix) + 2, [profile], driver_registry=registry)
+                        self.assertEqual(caught.exception.code, "active_delimiter")
+                        # Insert at an empty position, leaving the quoted value in place.
+                        context = find_context(prefix + " 'pending value'", len(prefix), [profile],
+                                               driver_registry=registry)
                         self.assertEqual(context.profile["command"], command)
                         self.assertEqual(insert_option(context, option),
                                          (prefix + leaf_flag + " 'pending value'", len(prefix + leaf_flag + " ")))

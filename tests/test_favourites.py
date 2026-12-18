@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from test_numerical_presentation import BrowserLoop, CellScreen, load_keys, run_browser, ui
+from core import HelpError, find_context, insert_option
 
 if sys.platform.startswith("linux"):
     import favourites
@@ -44,6 +45,19 @@ class FavouriteTests(unittest.TestCase):
         screen.refresh = lambda: self.frames.append(screen.text())
         with BrowserLoop(screen):
             return run_browser(screen, document or profile(["--one", "--two="]), query, keys or load_keys(), preview)
+
+    def test_favourite_cannot_detach_an_existing_operand(self):
+        document = profile(["--one", "--two"])
+        document["categories"][0]["options"][0]["argument"] = "VALUE"
+        favourites.change(COMMAND, "--two")
+        prefix = "fixture list --one"
+        context = find_context(prefix + " 'private 界'", len(prefix), [document])
+        selected = self.menu("F\n\n", document, context.query)
+        self.assertEqual(selected["flag"], "--two")
+        with self.assertRaises(HelpError) as caught:
+            insert_option(context, selected)
+        self.assertEqual(caught.exception.code, "option_value_protected")
+        self.assertNotIn("private 界", "".join(self.frames) + self.path.read_text())
 
     def test_explicit_toggle_private_modes_and_separation(self):
         self.menu("F\x1b\x1b")

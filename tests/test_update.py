@@ -206,6 +206,30 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "new\n")
 
+    def test_bash_only_manifest_gains_shared_runtime_without_switching_shells(self):
+        """Recreate the payload and metadata omissions of an installation before ZLE."""
+        manifest = self.manifest()
+        manifest.pop("shell")
+        additions = ("zsh/interactive-help.zsh", "cli_help/favourites.py")
+        for path in additions:
+            manifest["files"].pop(path)
+            (self.prefix / path).unlink()
+        (self.prefix / "zsh").rmdir()
+        (self.prefix / installation.MARKER).write_text(json.dumps(manifest))
+        startup = self.rc.read_bytes()
+        self.upgrade()
+        updated = self.manifest()
+        self.assertEqual(updated.get("shell", "bash"), "bash")
+        self.assertEqual(updated["rc_file"], str(self.rc))
+        self.assertEqual(self.rc.read_bytes(), startup)
+        for path in additions:
+            self.assertIn(path, updated["files"])
+            self.assertEqual((self.prefix / path).read_bytes(), (self.source / path).read_bytes())
+        self.run_script(self.prefix / "uninstall.sh")
+        self.assertFalse(self.prefix.exists())
+        self.assertFalse((self.home / ".zshrc").exists())
+        self.assertNotIn("interactive-help", self.rc.read_text())
+
     def test_legacy_manifest_without_updater_is_supported(self):
         (self.prefix / "update.sh").unlink()
         marker = self.prefix / installation.MARKER

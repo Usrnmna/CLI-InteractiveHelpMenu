@@ -39,7 +39,7 @@ class EditingTests(unittest.TestCase):
         for pending, flag, replacement in (
             ("rsync --force", "--force", "rsync --force"),
             ("git commit --amend", "--amend", "git commit --amend"),
-            ("rsync --bwlimit", "--bwlimit=", "rsync --bwlimit="),
+            ("rsync --bwlimit", "--bwlimit=", "rsync --bwlimit"),
             ("rsync --ar", "--archive", "rsync --archive"),
         ):
             with self.subTest(pending=pending):
@@ -47,8 +47,49 @@ class EditingTests(unittest.TestCase):
                 browser = Browser(context.profile, context.query)
                 selected = browser.options()[browser.selected]
                 self.assertEqual(selected["flag"], flag)
-                cursor = len(replacement) + int(not flag.endswith("="))
+                cursor = len(replacement) + 1
                 self.assertEqual(insert_option(context, selected), (replacement + suffix, cursor))
+
+    def test_active_delimiter_is_protected_before_lookup(self):
+        """A decoded marker with any later word is never a replaceable prefix."""
+        for prefix, spelling, suffix in (("rsync ", "--", " --delete"), ("git log ", "'--'", "\t--graph"),
+                                         ("other ", '"--"', " ''"), ("rsync ", r"\--", ' "private name"')):
+            for offset in range(len(spelling) + 1):
+                with self.subTest(spelling=spelling, offset=offset):
+                    with self.assertRaises(HelpError) as caught:
+                        find_context(prefix + spelling + suffix, len(prefix) + offset, [],
+                                     discover=lambda *args, **kwargs: self.fail("unexpected discovery"))
+                    self.assertEqual(caught.exception.code, "active_delimiter")
+                    self.assertNotIn(suffix.strip(), str(caught.exception))
+
+    def test_positions_around_delimiter_and_trailing_completion(self):
+        self.assertEqual(self.edit("rsync  -- --delete", "--archive", 6), ("rsync --archive -- --delete", 16))
+        self.assertEqual(self.edit("rsync --", "--archive"), ("rsync --archive ", 16))
+        self.assertEqual(self.edit("rsync --  ", "--archive", 8), ("rsync --archive  ", 16))
+        with self.assertRaises(HelpError) as caught:
+            self.context("rsync -- --delete")
+        self.assertEqual(caught.exception.code, "end_of_options")
+        self.assertEqual(self.edit("ffmpeg -map -- -n", "-n"), ("ffmpeg -map -- -n ", 18))
+
+    def test_required_value_replacement_is_checked_at_acceptance(self):
+        for prefix, suffix, other in (("git log -n", " 10 HEAD", "--oneline"),
+                                      ("ip route to", " 192.0.2.0/24", "tos"),
+                                      ("git commit -m", ' "a b" HEAD', "--message"),
+                                      ("git commit -m", "\t'' HEAD", "--all"),
+                                      ("rsync --exclude", " 'private 界' dest", "--archive"),
+                                      ("ffmpeg -map", " 0:v out.mkv", "-n"),
+                                      ("ffmpeg -map:v", " -0:a out.mkv", "-n"),
+                                      ("ffmpeg -/map", " 'private file' out.mkv", "-n")):
+            with self.subTest(prefix=prefix):
+                with self.assertRaises(HelpError) as caught:
+                    self.edit(prefix + suffix, other, len(prefix) - 1)
+                self.assertEqual(caught.exception.code, "option_value_protected")
+                self.assertNotIn("private", str(caught.exception))
+        for prefix, flag in (("git log -n", "-n"), ("rsync '--exclude'", "--exclude=")):
+            line = prefix + "\t  'private 界' dest"
+            self.assertEqual(self.edit(line, flag, len(prefix)), (line, len(prefix) + 1))
+        self.assertEqual(self.edit("git log -n", "--oneline"), ("git log --oneline ", 18))
+        self.assertEqual(self.edit("rsync --bwlimit", "--bwlimit="), ("rsync --bwlimit=", 16))
 
     def test_replace_whole_partial_token_at_middle_cursor(self):
         line = 'rsync --arch source "destination folder"'

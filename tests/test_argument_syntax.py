@@ -27,6 +27,23 @@ PROFILE = {"command": ["typed"], "description": "Fixture", "categories": [{"name
 
 
 class ArgumentSyntaxTests(unittest.TestCase):
+    def test_present_separate_values_including_incomplete_pairs(self):
+        profile = copy.deepcopy(PROFILE)
+        options = profile["categories"][0]["options"]
+        pair = {"flag": "--pair", "argument": "A B", "argument_count": 2, "summary": "Pair"}
+        options.append(pair)
+        validate_profile(profile, Path("fixture"))
+        for suffix in (" -5", " '私' 'second value' --flag"):
+            line = "typed --pair" + suffix
+            context = find_context(line, len("typed --pair"), [profile])
+            with self.assertRaises(HelpError) as caught:
+                insert_option(context, options[0])
+            self.assertEqual(caught.exception.code, "option_value_protected")
+            self.assertEqual(insert_option(context, pair), (line, len("typed --pair ")))
+        for prefix in ("typed --value", "typed -o", "typed --pa"):
+            context = find_context(prefix + " file", len(prefix), [profile])
+            self.assertEqual(insert_option(context, options[0]), ("typed -a file", len("typed -a ")))
+
     def test_numeric_shorthand_is_scoped_and_has_no_separate_operand(self):
         """Recognize complete ASCII -NUMBER tokens only for an explicit count owner."""
         profile = copy.deepcopy(PROFILE)
@@ -163,6 +180,12 @@ class ArgumentSyntaxTests(unittest.TestCase):
             original = ("-o", "-t", "-y", "-bd")
             self.assertEqual(tuple(flag for flag in options if flag in original), original)
             prefix, suffix = name + " x ", " 'archive name.zip'"
+            marker = prefix + "--"
+            self.assertEqual(insert_option(find_context(marker, len(marker), [profile]), options["--"]),
+                             (marker + " ", len(marker) + 1))
+            with self.assertRaises(HelpError) as caught:
+                find_context(marker + suffix, len(marker), [profile])
+            self.assertEqual(caught.exception.code, "active_delimiter")
             target = find_context(prefix + suffix, len(prefix), [profile])
             for flag in original:
                 with self.subTest(name=name, flag=flag):

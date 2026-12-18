@@ -7,6 +7,29 @@ Argument syntax is declared per profile option. It does not evaluate a shell,
 validate an entire command, or change any fixed documentation request. Selecting
 an option edits the pending buffer; values and operands are never dispatched.
 
+## Protecting existing words
+
+An active word that decodes to `--` is protected when any token follows,
+including an empty quoted word. Quotes, escapes and tabs do not bypass the
+check. A trailing `--` with only whitespace after it remains editable on the
+token. After the separator, a completed delimiter ends option insertion.
+A preceding option can instead consume `--` as its required value where
+the grammar permits it, as in `git commit --message -- --a`.
+
+When a bare name requires separate values and another word follows, the
+browser conservatively protects the first word even for an incomplete group,
+an empty string or a word beginning with a dash. It does not validate the
+value. Only an ordinary row with the same name and required count can retain
+that form. Acceptance keeps the exact token and moves past one separator.
+A stored trailing `=` on a legacy row stays omitted in this case.
+
+Ownership comes from profile and route declarations, including FFmpeg
+stream-qualified and file-loaded names with a known base. Optional values,
+equals-only and attached-only forms do not claim the next word. Existing
+bundle and attached-payload restrictions still apply. A partial name such as FFmpeg’s `-c:` stays editable. A required option at
+the end of the line with no separate value can still be replaced.
+The Git chooser and marks also retain their own eligibility checks.
+
 ## Value forms
 
 An option with one required or optional value can set `argument_style`:

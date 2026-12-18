@@ -311,8 +311,8 @@ class DevelopmentExpansionTests(unittest.TestCase):
 
             callback = lambda executable, **kwargs: discover(executable, Settings(cache_ttl=0),
                 driver_registry=REGISTRY, **kwargs)
-            line = case["command"] + " -- 'private 日本 operand'"
-            point = len(case["command"] + " --")
+            line = case["command"] + "  -- 'private 日本 operand'"
+            point = len(case["command"] + " ")
             with self.subTest(command=case["command"]), patch("discovery.run_probe", side_effect=probe), \
                     patch("discovery.shutil.which", side_effect=lookup):
                 context = find_context(line, point, [], discover=callback, driver_registry=REGISTRY)

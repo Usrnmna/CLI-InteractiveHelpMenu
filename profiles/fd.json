@@ -1201,7 +1201,7 @@
           "flag": "--owner",
           "argument": "USER:GROUP",
           "summary": "Filter by owning user or group",
-          "detail": "On Unix, use USER, :GROUP or USER:GROUP. Names and numeric IDs work. Prefix either side with ! to exclude it. Quote the expression in Bash, as in '!root:staff'. Both supplied tests must hold.",
+          "detail": "On Unix, use USER, :GROUP or USER:GROUP. Names and numeric IDs work. Prefix either side with ! to exclude it. Quote the expression, as in '!root:staff'. Both supplied tests must hold.",
           "value_semantics": {
             "schema_version": 1,
             "variants": [
@@ -1215,7 +1215,7 @@
           "flag": "-o",
           "argument": "USER:GROUP",
           "summary": "Filter by owning user or group",
-          "detail": "Alias for --owner. On Unix, use USER, :GROUP or USER:GROUP. Names and numeric IDs work. Prefix either side with ! to exclude it. Quote the expression in Bash, as in '!root:staff'. Both supplied tests must hold.",
+          "detail": "Alias for --owner. On Unix, use USER, :GROUP or USER:GROUP. Names and numeric IDs work. Prefix either side with ! to exclude it. Quote the expression, as in '!root:staff'. Both supplied tests must hold.",
           "attached": true,
           "value_semantics": {
             "schema_version": 1,

@@ -2,6 +2,38 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## Edit safeguards and shell integration
+
+The [E1–E3 milestone](development-recommendations.md#edit-safeguards) starts from `49be24c`. Before the changes, private Bash and Zsh sessions reproduced both the delimiter replacement and the stranded Git count. The pending lines were inspected without submitting them. The [shell regressions](../tests/test_zsh.py) use inert commands and execution markers, check the unchanged character cursor and numbered scrollback on refusal, and retain the ordinary prefix completion as a control.
+
+A model survey used the supplied driver collection, all 76 bundled profiles and an inert identity callback. For each shell mode it placed the cursor at all three positions on `--` before a tab and a quoted Unicode word, yielding 228 refusals before lookup. For every other row, it used the bare name followed by whitespace and a quoted value. All 3,567 required separate forms preserved the line on same-row acceptance and refused a different row. The other 2,918 rows claimed no separate value. These checks exercise declared syntax only. The two literal 7-Zip delimiters are covered by the marker checks.
+
+A separate entry-point check supplied the selected Git row directly. Both interactive modes returned status 1, empty stdout and a reason without the operand for each refusal. All 11 [shell and lifecycle tests](../tests/test_zsh.py) also passed on the host using dynamically linked Ubuntu Zsh 5.9 with modules from a private extraction. The offline matrix uses the same `zsh-static` 5.9 binary as [L2 and L4](#favourites-and-linux-zsh).
+
+The first focused pass exposed four cases on each target. The FFmpeg check now distinguishes an unfinished `-c:` from a qualified name. The `ip route` test completes `tos` from `t` and separately verifies protection of the exact keyword `to`. Two resize tests previously expected `=` to separate `--bwlimit` from an existing quoted value. They now check preservation. Discovery fixtures use an empty insertion point before `--` so they continue to exercise the fixed requests.
+
+The [numerical review](numerical-inventory/review.json) retained all 4,426 required records, 93 warnings and 11 informational messages. The 21 edited profile rows changed only quoting guidance. Candidate hints remained unchanged. Both configurations validated 76 profiles with seven or 55 drivers.
+
+The corrected [initial selection](development-recommendations.md#combined-edit-verification) passed the same 299 unique tests in the same order with no skips on all three targets. Host, Noble Python 3.10 and Noble Python 3.12 reported 309.388, 327.933 and 309.532 seconds respectively. This selection included the affected profile inventories and terminal rendering checks. Ignored local evidence is under `tests/reports/e123-JbPNGhx6/`, with the final focused logs in `render/`.
+
+The first full run found two tests that used `--` before a quoted value as an editable placeholder. All 115 subcase errors per target came from those fixtures. [PlatformIO](../tests/test_operations_manual_inventories.py) now checks refusal in eight combinations of executable, route and global selector, then inserts at an empty position. The [workflow corpus](../tests/test_workflow_baseline.py) checks refusal separately and exercises 107 literal insertions with the cursor inside `--part`. The runtime and fixture manifests stayed fixed. A retry started with only the first test corrected was stopped and excluded from the results.
+
+The additional 19 tests across both modules passed on all three targets with identical ordered IDs and no skips (`workflow/`). Together the two [focused groups](development-recommendations.md#combined-edit-verification) covered 318 distinct cases per target.
+
+### Final E1–E3 offline runs
+
+On December 18, 2026, the corrected checkout completed one unsharded `bash tests/run.sh` per target. The targets ran concurrently with the same Linux Zsh 5.9 fixture. The longest final run took 53 minutes 49 seconds. Times exclude setup, focused runs and the earlier attempts.
+
+| Target | Ubuntu | Python | Bash | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 26.04.1 | 3.14.4 | 5.3.9 | 2,187 | 0 | 3 | 2,878.942 | 0 |
+| noble310 | 24.04.5 | 3.10.20 | 5.2.21 | 2,189 | 0 | 1 | 3,228.781 | 0 |
+| noble312 | 24.04.5 | 3.12.3 | 5.2.21 | 2,189 | 0 | 1 | 2,897.423 | 0 |
+
+All three logs in `verified/` contained the same 2,190 unique test IDs in order. All 14 additions passed. The [previous 2,176 cases](#final-l2-and-l4-offline-runs) retained their order and skip reasons. All targets skipped the Windows-only probe. The host also skipped two comparisons because rsync 3.5.2 and its APT edition lacked matching captures. No Bash or Zsh integration case was skipped.
+
+The 1,257 checkout files matched by path, mode and content before and after the final runs (combined SHA-256 prefix `04851506abea`). The three fixture manifests, listed files and Zsh binary also matched. Only documentation of the results and next steps followed verification. These runs cover local development inputs. Hosted CI and candidate packages remain separate.
+
 ## Favourites and Linux Zsh
 
 The [combined L2 and L4 milestone](development-recommendations.md#favourites-and-linux-zsh) starts from `1d52d20`. [Favourites tests](../tests/test_favourites.py) checked explicit persistence, changed ordering, missing flags, remaps, search, review previews and storage failures. [Shell tests](../tests/test_zsh.py) used private tmux servers to verify the Readline and ZLE buffers after selecting `rsync --archive` before a quoted operand. The Zsh checks also covered Emacs and Vi insertion bindings, Ctrl-C, resize through 59×15, numbered history, invalid responses and startup registration in temporary homes.

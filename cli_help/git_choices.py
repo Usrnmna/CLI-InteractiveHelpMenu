@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from arguments import option_tokens, value_forms
+from arguments import option_tokens, required_separate_count
 from errors import HelpError
 
 
@@ -17,7 +17,7 @@ PRETTY = {
     "medium": "Author, date and message",
     "full": "Author, committer and message",
     "fuller": "Both identities and both dates",
-    "format:": "Continue a custom format in Bash",
+    "format:": "Continue a custom format at the prompt",
     "tformat:": "Custom format with a record terminator",
 }
 # Only reviewed, operand-free effects can participate in a batch. Keep
@@ -196,7 +196,5 @@ def reviewed_choices(profile, before, after, query=""):
     left, left_unknown = _switches(before, options)
     right, right_unknown = _switches(after, options)
     # Replacing a value-taking flag could orphan its following operand.
-    active = options.get(query, {})
-    protected = query == "--" or bool(active.get("argument") and not active.get("argument_optional")
-                                      and "separate" in value_forms(active))
+    protected = query == "--" or bool(required_separate_count(options.get(query, {})))
     return GitChoices(command, left, right, left_unknown or right_unknown, protected)

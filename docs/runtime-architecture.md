@@ -101,7 +101,7 @@ executable usually changes the cache key. The key tracks the `man` executable
 and `MANPATH`, so a manual page edited in place may need expiry or an explicit
 `--discover ... --refresh`. Discovery subprocesses receive fixed documentation
 arguments without the pending line's operands or option values.
-[Profile loader](../cli_help/core.py#L171) · [Context resolver](../cli_help/core.py#L244) · [Driver loader](../cli_help/drivers.py#L115) · [Discovery and cache](../cli_help/discovery.py#L1591)
+[Profile loader](../cli_help/core.py#L175) · [Context resolver](../cli_help/core.py#L248) · [Driver loader](../cli_help/drivers.py#L115) · [Discovery and cache](../cli_help/discovery.py#L1591)
 
 ## 3. Work while the menu is open
 
@@ -135,7 +135,11 @@ Marks belong to one browser. The chooser and review pause summary scrolling.
 Both the preview and `insert_option` check the proposal against the resolved
 profile and the reviewed literals. A completed value or batch shares the
 single-option separator and character-cursor logic. Custom layout prefixes
-stay attached. Errors return no partial edit. The two-field Bash protocol,
+stay attached. Before discovery, `find_context` rejects an active `--` with a
+later word. For a bare option followed by a possible required value, it records
+the required count in `Context.protected_arity`. [Final insertion](../cli_help/core.py#L506)
+checks this count and the selected spelling for direct edits, favourite jumps
+and reviewed actions. Errors return no partial edit. The two-field shell protocol,
 profile and driver formats, review and collection round trips are unchanged.
 
 The browser prepares display, detail and search text for every row of the

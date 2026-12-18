@@ -264,7 +264,7 @@
         },
         {
           "argument": "QUERY",
-          "detail": "Give a comma-separated list such as tcp,udp. Prefix a table with ! to exclude it. In Bash, quote the list as in --query='all,!tcp'. Groups include inet, unix, packet and vsock. Choose individual tables such as unix_stream, unix_dgram, unix_seqpacket, packet_raw, packet_dgram, vsock_stream or vsock_dgram. Other selectors include mptcp, raw, netlink, sctp, tipc and xdp. DCCP is available on both Ubuntu releases, but upstream 7.3 removes it. The all group omits TIPC in the parser; add tipc explicitly when needed.",
+          "detail": "Give a comma-separated list such as tcp,udp. Prefix a table with ! to exclude it. Quote the list as in --query='all,!tcp'. Groups include inet, unix, packet and vsock. Choose individual tables such as unix_stream, unix_dgram, unix_seqpacket, packet_raw, packet_dgram, vsock_stream or vsock_dgram. Other selectors include mptcp, raw, netlink, sctp, tipc and xdp. DCCP is available on both Ubuntu releases, but upstream 7.3 removes it. The all group omits TIPC in the parser; add tipc explicitly when needed.",
           "flag": "--query=",
           "summary": "Select socket tables",
           "value_semantics": {
@@ -986,7 +986,7 @@
           "flag": "--socket=",
           "argument": "QUERY",
           "summary": "Select socket tables",
-          "detail": "Alias of --query. Give a comma-separated list such as tcp,udp. Prefix a table with ! to exclude it. In Bash, quote the list as in --query='all,!tcp'. Groups include inet, unix, packet and vsock. Choose individual tables such as unix_stream, unix_dgram, unix_seqpacket, packet_raw, packet_dgram, vsock_stream or vsock_dgram. Other selectors include mptcp, raw, netlink, sctp, tipc and xdp. DCCP is available on both Ubuntu releases, but upstream 7.3 removes it. The all group omits TIPC in the parser; add tipc explicitly when needed.",
+          "detail": "Alias of --query. Give a comma-separated list such as tcp,udp. Prefix a table with ! to exclude it. Quote the list as in --query='all,!tcp'. Groups include inet, unix, packet and vsock. Choose individual tables such as unix_stream, unix_dgram, unix_seqpacket, packet_raw, packet_dgram, vsock_stream or vsock_dgram. Other selectors include mptcp, raw, netlink, sctp, tipc and xdp. DCCP is available on both Ubuntu releases, but upstream 7.3 removes it. The all group omits TIPC in the parser; add tipc explicitly when needed.",
           "value_semantics": {
             "schema_version": 1,
             "variants": [
@@ -1061,7 +1061,7 @@
           "flag": "-A",
           "argument": "QUERY",
           "summary": "Select socket tables",
-          "detail": "Alias of --socket. Alias of --query. Give a comma-separated list such as tcp,udp. Prefix a table with ! to exclude it. In Bash, quote the list as in --query='all,!tcp'. Groups include inet, unix, packet and vsock. Choose individual tables such as unix_stream, unix_dgram, unix_seqpacket, packet_raw, packet_dgram, vsock_stream or vsock_dgram. Other selectors include mptcp, raw, netlink, sctp, tipc and xdp. DCCP is available on both Ubuntu releases, but upstream 7.3 removes it. The all group omits TIPC in the parser; add tipc explicitly when needed.",
+          "detail": "Alias of --socket. Alias of --query. Give a comma-separated list such as tcp,udp. Prefix a table with ! to exclude it. Quote the list as in --query='all,!tcp'. Groups include inet, unix, packet and vsock. Choose individual tables such as unix_stream, unix_dgram, unix_seqpacket, packet_raw, packet_dgram, vsock_stream or vsock_dgram. Other selectors include mptcp, raw, netlink, sctp, tipc and xdp. DCCP is available on both Ubuntu releases, but upstream 7.3 removes it. The all group omits TIPC in the parser; add tipc explicitly when needed.",
           "value_semantics": {
             "schema_version": 1,
             "variants": [

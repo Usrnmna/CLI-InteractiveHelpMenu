@@ -103,7 +103,8 @@ class SystemsExpansionTests(unittest.TestCase):
             profile = profile_for(command)
             for option in options_for(profile).values():
                 prefix = command + " \t "
-                query = option["flag"][:2] if option.get("kind") == "keyword" else "--part"
+                # "to" already owns a prefix on ip route, so use "t" to complete "tos".
+                query = option["flag"][:1] if option.get("kind") == "keyword" else "--part"
                 suffix = "  'café/日本 file'"
                 line = prefix + query + suffix
                 with self.subTest(command=command, flag=option["flag"]):
@@ -244,12 +245,12 @@ class SystemsExpansionTests(unittest.TestCase):
                     def which(name):
                         return str(manual if name == "man" else executable)
                     with patch("discovery.shutil.which", side_effect=which), patch("discovery.run_probe", side_effect=probe):
-                        pending = command + " -- 'pending-private-argument'"
+                        pending = command + "  -- 'pending-private-argument'"
                         def discover_context(name, subcommands=()):
                             return discover(name, Settings(mode=mode, cache_ttl=0), subcommands=subcommands,
                                             driver_registry=REGISTRY)
                         try:
-                            find_context(pending, len(command) + 3, [], discover=discover_context,
+                            find_context(pending, len(command) + 1, [], discover=discover_context,
                                          driver_registry=REGISTRY)
                         except HelpError:
                             self.assertTrue(mode == "off" or not route.manual and mode == "man" or case.get("keyword_sentinels") or words[0] == "yq")

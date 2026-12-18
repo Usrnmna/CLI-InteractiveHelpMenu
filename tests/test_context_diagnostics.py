@@ -32,6 +32,19 @@ class ParentOptionTests(unittest.TestCase):
     def setUp(self):
         self.registry = load_driver_registry(ROOT / "config/drivers.example")
 
+    def test_inherited_arity_protects_values_without_forwarding_them(self):
+        for command in (["kubectl"], ["kubectl", "apply"]):
+            profile = dict(LEAF, command=command)
+            lookup = Mock(return_value=profile)
+            prefix = " ".join(command) + " -n"
+            context = find_context(prefix + " " + SECRET, len(prefix), [], lookup, self.registry)
+            self.assertEqual(lookup.call_count, 1)
+            self.assertNotIn(SECRET, str(lookup.call_args))
+            with self.assertRaises(HelpError) as caught:
+                insert_option(context, profile["categories"][0]["options"][0])
+            self.assertEqual(caught.exception.code, "option_value_protected")
+            self.assertNotIn(SECRET, str(caught.exception))
+
     def test_parent_options_resolve_exact_leaf_and_argument_offset(self):
         cases = [
             ["-f", "private.yml", "-f", "second.yml", "--profile", "debug"],
@@ -180,6 +193,19 @@ class PassiveDiagnosticTests(unittest.TestCase):
         env.update(variables)
         return subprocess.run([sys.executable, str(ROOT / "cli_help/main.py"), *args], env=env,
                               capture_output=True, text=True, timeout=15)
+
+    def test_edit_boundaries_in_both_passive_formats(self):
+        for shell in ("bash", "zsh"):
+            for prefix, status, code, advice in (
+                    ("rsync --", "rejected", "active_delimiter", "before the --"),
+                    ("git log -n", "ready", "option_value_protected", "manually")):
+                for fmt in ("text", "json"):
+                    result = self.diagnostic_cli("--explain", "--shell", shell, "--format", fmt,
+                                                 line=prefix + " " + SECRET, CLI_HELP_POINT=str(len(prefix)))
+                    self.assertEqual(result.returncode, int(status == "rejected"), result)
+                    for phrase in (status, code, advice):
+                        self.assertIn(phrase, result.stdout)
+                    self.assertNotIn(SECRET, result.stdout + result.stderr)
 
     def test_text_and_json_status_parity_and_private_inputs(self):
         for mode, line, env, status, fragments in (

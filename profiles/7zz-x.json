@@ -155,7 +155,7 @@
         {
           "flag": "--",
           "summary": "Treat following switches and list-file markers as names",
-          "detail": "Use -- before an archive or member named '-draft' or '@notes'. It stops option and @listfile parsing for all later words. Quote wildcard characters for Bash; -- still allows 7-Zip wildcard matching."
+          "detail": "Use -- before an archive or member named '-draft' or '@notes'. It stops option and @listfile parsing for all later words. Quote wildcard characters to prevent shell expansion. The -- switch still allows 7-Zip wildcard matching."
         },
         {
           "flag": "-ai",
@@ -390,7 +390,7 @@
         {
           "flag": "-x",
           "summary": "Exclude matching archive members",
-          "detail": "Use '-xr!*.tmp' to exclude matching basenames at any depth or -x@omit.txt for a list. Quote ! and wildcards together so Bash passes them literally. Repeat for additional exclusions.",
+          "detail": "Use '-xr!*.tmp' to exclude matching basenames at any depth or -x@omit.txt for a list. Quote ! and wildcards together so the shell passes them literally. Repeat for additional exclusions.",
           "argument": "Selector",
           "argument_style": "attached_only",
           "value_semantics": {

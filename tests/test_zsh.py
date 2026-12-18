@@ -10,7 +10,7 @@ import sys
 import tempfile
 import unittest
 
-from test_terminal_screen import ROOT, TMUX_AVAILABLE, TmuxShell
+from test_terminal_screen import HISTORY, ROOT, TMUX_AVAILABLE, TmuxShell
 
 
 ZSH = os.environ.get("ZSH_TEST_BINARY") or shutil.which("zsh") or shutil.which("zsh-static")
@@ -85,6 +85,103 @@ class ShellFavouritesTests(unittest.TestCase):
         shell = TmuxShell(self.home)
         self.addCleanup(shell.close)
         self.check_favourite(shell)
+
+    def check_edit_boundaries(self, shell, remap):
+        """Check both refusals and a control without ever submitting a pending line."""
+        shortcut = ("Escape", "H" if remap else "h")
+        shell.text("git() { printf executed > \"$HOME/executed\"; }")
+        shell.keys("Enter")
+        if not remap:
+            shell.text("printf 'HISTORY-%03d\\n' {1..80}")
+            shell.keys("Enter")
+        shell.wait_for(lambda state: state.history_markers() == HISTORY)
+        if remap:
+            shell.resize(79, 18)
+        for prefix, suffix in (("rsync --", " --delete"), ("git log --", " --graph"),
+                               ("git log -n", " 10 HEAD"), ("rsync --ar", ' "private 界" dest')):
+            line = prefix + suffix
+            shell.text(line)
+            shell.keys(*(["Left"] * len(suffix)))
+            self.assertEqual(shell.read_buffer(), (line, len(prefix)))
+            expected = (line, len(prefix))
+            if prefix.endswith("--"):
+                shell.keys(*shortcut)
+                shell.wait_for(lambda s: "active_delimiter" in "".join(s.cells))
+            else:
+                shell.open_menu(shortcut)
+                if remap:
+                    shell.resize(80, 20)
+                if prefix.endswith("-n"):
+                    shell.keys("/", "C-u")
+                    shell.text("--oneline")
+                    shell.keys("Enter")
+                    shell.wait_for(lambda s: "--oneline" in s.selected_row)
+                else:
+                    expected = ("rsync --archive" + suffix, len("rsync --archive "))
+                shell.keys("Enter")
+                restored = shell.wait_for(lambda s: not s.alternate)
+                if prefix.endswith("-n") and not remap:
+                    self.assertIn("option_value_protected", "".join(restored.cells))
+            self.assertEqual(shell.read_buffer(), expected)
+            self.assertEqual(shell.capture().history_markers(), HISTORY)
+            self.assertFalse(shell.executed.exists())
+            shell.keys("C-e", "C-u")
+            self.assertEqual(shell.read_buffer(), ("", 0))
+
+    def test_readline_edit_boundaries(self):
+        shell = TmuxShell(self.home)
+        self.addCleanup(shell.close)
+        self.check_edit_boundaries(shell, False)
+        shell.text(r"cli_help_unbind; CLI_HELP_KEY='\eH'; cli_help_bind")
+        shell.keys("Enter")
+        self.check_edit_boundaries(shell, True)
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_zle_edit_boundaries(self):
+        shell = self.zle()
+        self.check_edit_boundaries(shell, False)
+        shell.text("cli_help_unbind; CLI_HELP_ZSH_KEY=H; bindkey -M emacs -r '^[H'; cli_help_bind")
+        shell.keys("Enter")
+        self.check_edit_boundaries(shell, True)
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_favourite_shared_between_independent_sessions(self):
+        """Save in Bash, resolve and remove in Zsh, then verify in a fresh Bash."""
+        first = TmuxShell(self.home)
+        try:
+            first.text("rsync --ar")
+            first.open_menu()
+            first.keys("f")
+            first.wait_for(lambda s: "Saved favourite." in "".join(s.cells))
+            first.cancel()
+            self.assertEqual(first.read_buffer(), ("rsync --ar", 10))
+        finally:
+            first.close()
+        second = self.zle()
+        second.text("rsync --v")
+        second.open_menu()
+        second.keys("F")
+        second.wait_for(lambda s: s.cells[2].startswith("> --archive "))
+        second.keys("Enter")
+        second.wait_for(lambda s: "--archive" in s.selected_row)
+        second.keys("F")
+        second.wait_for(lambda s: s.cells[2].startswith("> --archive "))
+        second.keys("f")
+        second.wait_for(lambda s: "Removed favourite." in "".join(s.cells))
+        second.keys("F")
+        second.cancel()
+        self.assertEqual(second.read_buffer(), ("rsync --v", 9))
+        second.close()
+        last = TmuxShell(self.home)
+        self.addCleanup(last.close)
+        last.text("rsync --ar")
+        last.open_menu()
+        last.keys("F")
+        last.wait_for(lambda s: "No favourites for this command." in s.cells[2])
+        last.keys("F")
+        last.cancel()
+        self.assertEqual(last.read_buffer(), ("rsync --ar", 10))
+        self.assertFalse(last.executed.exists())
 
     @unittest.skipUnless(ZSH, "Linux Zsh required")
     def test_installed_zsh_favourites_and_lifecycle(self):
@@ -177,6 +274,17 @@ class ShellFavouritesTests(unittest.TestCase):
         self.script("install.sh", "--shell", "zsh", "--no-rc")
         self.assertEqual(rc.read_bytes(), b"# retained")
         self.script("uninstall.sh")
+
+    def test_zsh_explicit_external_path_uses_external_documentation(self):
+        line = "/usr/bin/echo "
+        env = dict(self.environment, CLI_HELP_LINE=line, CLI_HELP_POINT=str(len(line)))
+        result = subprocess.run([sys.executable, str(ROOT / "cli_help/main.py"), "--explain", "--shell", "zsh"],
+                                env=env, text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["resolved_command"], ["echo"])
+        self.assertEqual(report["code"], "discovery_required")
+        self.assertEqual(report["route"]["kind"], "generic")
 
     def test_zsh_refuses_bash_builtin_help_and_unsafe_context(self):
         """Passive and interactive entry points reject before a probe or terminal open."""

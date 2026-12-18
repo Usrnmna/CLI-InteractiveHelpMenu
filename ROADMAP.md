@@ -4,18 +4,15 @@
 
 The [development recommendations](docs/development-recommendations.md#choose-a-task) give the order of work, reproduction steps, acceptance criteria and test selections for maintainers and agents. The checklist below tracks proposals and dependencies. Completed work and earlier release obligations remain in Phases 1–5.
 
-**Current state at `5efbcf6`.** S1–S3, U1–U3, P1, V1–V3 and L1–L4 within the approved Linux Zsh scope are implemented in the development checkout. The [latest three-target run](docs/audit-history.md#final-l2-and-l4-offline-runs) discovered 2,176 tests per target with no failures. The checkout still reports `0.6.0-alpha`. The new work is unreleased. Keep Bash and the split layout as defaults.
+**Current state.** S1–S3, U1–U3, P1, V1–V3, L1–L4 and E1–E3 are implemented in the development checkout. The [December 18 matrix](docs/audit-history.md#final-e1e3-offline-runs) discovered 2,190 tests per target with zero failures or errors. The checkout still reports `0.6.0-alpha`. The new work is unreleased. Keep Bash and the split layout as defaults.
 
 ### Next coordinated milestone
 
-**Start with E1 and E2.** The December 17 review reproduced both edits in the menu model and in private Bash and Zsh terminal sessions. No pending command ran. Treat these findings as priorities for the next candidate.
+The next decision is release scope. If the candidate is deferred, U4 and U5 share the next set of menu and terminal checks.
 
-- [ ] [E1 · Preserve an active delimiter](docs/development-recommendations.md#e1-preserve-an-active-delimiter). With the cursor after `--`, Enter can turn `rsync -- --delete` into `rsync --archive --delete`. Protect positional words and keep trailing prefix completion usable. Verify passive explanations and exact editor restoration.
-- [ ] [E2 · Preserve required operands](docs/development-recommendations.md#e2-keep-required-values-with-their-option). Replacing `-n` with `--oneline` in `git log -n 10 HEAD` leaves `10` behind. Verify the final edit across direct selection, favourites and Git actions. Cover FFmpeg, multi-value forms and quoted suffixes.
-- [ ] [E3 · Verify both shell integrations](docs/development-recommendations.md#e3-shell-integration-checks). Repeat the boundary cases through Readline and ZLE. Check shared favourites across sessions, shell-specific wording, restored bindings and migration from a Bash-only manifest.
 - [ ] [R1 · Qualify the combined release](docs/development-recommendations.md#r1-qualify-the-combined-release). After the maintainer decides scope, use shipping-order versioning. `0.7.0-alpha` is suggested only if these workflows ship together. Require two matching builds and installed checks on the first artifact set. Commits, tagging and publication remain maintainer decisions.
 
-Use [one combined matrix](#how-to-audit-a-batch) when the fixes and release inputs are ready together. If the candidate is deferred, verify the fixes independently. A later release still requires checks against its own artifacts.
+Use [one combined matrix](#how-to-audit-a-batch) on the chosen release inputs. The E1–E3 checkout verification does not qualify future packages.
 
 ### Subsequent proposals
 
@@ -113,6 +110,12 @@ The Ubuntu handoff is complete. The Noble package trigger is tracked in Phase 3.
 | The maintainer requests another hosted sharding pair and matching runner images are available per target | Reuse the manual workflow. Run the timed control and three-shard pilot on the same commit with matching image and interpreter revisions for every target. Require equal test IDs, outcomes and skip reasons, successful required jobs, and recorded wall time, queue time and runner-minutes. The previous pair matched 2,066 IDs and outcomes per target, and its required image comparison failed. Keep ordinary unsharded CI until a valid pair succeeds and the maintainer separately approves a default change. [Recorded comparison](docs/audit-history.md#hosted-sharding-comparison-at-v050-alpha) · [Manual workflow](docs/development.md#manual-three-shard-pilot) |
 
 ### Phase 5 · Verify and close the ready batch
+
+- [x] [E1 · Preserve an active delimiter](docs/development-recommendations.md#e1-preserve-an-active-delimiter). An active `--` before another word stops lookup. A trailing prefix remains editable.
+- [x] [E2 · Preserve required operands](docs/development-recommendations.md#e2-keep-required-values-with-their-option). Refuse changes that detach a declared separate operand. Retain the original spelling when accepting the same option, including a legacy row displayed with `=`.
+- [x] [E3 · Verify both shell integrations](docs/development-recommendations.md#e3-shell-integration-checks). Check Readline and ZLE restoration, shared favourites, shell wording, shortcut changes, external paths and Bash-only manifest migration.
+
+- [x] Verify [E1–E3 together](docs/development-recommendations.md#combined-edit-verification). Each target passed 318 focused tests and all 14 new cases. The [final offline runs](docs/audit-history.md#final-e1e3-offline-runs) retained all prior test IDs in order, with three expected skips on the host and one on each Noble target. The checkout and fixtures matched throughout the final matrix.
 
 - [x] Verify [L2 and Linux Zsh L4 together](docs/development-recommendations.md#combined-shell-verification). All 181 focused tests passed on each target. Each full run discovered 2,176 tests with zero failures and the previous skips. All 16 new tests passed, including actual Bash and Zsh sessions. Checkout and fixture hashes matched. [Results and scope](docs/audit-history.md#final-l2-and-l4-offline-runs)
 - [x] Verify [L1 and L3 together](docs/development-recommendations.md#shared-verification). All 173 focused tests and all 14 new cases passed on each target. One full matrix discovered 2,160 tests per target with zero failures and unchanged skips. Checkout and fixture hashes matched. [Final results](docs/audit-history.md#final-l1-and-l3-offline-runs)
