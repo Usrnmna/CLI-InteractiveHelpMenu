@@ -17,11 +17,243 @@ class MenuLevelTests(unittest.TestCase):
     def setUpClass(cls):
         cls.profile = json.loads((ROOT / "profiles/ffmpeg.json").read_text())
 
+    def test_keyboard_help_defaults_and_legacy_bindings(self):
+        """The example matches the defaults and an older question mark binding wins."""
+        self.assertEqual(load_keys(ROOT / "config/keys.example.json"), load_keys())
+        self.assertEqual(load_keys()["keyboard_help"], ["?", "f1"])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "keys.json")
+            path.write_text(json.dumps({"keys": {"search": ["?"], "last": ["m"]}}))
+            keys = load_keys(path)
+            self.assertEqual(keys["keyboard_help"], ["f1"])
+            self.assertNotIn("toggle_summary_scroll", keys)
+            screen = CellScreen(24, 80, ["?", "b", "p", "s", "\n", ui.curses.KEY_F1, "\x1b", "\n"])
+            with BrowserLoop(screen):
+                selected = ui.run_browser(screen, self.profile, "", keys)
+            self.assertIn("Filter: bps", screen.text())
+            self.assertIsNotNone(selected)
+            path.write_text(json.dumps({"keys": {"keyboard_help": ["j"]}}))
+            with self.assertRaises(ui.HelpError):
+                load_keys(path)
+
+    def test_keyboard_help_remaps_and_wraps_all_aliases(self):
+        """Exercise narrow pages with wide aliases, fixed search editing and preview wording."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "keys.json")
+            path.write_text(json.dumps({"keys": {
+                "keyboard_help": ["界", "f6"], "accept": ["a"], "cycle_detail": ["V"],
+                "search": ["s"], "clear_search": ["x"], "detail_up": ["{"], "detail_down": ["}"],
+                "page_down": ["n"], "toggle_summary_scroll": ["M"], "detail_page": ["p"],
+                "up": list("0123456789") + ["up", "北"], "cancel": ["z"]}}))
+            keys = load_keys(path)
+        browser = Browser(self.profile)
+        screen = CellScreen(16, 60)
+        pages = []
+        page = 0
+        while True:
+            current, count = ui.draw_keyboard_help(screen, browser, keys, True, False, page)
+            self.assertEqual(current, page)
+            pages.append(screen.text())
+            page += 1
+            if page == count:
+                break
+        self.assertGreater(count, 1)
+        text = "\n".join(pages)
+        for label in ("界", "F6", "北", "Shift+V", "Shift+M", "Ctrl-U", "Enter", "Inspect",
+                      "Esc", "Ctrl-C", "PageUp", "Backspace", "{", "}", "Filtering", "Reading"):
+            self.assertIn(label, text)
+        for label in ("Shift+D", "Space", "Insert", "PageDown"):
+            self.assertNotIn(label, text)
+        self.assertEqual(ui.draw_keyboard_help(screen, browser, keys, True, False, 999)[0], count - 1)
+
+    def test_keyboard_help_cannot_navigate_or_accept_the_underlying_menu(self):
+        """Guide keys are modal, including custom open, close and page controls."""
+        keys = load_keys()
+        keys.update(keyboard_help=["!"], page_down=["n"], page_up=["p"], accept=["a"])
+        for guided, setup in (("0", ""), ("1", ""), ("1", "l")):
+            with self.subTest(guided=guided, setup=setup):
+                frames = []
+                screen = CellScreen(16, 60, setup + "!naD/mpp!a")
+                screen.refresh = lambda: frames.append(screen.text())
+                with BrowserLoop(screen), patch.dict(ui.os.environ, {"CLI_HELP_NARROW_MENU": guided}):
+                    selected = ui.run_browser(screen, self.profile, "-b:v", keys)
+                self.assertEqual(selected["flag"], "-b:v")
+                self.assertIn("! keys", frames[0])
+                self.assertIn("Accept or cancel", frames[len(setup) + 2])
+                self.assertEqual(frames[len(setup)], frames[-1])
+
+    def test_keyboard_help_labels_follow_focus_and_optional_actions(self):
+        """A category opens Options. A preview inspects. Missing actions stay absent."""
+        keys = load_keys()
+        browser = Browser(self.profile, guided=True)
+        screen = CellScreen(32, 60)
+        for page, phrase in (("categories", "Open Options"), ("options", "Insert"),
+                             ("details", "Back to Options")):
+            browser.compact_page = page
+            ui.draw_keyboard_help(screen, browser, keys, False, False, 0)
+            for expected in (page.capitalize(), phrase, "Shift+D", "Space", "[", "]"):
+                self.assertIn(expected, screen.text())
+        del keys["detail_page"], keys["toggle_summary_scroll"]
+        ui.draw_keyboard_help(screen, browser, keys, False, False, 0)
+        self.assertNotIn("Space", screen.text())
+        self.assertNotIn("motion", screen.text())
+
+    def test_keyboard_help_pauses_summary_motion(self):
+        """Time spent in the guide must not advance the summary or paint over the guide."""
+        profile = {"command": ["sample"], "categories": [{"name": "One", "options": [
+            {"flag": "-x", "summary": "A long description that extends beyond the available width."}]}]}
+        screen = CellScreen(16, 60)
+        now = 0
+        frames = []
+        screen.refresh = lambda: frames.append(screen.text())
+
+        def input_at_deadlines():
+            nonlocal now
+            now, key = next(events)
+            if key is None:
+                raise ui.curses.error()
+            return key
+
+        events = iter([(1, "?"), (10, None), (11, "\x1b"), (11.9, None), (12, None), (13, "q")])
+        screen.get_wch = input_at_deadlines
+        with BrowserLoop(screen), patch.object(ui.time, "monotonic", lambda: now), patch.dict(
+                ui.os.environ, {"CLI_HELP_SCROLL_SUMMARIES": "1", "CLI_HELP_NARROW_MENU": "0"}):
+            self.assertIsNone(ui.run_browser(screen, profile, "", load_keys()))
+        self.assertEqual(len(frames), 4)
+        self.assertIn("Keyboard reference", frames[1])
+        self.assertEqual(frames[0], frames[2])
+        self.assertIn("… long description", frames[3])
+
+    def test_keyboard_help_printable_only_binding_stays_literal_in_search(self):
+        """A remapped guide key cannot intercept typed text or advertise an inactive key."""
+        keys = load_keys()
+        keys["keyboard_help"] = ["!"]
+        screen = CellScreen(16, 60, "/!\x1b!q\x1b")
+        frames = []
+        screen.refresh = lambda: frames.append(screen.text())
+        with BrowserLoop(screen):
+            self.assertIsNone(ui.run_browser(screen, self.profile, "", keys))
+        self.assertIn("Search: !", frames[2])
+        self.assertNotIn("! keys", frames[2])
+        self.assertIn("Keyboard reference", frames[4])
+        self.assertEqual(frames[0], frames[-1])
+
+    def test_match_reason_follows_selection_in_both_layouts(self):
+        """The same filter can find different fields, even when a citation is hidden."""
+        rows = [{"flag": "--needle", "summary": "Choose a format."},
+                {"flag": "--path", "argument": "NEEDLE", "summary": "Choose a path."},
+                {"flag": "--record", "summary": "Record a Needle."},
+                {"flag": "--long", "summary": "More information.", "detail": "Find the needle here."},
+                {"flag": "--manual", "summary": "Read more.", "detail": "Source: https://needle.example/doc"}]
+        profile = {"command": ["sample"], "description": "Example", "categories": [{"name": "Find", "options": rows}]}
+        for guided in (False, True):
+            browser = Browser(profile, "nEeDle", guided=guided)
+            screen = CellScreen(16, 60)
+            self.assertEqual(browser.options(), rows)
+            for index, reason in enumerate(("flag", "argument", "summary", "details", "source")):
+                with self.subTest(guided=guided, reason=reason):
+                    browser.selected = index
+                    draw(screen, browser, load_keys(), searching=True)
+                    self.assertIn("Matches " + reason, screen.text())
+                    self.assertNotIn("needle.example", screen.text())
+                    self.assertIn("> " + rows[index]["flag"], screen.text())
+            browser.set_query("missing")
+            draw(screen, browser, load_keys())
+            self.assertNotIn("Matches ", screen.text())
+            browser.set_query("--needle choose")
+            draw(screen, browser, load_keys())
+            self.assertIn("Matches across fields", screen.text())
+            self.assertFalse(screen.styles)
+            browser.set_query("")
+            draw(screen, browser, load_keys())
+            self.assertNotIn("Matches ", screen.text())
+            self.assertFalse(screen.styles)
+
+    def test_match_reason_for_aliases_and_hidden_numerical_sources(self):
+        """Explain aliases without making symbol matching case-insensitive."""
+        rsync = json.loads((ROOT / "profiles/rsync.json").read_text())
+        screen = CellScreen(16, 60)
+        for profile, query, reason in ((rsync, "KiB/s", "unit"), (self.profile, "bps", "unit"),
+                                       (rsync, "3.4.1", "source"), (rsync, "--ar", "flag")):
+            browser = Browser(profile, query, guided=True)
+            for page in ("options", "details"):
+                with self.subTest(query=query, page=page):
+                    browser.compact_page = page
+                    draw(screen, browser, load_keys())
+                    self.assertIn("Matches " + reason, screen.text())
+                    self.assertNotIn("https://", screen.text())
+
+    def test_match_cells_follow_casefold_expansion_and_combining_marks(self):
+        """A doubled sharp S and a zero-width accent must not shift the next match."""
+        row = {"flag": "--x", "summary": "界Straße e\u0301lan Straße"}
+        profile = {"command": ["sample"], "categories": [{"name": "One", "options": [row]}]}
+        style = ui.curses.A_REVERSE | ui.curses.A_BOLD | ui.curses.A_UNDERLINE
+        for guided, column in ((False, 27), (True, 7)):
+            for query, spans in (("STRASSE", [(2, 6), (14, 6)]), ("ss", [(6, 1), (18, 1)]),
+                                 ("界", [(0, 2)]), ("\u0301", [(9, 1)]), ("LAN", [(10, 3)])):
+                with self.subTest(guided=guided, query=query):
+                    screen = CellScreen(16, 60)
+                    draw(screen, Browser(profile, query, guided=guided), load_keys())
+                    self.assertEqual(screen.styles, [(4, column + x, size, style) for x, size in spans])
+                    self.assertIn(row["summary"], screen.text())
+
+    def test_match_in_a_scrolling_summary_only_marks_visible_cells(self):
+        """A clipped occurrence gains emphasis when it scrolls into view."""
+        row = {"flag": "--x", "summary": "A deliberately long explanation of the final match"}
+        profile = {"command": ["sample"], "categories": [{"name": "One", "options": [row]}]}
+        screen = CellScreen(16, 60)
+        browser = Browser(profile, "MATCH")
+        scroll = ui.SummaryScroll()
+        draw(screen, browser, load_keys(), scroll=scroll)
+        self.assertIn("Matches summary", screen.text())
+        self.assertFalse(any(y == 4 for y, *_ in screen.styles))
+        while scroll.deadline is not None:
+            screen.styles.clear()
+            scroll.tick(screen, scroll.deadline)
+        style = ui.curses.A_REVERSE | ui.curses.A_BOLD | ui.curses.A_UNDERLINE
+        self.assertEqual(screen.styles, [(4, 54, 5, style)])
+        draw(screen, browser, load_keys(), scroll=scroll)
+        self.assertIn((4, 54, 5, style), screen.styles)
+
+    def test_match_styles_do_not_change_the_marker_or_page_capacity(self):
+        """Check clipped labels, visible prose, unselected rows and the minimum size."""
+        profile = {"command": ["sample"], "categories": [{"name": "One", "options": [
+            {"flag": "--a-very-long-option-needle", "summary": "First.", "detail": "Use the needle here."},
+            {"flag": "--needle", "summary": "Another needle."}]}]}
+        browser = Browser(profile, "needle", level="Expanded")
+        screen = CellScreen(16, 60)
+        capacity = draw(screen, browser, load_keys())
+        self.assertIn("Matches flag", screen.text())
+        self.assertIn("…", screen.selected_row())
+        self.assertFalse(any(row == 4 for row, *_ in screen.styles))
+        self.assertTrue(any(row > 6 for row, *_ in screen.styles))
+        self.assertTrue(any(row == 6 and col == 24 for row, col, *_ in screen.styles))
+        browser.set_query("")
+        self.assertEqual(draw(screen, browser, load_keys()), capacity)
+        self.assertFalse(screen.styles)
+
+    def test_match_reason_for_prose_unit_and_keyword(self):
+        """A prose alias can match without a visible unit symbol."""
+        profile = {"command": ["sample"], "categories": [{"name": "One", "options": [
+            {"flag": "start", "kind": "keyword", "summary": "Wait several milliseconds."}]}]}
+        browser = Browser(profile, "ms")
+        screen = CellScreen(16, 60)
+        draw(screen, browser, load_keys())
+        self.assertIn("Matches unit", screen.text())
+        self.assertFalse(screen.styles)
+        browser.set_query("MS")
+        self.assertEqual(browser.options(), [])
+        browser.set_query("STA")
+        draw(screen, browser, load_keys())
+        self.assertIn("Matches keyword", screen.text())
+
     def test_search_escape_restores_initial_and_applied_filters(self):
         """Cancel a replacement search, then accept or move from the previous nonzero row."""
         profile = json.loads((ROOT / "profiles/rsync.json").read_text())
-        keys = load_keys()
-        keys["search"] = ["?"]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "keys.json")
+            path.write_text(json.dumps({"keys": {"search": ["?"]}}))
+            keys = load_keys(path)
         for guided in ("0", "1"):
             for query, setup, replacement, follow, expected in (
                 ("--force", "", "\x15zz", "", "--force"),
@@ -245,6 +477,88 @@ class MenuLevelTests(unittest.TestCase):
 
 @unittest.skipUnless(TMUX_AVAILABLE, "Rendered menu checks require Linux and tmux")
 class TerminalMenuLevelTests(TerminalTestCase):
+    def test_keyboard_help_preserves_reading_across_resize_and_never_inserts(self):
+        """Page the guide over a filtered explanation, then restore the pending edit."""
+        shell = self.start()
+        shell.text("export CLI_HELP_NARROW_MENU=1 CLI_HELP_SCROLL_SUMMARIES=0 NO_COLOR=1")
+        shell.keys("Enter")
+        shell.resize(60, 16)
+        prefix, suffix = "rsync --bwlimit", ' "café path"'
+        shell.text(prefix + suffix)
+        shell.keys(*(["Left"] * len(suffix)))
+        shell.open_menu()
+        shell.keys("Right", "D", "D", "]", "]")
+        before = shell.wait_for(lambda s: s.cells[1].startswith("Details") and "Expanded" in s.cells[0])
+        shell.text("?")
+        first = shell.wait_for(lambda s: "Keyboard reference" in s.cells[0])
+        self.assertIn("Details", first.cells[0])
+        self.assertIn("PageDown", first.cells[-1])
+        shell.keys("PageDown")
+        shell.wait_for(lambda s: "Accept or cancel" in s.cells)
+        shell.keys("Enter")
+        self.assertIn("Keyboard reference", shell.resize(80, 24).cells[0])
+        self.assertIn("Keyboard reference", shell.resize(79, 24).cells[0])
+        self.assertIn("Keyboard reference", shell.resize(60, 16).cells[0])
+        shell.keys("Escape")
+        shell.wait_for(lambda s: s.cells == before.cells)
+        shell.keys("Left")
+        shell.wait_for(lambda s: "Filter: --bwlimit" in s.cells[1])
+        shell.cancel()
+        self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+        self.assertFalse(shell.executed.exists())
+
+    def test_keyboard_help_search_keeps_printable_input_and_cancel_state(self):
+        """Use F1 in a live edit and return to the same search and opening selection."""
+        shell = self.start()
+        shell.text("rsync --force")
+        before = shell.open_menu()
+        self.assertIn("? keys", before.cells[-1])
+        shell.keys("/", "C-u")
+        shell.text("?qmD")
+        editing = shell.wait_for(lambda s: s.cells[2] == "Search: ?qmD")
+        self.assertIn("F1 keys", editing.cells[-1])
+        shell.keys("F1")
+        shell.wait_for(lambda s: "Keyboard reference" in s.cells[0] and "Search" in s.cells[0])
+        shell.keys("F1")
+        shell.wait_for(lambda s: s.cells == editing.cells)
+        shell.keys("Escape")
+        shell.wait_for(lambda s: s.cells == before.cells)
+        shell.text("?")
+        shell.wait_for(lambda s: "Keyboard reference" in s.cells[0])
+        shell.cancel("C-c")
+        self.assertEqual(shell.read_buffer(), ("rsync --force", len("rsync --force")))
+        self.assertFalse(shell.executed.exists())
+
+    def test_match_reason_survives_resize_and_inserts_only_the_flag(self):
+        """Read the monochrome underline in tmux and switch from a flag to a unit match."""
+        shell = self.start()
+        shell.text("export NO_COLOR=1 CLI_HELP_NARROW_MENU=1 CLI_HELP_SCROLL_SUMMARIES=0")
+        shell.keys("Enter")
+        prefix, suffix = "rsync --ar", ' "café path"'
+        shell.text(prefix + suffix)
+        shell.keys(*(["Left"] * len(suffix)))
+        frame = shell.open_menu()
+        self.assertIn("Matches flag", frame.cells[3])
+        self.assertTrue(frame.selected_row.startswith("> --archive "))
+        for width in (79, 60, 80):
+            frame = shell.resize(width, 16)
+            self.assertIn("Matches flag", frame.cells[2 if width < 80 else 3])
+            styled = shell.tmux("capture-pane", "-ep", "-t", "screen-test:0.0")
+            self.assertRegex(styled, r"\x1b\[(?:\d+;)*4(?:;\d+)*m--ar\x1b")
+        shell.keys("/", "C-u")
+        shell.text("KiB/s")
+        shell.wait_for(lambda s: s.cells[2] == "Search: KiB/s" and "Matches unit" in s.cells[3])
+        shell.keys("Enter")
+        shell.wait_for(lambda s: s.cells[2] == "Filter: KiB/s" and "Matches unit" in s.cells[3])
+        shell.resize(60, 16)
+        shell.keys("Right")
+        details = shell.wait_for(lambda s: s.cells[1].startswith("Details"))
+        self.assertIn("Matches unit", details.cells[2])
+        self.assertEqual(details.cells[3], "--bwlimit=RATE")
+        shell.cancel("Enter")
+        self.assertEqual(shell.read_buffer(), ("rsync --bwlimit=" + suffix, len("rsync --bwlimit=")))
+        self.assertFalse(shell.executed.exists())
+
     def test_search_escape_preserves_final_page_after_resize(self):
         """A reader at the end can still use Space to return to the top after reflow."""
         shell = self.start()

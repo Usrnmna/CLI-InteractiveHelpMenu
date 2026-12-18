@@ -4,11 +4,11 @@
 
 The [five Bash scenario demos](../menu-demo-storyboards.md) show APT, Bash, Git, rsync and FFmpeg across five terminal sizes. The rsync animation includes the two-second pause before a clipped summary starts scrolling.
 
-The seven screenshots and animation show the v0.6.0-alpha source checkout running in Bash on Ubuntu 26.04.1. The images contain the terminal’s actual text, highlights and cursor. Each caption describes the action at that point. The animation pauses on each step for readability. See the [menu measurements](../menu-cost-measurements.md) for timings.
+The seven screenshots and animation show the development checkout on Ubuntu 26.04.1. The version label remains v0.6.0-alpha. The [match explanations](../usage.md#why-an-option-matched) and [keyboard reference](../usage.md#keyboard-reference) are unreleased. The images contain the terminal’s actual text, highlights and cursor. Each caption describes the action at that point. See the [menu measurements](../menu-cost-measurements.md) for timings.
 
 | Asset | What it shows |
 | --- | --- |
-| [Browse, insert and cancel](option-insertion.gif) | A 40.5-second loop through 21 states in rsync and ls. Follow one bandwidth option through Simple, Detailed and Expanded, then search by unit and insert the flag. |
+| [Browse, insert and cancel](option-insertion.gif) | A 44.5-second loop through 22 states in rsync and ls. Check the active keys, follow one bandwidth option through Simple, Detailed and Expanded, then search by unit and insert the flag. |
 | [Help browser](help-browser.png) | Simple view opens on Transfer, category 1 of 13. The selected `--archive` row reads “Copy a tree with its metadata.” |
 | [Numerical guidance](numerical-guidance.png) | Expanded view shows the bare rate for `--bwlimit=RATE` (1024 bytes/second) and the units for explicit suffixes, including `B/s`, `kB/s` and `KiB/s`. |
 | [Assembled command](option-inserted.png) | After Escape, the two-line rsync command still contains its original flags, the bandwidth limit, the quoted exclusion and both paths. |
@@ -28,8 +28,8 @@ Both captures use automatic discovery. Each session entered the pending line, pr
 
 ## Demonstration sequence
 
-1. With an rsync command pending, press Alt-H and clear the partial flag filter with Ctrl-U. Tab focuses categories. Move through Output and Attributes, then press PageDown to reach Recovery.
-2. In Network, focus the options and select `--bwlimit=RATE`. Simple shows the bare unit beside the option. Press uppercase `D` for Detailed to read how the rate rounds. Press `D` again for Expanded to inspect the suffixes. Search for `bytes/second` with `/`. Enter applies the filter, and a second Enter inserts `--bwlimit=` at the prompt. Type `5000` and a space.
+1. With an rsync command pending, press Alt-H and clear the partial flag filter with Ctrl-U. Press `?` to check the keyboard reference and Escape to return. Tab focuses categories. Move through Output and Attributes, then press PageDown to reach Recovery.
+2. In Network, focus the options and select `--bwlimit=RATE`. Simple shows the bare unit beside the option. Press uppercase `D` for Detailed to read how the rate rounds. Press `D` again for Expanded to inspect the suffixes. Type `/KiB/s` and press Enter to apply the filter. The divider shows `Matches unit`. A second Enter inserts `--bwlimit=` at the prompt. Type `5000` and a space.
 3. Reopen help, search for `--exclude=`, apply the filter and insert the flag. Add the quoted pattern and paths. Reopen help once more and press Escape.
 4. In ls, press PageDown to reach option 10 of 20 in Display, then move down twice to `--hide=PATTERN`. Press `D` to read the quoting advice, then `D` again and `]` to scroll to the override rule. Insert the flag and type a quoted pattern and path.
 
@@ -57,6 +57,10 @@ python3 -m venv .venv
 For an unpacked candidate, pass its runtime root with `--runtime-root`. Omit `--ubuntu` for the rsync, ls and reviewer demonstration alone. `CLI_HELP_MEDIA_FONT` selects a different monospaced TrueType font. Inspect every PNG and decoded animation frame before replacing the public files.
 
 ## Capture evidence
+
+The December 17 U2 refresh added a four-second keyboard reference frame to the main animation. The recorder checks that closing the guide restores the previous cells. Updated footers show the guide key in five main screenshots, 24 scenario screenshots and both animations. The other eight PNGs matched their preceding captures byte for byte. Local recordings, decoded frame checks and timing evidence are under `tests/reports/u2-VpNG4sS2/`.
+
+The December 17 U1 refresh changed three filtered frames in the animation. The other 18 decoded frames remained pixel-identical. The 1148×702 dimensions and 40.5-second duration are unchanged. A second capture reproduced the updated frames and timings. The [scenario gallery](../menu-demo-storyboards.md) also includes six refreshed APT and Git screenshots. Local recordings and comparisons are under `tests/reports/u1-rYWMu4RB/`.
 
 The November 27 navigation candidate recording used Bash 5.3.9, APT 3.2.1ubuntu0.1, Python 3.14.4, Pillow 13.0.0, pyte 0.8.2 and wcwidth 0.9.2. The recorder identified 225 source files, including the two Ubuntu reference editions. The seven PNGs and 21 animation frames were inspected. Raw recordings, displayed cells, input positions, and source and image digests are retained locally under `tests/reports/v060/gallery/`. The five scenario sessions add 30 PNGs and one timed GIF. Their original cells and animation timings are retained separately. [Scenario walkthroughs](../menu-demo-storyboards.md) · [Package verification](../release-candidate.md#v060-alpha-local-candidate)
 

@@ -66,6 +66,33 @@ Escape to return to the previous selection. Press Escape again or use Ctrl-C
 at any time to restore the original command and cursor. Alt-H can also be entered as
 Escape followed by `h` in terminals that do not transmit Alt combinations directly.
 
+### Why an option matched
+
+With a filter active, read the divider above the options for one reason the
+selected row matched. It updates while typing and when moving between rows.
+The narrow preview also shows the reason on the Details screen.
+
+| Reason | What matched |
+| --- | --- |
+| Matches flag or Matches keyword | The spelling that Enter inserts |
+| Matches argument | A placeholder such as `PATTERN` |
+| Matches unit | A recognized unit or alias, even when the text uses a different spelling |
+| Matches summary or Matches details | The short description, longer explanation or value guidance |
+| Matches source | A searchable reference or qualification that stays hidden in the menu |
+| Matches across fields | A phrase spanning adjacent fields, such as `--archive copy` in rsync |
+
+The `>` marker and reverse video identify the selection. Bold underlining
+marks complete, case-insensitive occurrences within a visible field or line,
+including with color disabled. A clipped match can come into view as the
+summary scrolls. Use Shift+D to read more. A unit alias or source match can
+have no visible occurrence.
+
+Try opening help after `rsync ` and typing `/--force`. The first result,
+`--delete-missing-args`, shows **Matches details**. Press Enter to apply the
+filter, then ↓ to see **Matches flag** on `--force`. Clear the filter with
+Ctrl-U and type `/KiB/s` to see **Matches unit** on `--bwlimit=RATE`.
+Applying that filter and accepting the row inserts only `--bwlimit=`.
+
 ### Other pending input examples
 
 On supported Ubuntu editions, type `apt install ` and press Alt-H to browse
@@ -122,6 +149,7 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 
 | Default keys | Action |
 | --- | --- |
+| `?` or F1 | Open or close the [keyboard reference](#keyboard-reference). Use F1 while editing a search |
 | Up/Down or `k`/`j` | Move within the focused pane |
 | PageUp/PageDown | Scroll the focused category or option list by one page |
 | Home/End | Move to the first or last item |
@@ -189,6 +217,29 @@ Color terminals use separate accents for option names, headings and shortcuts
 when their palette supports enough contrasting pairs. `NO_COLOR=1` preserves
 the layout, markers and emphasis in monochrome.
 
+### Keyboard reference
+
+Press **?** or **F1** in the browser to check the keys for the current pane
+or narrow screen. The right edge of the footer shows the available shortcut.
+The guide groups navigation, filtering, reading and selection controls. It
+uses the current bindings, including alternate keys and the summary motion
+setting. In a collection preview, the selection action inspects an option.
+
+- **During search**, F1 shows filtering first. Printable keys, including
+  `?`, `q` and `m`, still type into the filter. Enter applies the search.
+  Enter on an option after applying the filter inserts it.
+- **In the guide**, PageUp and PageDown or ↑ and ↓ change pages. Space
+  advances and wraps to the first page. The counter updates after a resize.
+  At 60×16 the default guide uses two pages.
+- **To return**, press Escape, the guide shortcut or `q`. The menu keeps the
+  selection, filter, reading position and any unfinished search. Summary
+  scrolling resumes where it paused. Enter in the guide never inserts an
+  option. Ctrl-C cancels the entire browser.
+
+For example, type `rsync --ar` and press Alt-H. Press `?` to review the
+controls, then Escape to return to `--archive`. A second Escape restores
+the original Bash line.
+
 ### Narrow menu preview
 
 In v0.6.0-alpha, run `export CLI_HELP_NARROW_MENU=1` in the Bash
@@ -211,7 +262,7 @@ Run `unset CLI_HELP_NARROW_MENU` to return to the split view at every size.
 ### Scrolling option summaries
 
 Scrolling starts enabled in both layouts. Press **m** to toggle it for the open
-menu. This shortcut is omitted from the on-screen hints. To open menus with
+menu. The keyboard reference shows the current setting under Reading. To open menus with
 static summaries, set `export CLI_HELP_SCROLL_SUMMARIES=0` in Bash.
 
 A highlighted summary that exceeds its column stays still for two seconds, then
@@ -333,12 +384,20 @@ Only overridden actions need to be included. For example:
   "keys": {
     "next_category": ["n"],
     "previous_category": ["p"],
-    "accept": ["a"]
+    "accept": ["a"],
+    "keyboard_help": ["!", "f1"]
   }
 }
 ```
 
-Action names and named keys are listed in the example file. A key may also be
+The example above opens the guide with `!` or F1. If an older configuration
+already assigns `?` to another action, that binding stays in place and F1
+opens the guide. Keep a function key such as `f1` or `f6` in `keyboard_help`
+to use the guide during search. A printable-only binding leaves that shortcut
+unavailable while typing. The same page and movement bindings work in the
+guide and the browser.
+
+The example file lists the actions and default key names. A key may also be
 one printable character. Duplicate assignments, unknown actions, and empty
 binding lists are rejected. If an older configuration assigns `D` to another
 action, the browser tries `V` and then `f6` for `cycle_detail`. If all three

@@ -12,6 +12,7 @@ class error(Exception):
 
 
 # Distinct integer values stand in for the platform constants.
+KEY_F1 = 265
 KEY_F6 = 270
 KEY_UP = 412
 KEY_DOWN = 413
@@ -25,6 +26,7 @@ KEY_ENTER = 420
 KEY_RESIZE = 421
 A_BOLD = 1
 A_REVERSE = 2
+A_UNDERLINE = 4
 
 
 def curs_set(*_arguments):

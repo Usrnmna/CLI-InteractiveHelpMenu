@@ -235,9 +235,11 @@ class BashIntegrationTests(unittest.TestCase):
         session = self.start()
         session.open("rsync ")
         session.send("/checksum\n")
-        session.expect(b"--checksum")
+        # Curses can paint the underlined part of --checksum in separate writes.
+        session.expect(b"Filter: checksum")
         session.finish("\n")
-        self.assertEqual(session.read_buffer()[0], "rsync --checksum ")
+        self.assertEqual(session.read_buffer(), ("rsync --checksum ", len("rsync --checksum ")))
+        self.assertFalse(session.executed.exists())
 
     def test_control_c_cancels_and_shell_remains_usable(self):
         session = self.start()

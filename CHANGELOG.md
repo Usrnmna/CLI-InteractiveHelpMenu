@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Press `?` or F1 for a [keyboard reference](docs/usage.md#keyboard-reference) that follows the current screen and custom bindings. During search F1 opens the guide and `?` types a question mark. Escape closes the guide without changing the pending edit.
+- Filtered menus explain why the selected option matched, including unit aliases and hidden source references. Bold underlining marks visible matches in both layouts, including with color disabled. [Search examples](docs/usage.md#why-an-option-matched)
 - Shortened AWS help captures keep trailing examples and output separate from option descriptions and searches. The argument requirements for `--include`, `--exclude` and `--recursive` are unchanged. Older discovery caches rebuild on the next lookup. [AWS help excerpts](docs/discovery-and-safety.md#aws-help-excerpts)
 - Escape during search restores the previous filter, category, option, focus and reading position in both layouts, including after a resize. A second Escape returns to the unchanged Bash line and cursor. [Browser controls](docs/usage.md#browser-controls)
 - Alt-H now highlights an exact option or keyword first, followed in priority by the same name with a trailing `=`, then a prefix match. Both layouts retain all description matches in their original order. [Opening selection](docs/usage.md#which-option-opens-highlighted)

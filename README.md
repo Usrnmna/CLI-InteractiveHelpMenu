@@ -8,7 +8,7 @@ Press **Alt-H** in an unfinished Bash command to find a flag, check what its val
 
 [Get started](#get-started) · [Five live examples](#five-recorded-bash-scenarios) · [Ubuntu coverage](#ubuntu-command-coverage) · [Build a collection](#build-and-refine-a-help-collection) · [Documentation](docs/README.md)
 
-![Real Bash session selecting a bandwidth limit, searching by unit and returning to the completed rsync command](docs/assets/option-insertion.gif)
+![Bash session showing the keyboard guide, a KiB/s unit search and the resulting rsync command](docs/assets/option-insertion.gif)
 
 *Follow the highlighted `rsync --bwlimit=RATE` through Simple, Detailed and Expanded, then insert the flag and type its value.* [Static menu](docs/assets/help-browser.png) · [Resulting command](docs/assets/option-inserted.png) · [Capture details](docs/assets/README.md)
 
@@ -28,7 +28,7 @@ To obtain the public checkout, use `git clone https://github.com/Usrnmna/CLI-Int
 ### Insert the first option
 
 1. Type `rsync --ar` and leave the cursor at the end.
-2. Press **Alt-H**. The menu highlights `--archive` ahead of options that mention it in their descriptions. A complete flag such as `--force` gets the first highlight even if another row mentions it.
+2. Press **Alt-H**. The menu selects `--archive`, underlines `--ar` and shows **Matches flag**. A complete flag such as `--force` gets the first highlight even if another row mentions it.
 3. Select **`--archive`** and press **Enter**. Bash returns to `rsync --archive `, ready for source and destination paths.
 
 This example works from the bundled profile even without rsync installed. If your terminal intercepts Alt-H, press **Esc**, then **h**.
@@ -41,7 +41,8 @@ Linux, Bash 4.4+, Python 3.10+ with standard-library `curses`, a UTF-8 terminal 
 
 | While composing a command | Keys | Result |
 | --- | --- | --- |
-| Find an option or unit | **/**, type, **Enter** | Filter by spelling, description or value such as `KiB/s`. An arrow key moves the selection. |
+| Check shortcuts | **?** or **F1** | Open the [keyboard reference](docs/usage.md#keyboard-reference) for the current screen. During search use F1. Esc returns to the menu or search. |
+| Find an option or unit | **/**, type, **Enter** | Filter by spelling, description or value such as `KiB/s`. Move with ↑↓ to see [why each option matched](docs/usage.md#why-an-option-matched). |
 | Cancel a search | **Esc** while typing the filter | Return to the previous filter, selection and reading position. Press **Esc** again to return to Bash. |
 | Read the selected option | **Shift+D** | Cycle Simple → Detailed → Expanded while keeping the same selection and filter. |
 | Read more Details | **Space**, or **[** / **]** | Page overflowing text or scroll one line. Resizing rewraps the text around the reading position. |

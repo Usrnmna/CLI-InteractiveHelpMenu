@@ -112,6 +112,26 @@ class TerminalSanitizationTests(unittest.TestCase):
         self.assertEqual(display_text("[31m] (B) 界"), "[31m] (B) 界")
         self.assertEqual(discovery.clean_output("Before\x84\x85\x88\x8d\x9cafter"), "Beforeafter")
 
+    def test_match_emphasis_uses_cleaned_cells_and_keeps_source_hidden(self):
+        """Escape payloads and hidden source bytes must never be copied into a match overlay."""
+        profile, row = self.parsed("界\x1b]8;;https://hidden.invalid\x07Straße\x1b]8;;\x07")
+        self.assertEqual(row["summary"], "界Straße")
+        screen = CellScreen(16, 60)
+        browser = Browser(profile, "STRASSE")
+        draw(screen, browser, load_keys())
+        self.assertIn("Matches summary", screen.text())
+        # 20 sidebar cells, marker, --sample, gap and the two-cell leading glyph.
+        self.assertIn((4, 34, 6), [style[:3] for style in screen.styles])
+        browser.set_query("hidden.invalid")
+        self.assertFalse(browser.options())
+        browser.set_query("fixture")
+        draw(screen, browser, load_keys())
+        self.assertIn("Matches source", screen.text())
+        self.assertNotIn("Source:", screen.text())
+        self.assertNotIn("hidden.invalid", screen.text())
+        self.assertNotIn("\x1b", screen.text())
+        self.assertFalse(screen.styles)
+
     def test_large_and_repeated_unterminated_inputs_remain_bounded(self):
         """Long scans and many restart points must not require recursive parsing."""
         text = "\x1b]" + "x" * 250000 + "\n--flag   Plain"

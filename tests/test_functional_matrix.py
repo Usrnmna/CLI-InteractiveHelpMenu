@@ -120,12 +120,20 @@ class FakeScreen:
         self.columns = columns
         self.keys = list(keys)
         self.cells = {}
+        self.styles = []
 
     def getmaxyx(self):
         return (self.lines, self.columns)
 
     def erase(self):
         self.cells.clear()
+        self.styles.clear()
+
+    def chgat(self, row, col, length, attr):
+        """Record attribute-only changes in terminal cells, leaving the text intact."""
+        if not (0 <= row < self.lines and 0 <= col < col + length <= self.columns):
+            raise AssertionError("Highlight outside the terminal")
+        self.styles.append((row, col, length, attr))
 
     def addnstr(self, row, col, text, n, attr=0):
         self.cells[(row, col, attr)] = text[:n] if n > 0 else ""

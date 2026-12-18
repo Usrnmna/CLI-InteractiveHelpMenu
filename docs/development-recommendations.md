@@ -1,6 +1,6 @@
 # Development recommendations after v0.6.0-alpha
 
-**S1, S2 and S3 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS example blocks stay separate from option descriptions. [U1](#u1-show-why-an-option-matched) is the next proposal.
+**S1–S3 and U1–U2 are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches and the keyboard guide shows active bindings. [U3](#u3-narrow-terminal-navigation) is the next proposal.
 
 This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes shipped controls. A proposed feature, key or version here carries no implementation or release approval.
 
@@ -139,23 +139,23 @@ For an unfamiliar layout, retain the original capture and identify the last genu
 
 ## U1 Show why an option matched
 
-1. Identify whether the selected row matched a flag, summary, argument, unit alias, longer description or source reference. Use the existing [search text and unit aliases](../cli_help/presentation.py). A hidden reference can explain a match even when the visible summary contains none of the query.
-2. Emphasize the matched text when it is visible. For a semantic or hidden match, offer a short reason such as “Matches unit” without exposing raw citations in the list. Keep the selection marker distinct from the match.
-3. Check `--ar`, `KiB/s`, mixed case, wide characters, combining marks, clipped summaries, scrolling and monochrome terminals. Map normalized matches back to the original display cells.
+**Implemented, unreleased.** The divider shows [why the selected option matched](usage.md#why-an-option-matched) without consuming an option row. Bold underlining distinguishes literal matches from the selection marker. See the [verification record](audit-history.md#u1-search-match-explanations).
 
-**Acceptance.** Users can identify why a result appeared. Highlighting changes neither result order nor inserted text. Verify with [menu tests](../tests/test_menu_levels.py) and [terminal sanitization checks](../tests/test_terminal_sanitization.py).
+1. Keep filtering and [unit recognition](../cli_help/presentation.py) consistent. The selected result reports one reason, preferring the spelling and argument over a unit, then prose and finally evidence. A phrase spanning adjacent fields has its own label.
+2. Apply emphasis to the [rendered cells](../cli_help/ui.py) after clipping, wrapping or scrolling. Preserve the selection marker, reverse video and result count. Keep source references hidden.
+3. Run the [menu tests](../tests/test_menu_levels.py) and [terminal sanitization checks](../tests/test_terminal_sanitization.py). Check `--ar`, `KiB/s`, mixed case, wide glyphs, combining marks, clipped summaries, scrolling and monochrome output in both layouts. Compare ordered matches and verify insertion before a quoted operand.
 
 ## U2 Keyboard reference
 
-1. Generate a short, context-sensitive guide from the effective bindings returned by [load_keys](../cli_help/ui.py). Choose a free, remappable key after checking [existing configurations](../config/keys.example.json). Preserve older custom bindings.
-2. Group actions by navigation, filtering, reading and accepting or cancelling. Distinguish Enter during search from Enter on a row. Include Shift+D, Space, brackets, the motion toggle and narrow-screen navigation.
-3. Restore the prior page, selection, filter and reading position on close. Keep printable keys available as search input.
+**Implemented, unreleased.** The [keyboard reference](usage.md#keyboard-reference) opens with `?` or F1. During search, F1 opens the guide and printable keys remain available for typing. See the [verification record](audit-history.md#u2-keyboard-reference).
 
-**Acceptance.** The guide fits or pages at 60×16, survives resizing and shows remapped keys accurately. Opening and closing it never inserts an option. Update the [controls table](usage.md#browser-controls) and example configuration together.
+1. Keep [load_keys](../cli_help/ui.py), the [example configuration](../config/keys.example.json) and [controls table](usage.md#browser-controls) synchronized. Check old configurations that assign `?`, Space, `m` or `D` elsewhere.
+2. Check the navigation, filtering, reading and selection groups against the current pane or narrow screen. Include a preview, a search in progress and a custom acceptance key. Search editing uses fixed keys.
+3. Run the [menu and terminal tests](../tests/test_menu_levels.py). Page through the guide at 60×16 and cross 79/80 columns with it open. Verify that closing restores the selection, filter, reading position and summary motion. Check that Enter in the guide leaves the pending command untouched.
 
 ## U3 Narrow terminal navigation
 
-**Recommendation.** Keep the three-screen layout opt-in while evaluating a compact breadcrumb and U2. The baseline uses `CLI_HELP_NARROW_MENU=1` at 60–79 columns and split view from 80 columns. Compare the same search in the [79-column preview](assets/resize-review/phase2/A-apply-narrow.png) and [split layout](assets/resize-review/phase2/A-control-narrow.png).
+**Recommendation.** Keep the three-screen layout opt-in while evaluating a compact breadcrumb with the keyboard guide available. The baseline uses `CLI_HELP_NARROW_MENU=1` at 60–79 columns and split view from 80 columns. Compare the same search in the [79-column preview](assets/resize-review/phase2/A-apply-narrow.png) and [split layout](assets/resize-review/phase2/A-control-narrow.png). These historical frames predate U1 and U2.
 
 1. Show the current category and page while leaving room for the selected flag. Keep the full title reachable when clipped. Check Categories → Options → Details and the reverse path.
 2. Repeat the [resize cases](terminal-resize-review.md) and [five recorded scenarios](menu-demo-storyboards.md). Compare reading space, visible choices, required keypresses and recovery after an accidental move.
@@ -291,7 +291,10 @@ Type the pending inputs below **without pressing Enter at the Bash prompt**. Use
 | Cancel search | Type `rsync` followed by a space. Open help, note the category, type `/zz`, press Escape, then Escape again. | First Escape restores Transfer and `--archive`. Second Escape restores the pending edit. |
 | Cancel a replacement filter | Open `rsync --force`, type `/`, press Ctrl-U, type `zz` and press Escape. | The filter and highlight return to `--force`. Down selects `--no-force`. |
 | Cancel after resize | With the preview enabled at 160×40, open `rsync --bwlimit`, press Shift+D twice and `]` five times. Press `/`, Ctrl-U and type `zz`. Shrink through 80 and 79 columns to 60×16, then press Escape. | Expanded Details shows “fractions are supported” for `--bwlimit=RATE`. Space advances the explanation. Enter inserts the missing `=`. |
-| Search by meaning | Open help after `rsync `, type `/KiB/s`, press Enter, then Shift+D twice. | The bandwidth option remains reachable at each level. Escape closes without insertion. |
+| Explain a match | Open help after `rsync `, type `/--force`, press Enter, then ↓. | The divider changes from `Matches details` to `Matches flag`. The selected `--force` is underlined. |
+| Review shortcuts | At 60×16 open help on `rsync --bwlimit`, press `?`, PageDown, Enter and Escape. | The guide shows reading and selection keys on page two. Enter leaves the guide open. Escape restores the same filtered menu. |
+| Check search keys | Open help on `rsync --force`, type `/`, Ctrl-U and `?q`. Press F1 and Escape, then Escape again. | The first Escape returns to the literal search `?q`. The second restores `--force`. |
+| Search by meaning | Open help after `rsync `, type `/KiB/s`, press Enter, then Shift+D twice. | `Matches unit` stays visible for the bandwidth option at each level. Escape closes without insertion. |
 | Resize while reading | Open a long FFmpeg explanation in Expanded, page down, note a phrase, shrink and grow the terminal. | The phrase stays visible where space permits. The selection, cursor and pending line survive cancellation. |
 
 Repeat with `export CLI_HELP_NARROW_MENU=1` in the disposable shell. Use Right to enter Options and Details when needed and Left to return. Test 60×16, 79×24, 80×24 and a wide 100×24 control. Check a below-minimum resize, recovery, remapped keys and monochrome output for UI work. Use `unset CLI_HELP_NARROW_MENU` to return to the default. Exit the disposable shell from an empty prompt.

@@ -1,6 +1,6 @@
 # Five Bash menu demonstrations
 
-These five recordings show the v0.6.0-alpha candidate running in real interactive Bash sessions. Each uses a different terminal width and height. In the starting lines below, `▏` marks the Readline cursor. Enter in a menu returns to editing. Each recording ends with the command still pending.
+These five recordings show real interactive Bash sessions at different terminal sizes. In the starting lines below, `▏` marks the Readline cursor. Each recording ends with the command still pending.
 
 | Package | User’s task | Capability shown | Capture |
 | --- | --- | --- | --- |
@@ -12,12 +12,14 @@ These five recordings show the v0.6.0-alpha candidate running in real interactiv
 
 The recorder drove the Alt-H shortcut from Bash on Ubuntu 26.04.1 LTS, using Bash 5.3.9 and tmux. The November 27 capture uses the candidate runtime based on `e6dee01`, including the grouped value guidance and phrase-preserving reflow. Each three-level comparison keeps the same option selected and uses Shift+D to advance. APT and Bash used installed-provider discovery. Git, rsync and FFmpeg used the bundled profiles. The menu images show the full pane. Prompt stills crop the empty rows below the cursor. Keystroke captions sit outside the terminal.
 
+The December 17 checkout adds unreleased [match explanations](usage.md#why-an-option-matched) to the five filtered APT screenshots and the Git `--expire` screenshot. All five scenarios were recorded again with the [keyboard reference](usage.md#keyboard-reference) shortcut in the footer. The refresh used APT 3.2.2ubuntu0.1. The six prompt screenshots remained byte-identical.
+
 ## 1. APT · preview a package install
 
 Start at 100×26 with `apt ins▏ 'graphviz'`.
 
 1. **Before.** Show the incomplete verb, cursor and quoted operand.
-2. **Complete the verb.** Press Alt-H, highlight the literal keyword `install`, and capture its selection. Press Enter in the menu.
+2. **Complete the verb.** Press Alt-H. The divider shows `Matches keyword` and the menu underlines `ins` in `install`. Press Enter in the menu.
 3. **Inspect the install options.** At the returned cursor before the quoted name, type `--sim` and a separating space. Move left one character to leave `apt install --sim▏ 'graphviz'`. Reopen with Alt-H and highlight `--simulate`. Keep the `apt install` title in frame. Advance through Detailed and Expanded. Detailed explains how the plan is computed with locking disabled. Expanded decodes the simulated dpkg actions and square brackets, then explains how configuration permissions can affect the result. The install entry in apt(8) points to apt-get(8), which documents the simulation flags. [Captured apt(8) manual](../tests/fixtures/ubuntu-coverage/resolute-apt.txt) · [Captured apt-get(8) manual](../tests/fixtures/ubuntu-coverage/resolute-apt-get.txt)
 4. **Include versions.** Accept the simulation flag, reopen help at the same cursor, and search for `versions`. Highlight `--verbose-versions` among the five matches and read its Detailed explanation. Accept it to leave `apt install --simulate --verbose-versions ▏'graphviz'` ready for editing.
 

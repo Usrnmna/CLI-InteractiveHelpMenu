@@ -2,6 +2,54 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## U2 keyboard reference
+
+The [keyboard reference](usage.md#keyboard-reference) uses the active settings from [load_keys](../cli_help/ui.py). The default guide spans two pages at 60×16 and fits on one at 100×24. The [menu regressions](../tests/test_menu_levels.py) exercise remapped controls, older configurations, long alias lists, preview wording, summary motion, narrow Details, search editing and cancellation.
+
+A cell-recording comparison ran four sequences per layout across all 76 bundled profiles at 60×16. In each pair, one run opened the guide, paged, pressed Enter and closed it. The other continued without opening the guide. All 608 pairs matched in subsequent cells, style spans and selection outcome, including 456 selections and 152 cancellations.
+
+Eight additional monochrome Bash/tmux sessions used 60×16, 79×24, 80×24 and 100×24 with the narrow preview off and on. The custom bindings included `?` for search, `!` and F6 for help, `p` and `n` for paging and `a` for selection. Each session shrank to 59×15, recovered at 60×16 and returned to the opening size. Neither `a` nor Enter accepted an option from the guide. F6 and Escape restored the literal search `!chat`. Cancelling the search restored the opening filter. Closing the browser preserved every wrapped prompt row, the cursor and 80 history markers without executing the command.
+
+The [updated demo](assets/README.md#capture-evidence) checks that closing the guide restores the original rsync menu. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. Only the UI source fingerprint changed relative to U1. Local evidence is under `tests/reports/u2-VpNG4sS2/`.
+
+### Final U2 offline runs
+
+The three unsharded [offline suites](test-selection-plan.md#reproduce-the-paired-offline-baseline) used the same working tree, including the unreleased U1 changes. SHA-256 prefixes were `f1456f6ad827` for `cli_help/ui.py` and `201e34337776` for `config/keys.example.json`. The working-tree diff and [fixture manifests](#final-s2-offline-runs) matched before and after verification. The logs and exit codes are in `tests/reports/u2-VpNG4sS2/full/`. This summary and the roadmap result were added afterward.
+
+| Target | Python | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 3.14.4 | 2,116 | 0 | 3 | 2,833.332 | 0 |
+| noble310 | 3.10.20 | 2,118 | 0 | 1 | 3,180.295 | 0 |
+| noble312 | 3.12.3 | 2,118 | 0 | 1 | 2,853.141 | 0 |
+
+All targets discovered the same 2,119 unique tests. Removing the eight new keyboard reference checks reproduced all 2,111 U1 IDs in order. Skip reasons matched U1. Linux skipped the Windows-only probe. The host also lacked matching captures for rsync 3.5.2 and the installed APT edition.
+
+## U1 search match explanations
+
+At `15a7e07`, a filtered row could appear because of a hidden reference or unit alias with no indication of the reason. [U1](usage.md#why-an-option-matched) identifies the selected match in the divider. Searching for `--archive copy` also checks a phrase spanning the flag and summary. The search string still joins the two fields with a space.
+
+Before and after U1, 20 queries against each of the 76 bundled profiles produced identical ordered flags per category and identical opening selections. The 1,520 comparisons included literal spellings, mixed case, unit aliases, source references, Unicode and missing terms. Both serialized results had SHA-256 `6ff33b89eca906d043e1b623c2cdff5f13f10de4575c260a36b24556ce3babc6`.
+
+Eight focused [menu](../tests/test_menu_levels.py) and [sanitization](../tests/test_terminal_sanitization.py) regressions passed on all three targets. Cell checks covered case folding, combining marks, wide characters, hidden evidence, clipping and summary motion. A monochrome Bash/tmux session checked the underline on `--ar` through 79, 60 and 80 columns. After changing the filter to `KiB/s`, accepting from narrow Details inserted only `--bwlimit=` before the quoted Unicode operand. The cursor stayed after `=` and the command remained pending.
+
+Eight additional Bash/tmux sessions used a custom profile at 60×16, 79×24, 80×24 and 100×24 with the narrow preview off and on. Searching for `STRASSE` underlined both instances of `Straße`. A wide glyph and a combining accent left the following match aligned. Hidden evidence and cross-field phrases produced a reason with no spurious underline. Cancellation preserved the wrapped prompt, cursor and 80 history markers in every session.
+
+The [Bash insertion check](../tests/test_bash_pty.py) now waits for `Filter: checksum` because curses can write the underlined portion of `--checksum` separately. It verifies the full pending line, cursor and nonexecution after the second Enter.
+
+Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. Only two runtime source fingerprints changed in the review. The [refreshed captures](assets/README.md#capture-evidence) show the match reasons during search and after applying a filter. Local evidence is under `tests/reports/u1-rYWMu4RB/`.
+
+### Final U1 offline runs
+
+All three unsharded [offline suites](test-selection-plan.md#reproduce-the-paired-offline-baseline) ran against the same working tree based on `15a7e07`. The SHA-256 prefixes were `ac0d74a25854` for `ui.py` and `bfe6cd9fe54c` for `presentation.py`. The working-tree diff and [fixture manifests](#final-s2-offline-runs) matched before and after the runs. Logs and runner exit codes are in `tests/reports/u1-rYWMu4RB/full/`. This summary and the roadmap result were added after verification.
+
+| Target | Python | Passed | Failures or errors | Skipped | Test seconds | Exit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| host | 3.14.4 | 2,108 | 0 | 3 | 2,830.437 | 0 |
+| noble310 | 3.10.20 | 2,110 | 0 | 1 | 3,157.340 | 0 |
+| noble312 | 3.12.3 | 2,110 | 0 | 1 | 2,841.908 | 0 |
+
+Each run discovered the same 2,111 unique test IDs. Removing the eight new U1 checks reproduced all 2,103 S3 IDs in order. Skip reasons matched S3. Linux skipped the Windows-only probe, and the host lacked matching captures for rsync 3.5.2 and the installed APT edition.
+
 ## S3 AWS description boundaries
 
 At `45eb852`, the [normalized captures](../tests/fixtures/help/captured.json) retained selected lines under `Options:` without the original example heading. For `aws s3 cp`, the generic reader interpreted 14 lines as declarations. Merging repeated flags placed output labels in all three descriptions, including `--include`, and shell continuations in `--exclude` and `--recursive`. Full manuals already used section boundaries.

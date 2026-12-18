@@ -8,7 +8,7 @@ profiles, perform I/O or inspect a pending command.
 from dataclasses import dataclass
 from functools import cached_property
 from bash_builtins import focused_topic
-from menu_units import expanded_rules, prose_aliases, unit_index
+from menu_units import PROSE_ALIAS_QUERIES, expanded_rules, prose_aliases, search_alias, unit_index
 import re
 
 from value_semantics import ValueContext, ValueSemanticsError, format_value_semantics
@@ -50,11 +50,52 @@ class OptionText:
     positional: ValueText = ValueText()
     positional_label: str = ""
     argument_rule: str = ""
+    source_notes: tuple[str, ...] = ()
 
     @cached_property
     def prose_units(self):
         """Index explicit operational units on the first unit search in this open menu."""
         return prose_aliases(" ".join(terminal_prose(line) for line in self.original.splitlines()))
+
+    def matches_unit(self, alias):
+        """Use the same case-sensitive unit aliases for filtering and explanation."""
+        return alias in self.aliases or (alias in PROSE_ALIAS_QUERIES and alias in self.prose_units)
+
+    def match_reason(self, option, query):
+        """Explain one selected result without exposing evidence or changing search order.
+
+        Prefer the declaration and recognized units over incidental prose hits.
+        Only the selected row needs the distinction between prose and source text.
+        """
+        needle = query.casefold()
+        if needle in option["flag"].casefold():
+            return "keyword" if option.get("kind") == "keyword" else "flag"
+        if needle in option.get("argument", "").casefold():
+            return "argument"
+        if self.matches_unit(search_alias(query)):
+            return "unit"
+        if needle in self.summary.casefold():
+            return "summary"
+        source_hit = any(needle in note.casefold() for note in self.source_notes)
+        for field in ("summary", "detail"):
+            for line in option.get(field, "").splitlines():
+                if needle not in line.casefold():
+                    continue
+                if needle in terminal_prose(line).casefold():
+                    return "summary" if field == "summary" else "details"
+                source_hit = True
+        if any(needle in line.casefold() and needle in terminal_prose(line).casefold() for line in self.details):
+            return "details"
+        for value in (self.numerical, self.positional):
+            for line in value.searchable_lines:
+                if needle not in line.casefold():
+                    continue
+                if not line.startswith(("Applies to:", "Subject:")) and needle in terminal_prose(line).casefold():
+                    return "details"
+                source_hit = True
+        # Legacy search joins adjacent fields with spaces, so a phrase can
+        # match even when no single field contains the entire query.
+        return "source" if source_hit else "across fields"
 
     @cached_property
     def prose(self):
@@ -426,4 +467,4 @@ def option_text(profile, category, option, *, positional=None, shared_values=Non
         original = focused_topic(profile["command"][1], option_label(option), source) or original
     return OptionText(compact, tuple(lines), " ".join(searchable).casefold(), list_hint, notice, summary,
                       aliases, numerical.group if not notice else (), original, numerical, positional,
-                      repeated, argument_rule)
+                      repeated, argument_rule, notes)

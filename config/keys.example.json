@@ -17,6 +17,7 @@
     "detail_down": ["]"],
     "detail_page": ["space"],
     "cycle_detail": ["D"],
-    "toggle_summary_scroll": ["m"]
+    "toggle_summary_scroll": ["m"],
+    "keyboard_help": ["?", "f1"]
   }
 }

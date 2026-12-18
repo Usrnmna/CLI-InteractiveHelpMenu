@@ -100,6 +100,10 @@ flowchart TD
     R --> W["Wait up to 150 ms for input"]
     W -->|"Timeout, same geometry"| W
     W -->|"Resize"| R
+    W -->|"Guide key"| G["Show shortcuts for this screen"]
+    G -->|"Page or resize"| G
+    G -->|"Close guide"| R
+    G -->|"Ctrl-C"| E
     W -->|"Navigation, search or level key"| U["Update selection, focus, filter, detail level or scroll"]
     U --> R
     W -->|"Accept or cancel"| E["Return selection or close"]
@@ -115,6 +119,25 @@ The timeout lets it detect resizes when Bash process substitution prevents
 delivery of the resize signal. A timeout at the same terminal size reuses the visible frame and its page capacity. The browser runs on the helper's main thread. When the helper exits,
 its profile objects and formatted text are released, and the discovery cache
 can survive on disk for the next request.
+
+Filtering and the selected row's explanation share `OptionText.matches_unit`.
+Only the selected result needs `match_reason`. It checks the declaration,
+unit aliases, prose and source evidence, including phrases spanning fields in
+the original search string. It never adds evidence to the visible text.
+Both layouts use the existing divider for the reason. After clipping and
+wrapping, `emphasize_matches` maps case-folded offsets back to terminal cells
+and changes their attributes with `chgat`. A scrolling summary repeats this
+step on its current slice. Neither step issues a discovery request or edits
+the selected option.
+
+The [keyboard reference](usage.md#keyboard-reference) uses the effective
+`load_keys` mapping. The input loop keeps a separate guide page index,
+pauses summary motion and routes input to the guide until it closes.
+Search editing retains priority for printable text and fixed editing keys.
+Resizes reflow the guide without moving the underlying selection or Details
+anchor. Closing resumes the summary timer and redraws the saved browser or
+search at the current dimensions.
+
 [Browser and input loop](../cli_help/ui.py) · [Option presentation](../cli_help/presentation.py) · [Unit aliases](../cli_help/menu_units.py)
 
 ## Adding support

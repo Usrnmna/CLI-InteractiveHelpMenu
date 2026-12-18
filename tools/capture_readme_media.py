@@ -273,6 +273,14 @@ def capture_rsync(folder, demonstration):
         frame("Alt-H, Ctrl-U | Browse the Transfer category in Simple view", 2500,
               required=("Simple   Shift+D change view", "Category 1/13 | Transfer", "1/4", "> --archive", "Copy a tree with its metadata"),
               absent=("Filter: --",)).save(OUTPUT / "help-browser.png")
+        opening = terminal.screen.display.copy()
+        terminal.send("?", "Keyboard reference")
+        frame("? | Review the active keys, then press Escape to return", 4000,
+              required=("Keyboard reference", "Navigation", "Filtering", "Reading",
+                        "Accept or cancel", "Shift+D", "Space", "F1", "Esc close"))
+        terminal.send("\x1b", "Interactive help")
+        if terminal.screen.display != opening:
+            raise RuntimeError("Closing the keyboard reference changed the opening menu")
         terminal.send("\tlllll")
         frame("Tab, Right x5 | Focus categories and browse Output", 1800,
               required=("CATEGORIES *", "Category 6/13", "--progress", "--stats"))
@@ -292,9 +300,9 @@ def capture_rsync(folder, demonstration):
         frame("Shift+D | Expanded shows the bare rate and supported suffixes", 2800,
               required=("Expanded   Shift+D change view", "2/38", "> --bwlimit=RATE", "1024 bytes/second", "Input NK or NKiB", "Lines 1–11/", "Input NGB · GB/s")
               ).save(OUTPUT / "numerical-guidance.png")
-        terminal.send("/bytes/second\n")
-        frame("Search bytes/second | Find displayed numerical meaning", 2200,
-              required=("Filter: bytes/second", "--bwlimit=", "1024 bytes/second"))
+        terminal.send("/KiB/s\n")
+        frame("Search KiB/s | Matches unit explains why the bandwidth option appears", 2200,
+              required=("Filter: KiB/s", "Matches unit", "--bwlimit=", "1024 bytes/second"))
         terminal.send("\n", "\x1b[?1049l")
         terminal.check_buffer(RSYNC_PREFIX + "--bwlimit=")
         terminal.send("5000 ")
@@ -304,10 +312,10 @@ def capture_rsync(folder, demonstration):
         terminal.send("\x1bh", "Interactive help")
         terminal.send("/--exclude=")
         frame("Alt-H, /, --exclude= | Search another category without losing input", 2000,
-              required=("Search: --exclude=", "> --exclude=PATTERN", "Filtering (1)", "1/1"))
+              required=("Search: --exclude=", "Matches flag", "> --exclude=PATTERN", "Filtering (1)", "1/1"))
         terminal.send("\n")
         frame("Enter applies the filter | A second Enter selects the option", 900,
-              required=("Filter: --exclude=", "--exclude="))
+              required=("Filter: --exclude=", "Matches flag", "--exclude="))
         terminal.send("\n", "\x1b[?1049l")
         terminal.check_buffer(RSYNC_PREFIX + "--bwlimit=5000 --exclude=")
         final_line = RSYNC_PREFIX + "--bwlimit=5000 --exclude='*.tmp' " + RSYNC_PATHS + " "

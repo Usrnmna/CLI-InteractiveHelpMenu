@@ -3,6 +3,7 @@
 from copy import copy
 import curses
 from dataclasses import dataclass, field
+from itertools import zip_longest
 import math
 import os
 import re
@@ -11,7 +12,7 @@ import time
 import unicodedata
 
 from core import HelpError, read_json
-from menu_units import PROSE_ALIAS_QUERIES, search_alias
+from menu_units import search_alias
 from presentation import option_label, option_text, terminal_prose, value_text
 from terminal_text import strip_terminal_sequences
 
@@ -24,7 +25,7 @@ DEFAULT_KEYS = {
     "focus": ["tab"], "accept": ["enter"], "cancel": ["esc", "ctrl-c", "q"],
     "search": ["/"], "clear_search": ["ctrl-u"],
     "detail_up": ["["], "detail_down": ["]"], "detail_page": ["space"], "cycle_detail": ["D"],
-    "toggle_summary_scroll": ["m"],
+    "toggle_summary_scroll": ["m"], "keyboard_help": ["?", "f1"],
 }
 
 NAMED_KEYS = {
@@ -32,7 +33,7 @@ NAMED_KEYS = {
     "left": curses.KEY_LEFT, "right": curses.KEY_RIGHT,
     "pageup": curses.KEY_PPAGE, "pagedown": curses.KEY_NPAGE,
     "home": curses.KEY_HOME, "end": curses.KEY_END,
-    "space": " ", "f6": curses.KEY_F6, "tab": "\t", "enter": "\n", "esc": "\x1b",
+    "space": " ", "f1": curses.KEY_F1, "f6": curses.KEY_F6, "tab": "\t", "enter": "\n", "esc": "\x1b",
     "ctrl-c": "\x03", "ctrl-u": "\x15",
 }
 
@@ -48,6 +49,12 @@ def load_keys(path: Path | None = None) -> dict:
             if action not in bindings:
                 raise HelpError(f"Unknown key action: {action}")
             bindings[action] = keys
+        # Preserve older configurations that already use ? for search.
+        if "keyboard_help" not in document["keys"]:
+            bindings["keyboard_help"] = [
+                key for key in DEFAULT_KEYS["keyboard_help"]
+                if not any(isinstance(values, list) and key in values for values in document["keys"].values())
+            ]
         # Preserve older bindings that already assign m to another action.
         if "toggle_summary_scroll" not in document["keys"] and any(
                 isinstance(values, list) and "m" in values for values in document["keys"].values()):
@@ -149,11 +156,10 @@ class Browser:
         if not query:
             return rows.copy()
         alias = search_alias(self.query)
-        scan_prose = alias in PROSE_ALIAS_QUERIES
         matches = []
         for option in rows:
             view = self.text(option)
-            if query in view.searchable or alias in view.aliases or (scan_prose and alias in view.prose_units):
+            if query in view.searchable or view.matches_unit(alias):
                 matches.append(option)
         return matches
 
@@ -280,9 +286,11 @@ class SummaryScroll:
         self.deadline = None
         self.frames = None
         self.visible = ""
+        self.query = ""
 
-    def select(self, target, now):
+    def select(self, target, now, query=""):
         """Restart after a changed selection or layout, measured from its opening frame."""
+        self.query = query
         if target == self.target:
             return
         self.target = target
@@ -299,6 +307,7 @@ class SummaryScroll:
         _, row, column, width, _ = self.target
         padding = width - sum(map(cell_width, self.visible))
         write(screen, row, column, self.visible + " " * padding, width, curses.A_REVERSE)
+        emphasize_matches(screen, row, column + 1, self.visible[1:].removesuffix("…"), self.query, curses.A_REVERSE)
 
     def tick(self, screen, now):
         """Advance a due frame once and stop polling the animation after the last slice."""
@@ -349,6 +358,56 @@ def write(screen, row, column, text, width, attribute=0):
         screen.addnstr(row, column, clipped, len(clipped), attribute)
     except curses.error:
         pass
+
+
+def emphasize_matches(screen, row, column, text, query, attribute=0):
+    """Style complete literal hits in one sanitized, visible field without rewriting its cells.
+
+    Case folding can expand one character into several. Map each folded position
+    to its original cell range, including both cells of wide glyphs and the base
+    of a combining mark. The row marker and clipping indicators are outside text.
+    """
+    if not query:
+        return
+    needle = query.casefold()
+    folded = text.casefold()
+    index = folded.find(needle)
+    if index < 0:
+        return
+    cells = []
+    start = end = column
+    for char in text:
+        size = cell_width(char)
+        if size:
+            start, end = end, end + size
+        cells.extend([(start, end)] * len(char.casefold()))
+    while index >= 0:
+        left = cells[index][0]
+        right = cells[index + len(needle) - 1][1]
+        try:
+            if right > left:
+                screen.chgat(row, left, right - left, attribute | curses.A_BOLD | curses.A_UNDERLINE)
+        except curses.error:
+            # A resize may invalidate the previous draw before the next poll.
+            return
+        index = folded.find(needle, index + len(needle))
+
+
+def draw_match_rule(screen, row, column, width, browser, option):
+    """Use the existing divider for a selected match reason without displacing the count."""
+    reason = ""
+    if option and browser.query:
+        reason = " Matches " + browser.text(option).match_reason(option, browser.query) + " "
+    if not reason:
+        write(screen, row, column, "━" * width, width)
+        return
+    if len(reason) + 2 > width:
+        write(screen, row, column, reason.strip(), width, curses.A_BOLD | browser.section_color)
+        return
+    write(screen, row, column, "━", 1)
+    write(screen, row, column + 1, reason, len(reason), curses.A_BOLD | browser.section_color)
+    remaining = width - len(reason) - 1
+    write(screen, row, column + 1 + len(reason), "━" * remaining, remaining)
 
 
 def option_label_width(category, budget):
@@ -489,6 +548,125 @@ def detail_page_hint(browser, keys):
     return key_pair(keys, "detail_up", "detail_down"), "scroll"
 
 
+def reference_label(key):
+    """Format one configured key, distinguishing shifted letters and named keys."""
+    if len(key) == 1 and "A" <= key <= "Z":
+        return "Shift+" + key
+    return {"up": "↑", "down": "↓", "left": "←", "right": "→", " ": "Space",
+            "pageup": "PageUp", "pagedown": "PageDown", "ctrl-c": "Ctrl-C",
+            "ctrl-u": "Ctrl-U"}.get(key, key.capitalize() if key in NAMED_KEYS else key)
+
+
+def help_bindings(keys, searching):
+    """Exclude printable characters and fixed editing keys during search."""
+    return [name for name in keys["keyboard_help"] if not searching or (
+        name in NAMED_KEYS and name not in ("space", "enter", "ctrl-u"))]
+
+
+def keyboard_sections(browser, keys, page, preview, searching):
+    """Describe the effective controls for the current pane, compact page or search."""
+    def labels(action):
+        return " ".join(map(reference_label, keys[action]))
+
+    def pair(first, second):
+        return labels(first) + " / " + labels(second)
+
+    navigation = [
+        (pair("up", "down"), "Move up / down"),
+        (pair("page_up", "page_down"), "Previous / next list page"),
+        (pair("first", "last"), "First / last item"),
+    ]
+    if page == "details":
+        navigation = [(pair("previous_category", "focus"), "Back to Options")]
+    elif page == "categories":
+        navigation.append((pair("next_category", "focus"), "Open Options"))
+    elif page == "options":
+        navigation.extend([(pair("previous_category", "focus"), "Back to Categories"),
+                           (labels("next_category"), "Open Details")])
+    else:
+        navigation.extend([(pair("previous_category", "next_category"), "Previous / next category"),
+                           (labels("focus"), "Switch Categories and Options")])
+
+    filtering = [(labels("search"), "Edit filter"),
+                 (labels("clear_search"), "Clear applied filter"),
+                 ("Enter / Esc", "Apply search / restore previous view"),
+                 ("Backspace / Ctrl-U", "In search, delete / clear text")]
+    reading = [(labels("cycle_detail"), "Simple → Detailed → Expanded")]
+    if "toggle_summary_scroll" in keys:
+        motion = "on" if browser.scroll_summaries else "off"
+        reading.append((labels("toggle_summary_scroll"), f"Toggle summary motion ({motion})"))
+    reading.append((pair("detail_up", "detail_down"), "Scroll Details up / down one line"))
+    if "detail_page" in keys:
+        reading.append((labels("detail_page"), "Next Details page, then back to top"))
+
+    categories = page == "categories" or (not page and browser.focus == "categories")
+    accept = "Open Options" if categories else "Inspect selected option" if preview else "Insert selected option"
+    cancel = dict.fromkeys([*keys["cancel"], "esc", "ctrl-c"])
+    finish = [(labels("accept"), accept),
+              (" ".join(map(reference_label, cancel)), "Cancel menu outside search"),
+              (" ".join(map(reference_label, help_bindings(keys, searching))), "Open or close this guide")]
+    # Narrow Details has no search editor. During editing, show fixed keys first.
+    if searching:
+        filtering = filtering[2:] + filtering[:2]
+    filters = ("Filtering" if page != "details" else "Filtering from Options", filtering)
+    move = ("Navigation", navigation)
+    sections = [filters, move] if searching else [move, filters]
+    return sections + [("Reading", reading), ("Accept or cancel", finish)]
+
+
+def draw_keyboard_help(screen, browser, keys, preview, searching, index):
+    """Page complete shortcut groups where possible and clamp the page after resize.
+
+    Only the guide is drawn. The underlying browser and its reading anchor stay
+    untouched until the next normal frame. Return the visible page and page count.
+    """
+    height, width = screen.getmaxyx()
+    screen.erase()
+    if height < 16 or width < 60:
+        write(screen, 0, 0, "Resize to at least 60 columns x 16 rows. Esc closes help.", width - 1)
+        screen.refresh()
+        return index, index + 1
+    page = browser.compact_page if browser.guided and width < 80 else None
+    context = "Search" if searching else (page or browser.focus).capitalize()
+    capacity = height - 4
+    column = 22
+    pages = [[]]
+    for title, bindings in keyboard_sections(browser, keys, page, preview, searching):
+        lines = []
+        for names, description in bindings:
+            shortcuts = wrap_cells(names, column - 3)
+            meanings = wrap_cells(description, width - column - 1)
+            lines.extend(zip_longest(shortcuts, meanings, fillvalue=""))
+        if pages[-1] and len(pages[-1]) + 1 + len(lines) > capacity:
+            pages.append([])
+        pages[-1].append((title, None))
+        for line in lines:
+            if len(pages[-1]) == capacity:
+                pages.append([(title, None)])
+            pages[-1].append(line)
+
+    index = min(index, len(pages) - 1)
+    counter = f"{index + 1}/{len(pages)}"
+    write(screen, 0, 0, "Keyboard reference · " + context, width - len(counter) - 2, curses.A_BOLD)
+    write(screen, 0, width - len(counter) - 1, counter, len(counter))
+    for row in (1, height - 2):
+        write(screen, row, 0, "━" * (width - 1), width - 1)
+    for row, (label, meaning) in enumerate(pages[index], 2):
+        if meaning is None:
+            write(screen, row, 0, label, width - 1, curses.A_BOLD | browser.section_color)
+        else:
+            write(screen, row, 1, label, column - 2, curses.A_BOLD | browser.key_color)
+            write(screen, row, column, meaning, width - column - 1)
+    hints = [("Esc", "close")]
+    if len(pages) > 1:
+        paging = "/".join(reference_label(keys[k][0]) for k in ("page_up", "page_down"))
+        hints.append((paging, "pages"))
+    hints.append(("Ctrl-C", "cancel menu"))
+    draw_hints(screen, height - 1, width - 1, hints, browser.key_color)
+    screen.refresh()
+    return index, len(pages)
+
+
 def draw_controls(screen, row, width, browser, keys, searching, preview, scrolling):
     """Fit whole key hints by priority, leaving a gutter between neighboring actions."""
     if searching:
@@ -501,11 +679,18 @@ def draw_controls(screen, row, width, browser, keys, searching, preview, scrolli
             hints.append(detail_page_hint(browser, keys))
         hints.extend([(key_pair(keys, "previous_category", "next_category"), "category"),
                       (keys["search"][0], "search"), (keys["focus"][0], "focus")])
-    draw_hints(screen, row, width, hints, browser.key_color)
+    draw_hints(screen, row, width, hints, browser.key_color, help_bindings(keys, searching))
 
 
-def draw_hints(screen, row, width, hints, color):
-    """Draw complete shortcuts with bold keycaps and three-cell gutters."""
+def draw_hints(screen, row, width, hints, color, shortcuts=()):
+    """Reserve the right edge for the guide, then fit whole hints in priority order."""
+    if shortcuts:
+        shortcut = reference_label(shortcuts[0])
+        label = shortcut + " keys"
+        size = sum(map(cell_width, label))
+        write(screen, row, width - size, label, size)
+        write(screen, row, width - size, shortcut, size, curses.A_BOLD | color)
+        width -= size + 2
     x = 0
     for key, action in hints:
         label = (key + " " + action).rstrip()
@@ -812,6 +997,31 @@ def level_guidance(view, level):
     return ()
 
 
+def draw_option_row(screen, browser, item, row, column, width, fw, selected, searching, group=()):
+    """Draw a declaration and summary with independent selection, motion and match styles."""
+    flag = ellipsize_cells(option_label(item), fw)
+    summary_column = column + fw + 4
+    summary = browser.visible_summary(item, row_summary(browser.text(item), group), row, summary_column,
+                                      width - fw - 4, selected and browser.focus == "options" and not searching)
+    attr = curses.A_REVERSE if selected else 0
+    marker = "> " if selected else "  "
+    text = marker + flag + " " * (fw - sum(map(cell_width, flag)) + 2) + summary
+    write(screen, row, column, text, width, attr)
+    flag_attr = attr if selected else curses.A_BOLD | browser.accent
+    if not selected:
+        write(screen, row, column + 2, flag, fw, flag_attr)
+    emphasize_matches(screen, row, column + 2, flag.removesuffix("…"), browser.query, flag_attr)
+    emphasize_matches(screen, row, summary_column, summary.removesuffix("…"), browser.query, attr)
+
+
+def draw_detail_line(screen, row, line, width, query):
+    """Keep the existing section and term styling, emphasizing visible filter hits last."""
+    write(screen, row, 0, line.text, width)
+    for column, word, attr in line.highlights:
+        write(screen, row, column, word, width - column, attr)
+    emphasize_matches(screen, row, 0, line.text, query)
+
+
 def draw_compact(screen, browser, keys, searching, preview):
     """Show one step of category selection, option selection or reading below 80 columns."""
     height, width = screen.getmaxyx()
@@ -836,7 +1046,7 @@ def draw_compact(screen, browser, keys, searching, preview):
         write(screen, 1, width - len(position), position, len(position))
     heading_width = width - len(position) - 2 if position else width
     write(screen, 1, 0, ellipsize_cells(heading, heading_width), heading_width, curses.A_BOLD | browser.section_color)
-    write(screen, 2, 0, "━" * width, width)
+    draw_match_rule(screen, 2, 0, width, browser, selected if page != "categories" else None)
     start, stop = 4, height - 3  # Keep a blank row inside each horizontal boundary.
     capacity = (stop - start + 1) // 2
     key = lambda action: keys[action][0]
@@ -846,8 +1056,10 @@ def draw_compact(screen, browser, keys, searching, preview):
     accept = "inspect" if preview else "insert"
     if page == "details":
         heading = option_label(selected) if selected else category["name"]
-        write(screen, start - 1, 0, ellipsize_cells(heading, width), width, curses.A_BOLD | browser.accent)
+        visible = ellipsize_cells(heading, width)
+        write(screen, start - 1, 0, visible, width, curses.A_BOLD | browser.accent)
         if selected:
+            emphasize_matches(screen, start - 1, 0, visible.removesuffix("…"), browser.query, browser.accent)
             view = browser.text(selected)
             paragraphs = list(level_guidance(view, browser.level))
             if not paragraphs:
@@ -865,9 +1077,7 @@ def draw_compact(screen, browser, keys, searching, preview):
         last = max(0, len(lines) - body)
         offset = browser.position_details(lines, body, (width + 1, height))
         for row, line in enumerate(lines[offset:offset + body], start):
-            write(screen, row, 0, line.text, width)
-            for column, word, attr in line.highlights:
-                write(screen, row, column, word, width - column, attr)
+            draw_detail_line(screen, row, line, width, browser.query if selected else "")
         hints = [(back, "back")]
         if last:
             hints.append(detail_page_hint(browser, keys))
@@ -881,16 +1091,13 @@ def draw_compact(screen, browser, keys, searching, preview):
         fw = option_label_width(category, width) if options and not picking else 0
         for i, item in enumerate(entries[first:first + capacity], first):
             row = start + 2 * (i - first)
-            label = item["name"] if picking else ellipsize_cells(option_label(item), fw)
-            prefix = "> " if i == index else "  "
-            text = prefix + label
             if not picking:
-                summary = browser.visible_summary(item, row_summary(browser.text(item), ()), row,
-                                                  fw + 4, width - fw - 4, i == index and not searching)
-                text += " " * (fw - sum(map(cell_width, label)) + 2) + summary
+                draw_option_row(screen, browser, item, row, 0, width, fw, i == index, searching)
+                continue
+            text = ("> " if i == index else "  ") + item["name"]
             write(screen, row, 0, ellipsize_cells(text, width), width, curses.A_REVERSE if i == index else 0)
             if i != index:
-                write(screen, row, 2, label, width - 2, curses.A_BOLD | (browser.section_color if picking else browser.accent))
+                write(screen, row, 2, item["name"], width - 2, curses.A_BOLD | browser.section_color)
         if not entries:
             write(screen, start, 0, "No matches. Clear the filter or go back.", width)
         hints = [(move, "move" if picking or width >= 65 else "")]
@@ -906,7 +1113,7 @@ def draw_compact(screen, browser, keys, searching, preview):
     if searching:
         hints = [("enter", "apply"), ("esc", "restore")]
     write(screen, height - 2, 0, "━" * width, width)
-    draw_hints(screen, height - 1, width, hints, browser.key_color)
+    draw_hints(screen, height - 1, width, hints, browser.key_color, help_bindings(keys, searching))
     return capacity
 
 
@@ -917,7 +1124,7 @@ def draw(screen, browser: Browser, keys, searching=False, preview=False, scroll=
         scroll.paint(screen)
     screen.refresh()
     if scroll:
-        scroll.select(browser.summary_field, time.monotonic())
+        scroll.select(browser.summary_field, time.monotonic(), browser.query)
     return capacity
 
 
@@ -1008,10 +1215,11 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
         name = pane.upper() + (" *" if browser.focus == pane else "")
         write(screen, 3, x, name, span, curses.A_BOLD | browser.section_color)
         rule = span - len(name) - 1
-        write(screen, 3, x + len(name) + 1, "━" * rule, rule)
+        draw_match_rule(screen, 3, x + len(name) + 1, rule, browser, option if pane == "options" else None)
     write(screen, 3, width - len(count) - 1, count, len(count))
     if note:
         write(screen, 4, left, note, budget)
+        emphasize_matches(screen, 4, left, note, browser.query)
     start = max(0, browser.category - capacity + 1)
     for index, c in enumerate(browser.profile["categories"][start:start + capacity], start):
         y = top + (index - start) * 2
@@ -1023,17 +1231,7 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
         write(screen, y, 0, text, left - 3, (curses.A_BOLD | browser.section_color) if selected else 0)
     for i, item in enumerate(options[first:first + capacity], first):
         y = top + (i - first) * 2
-        selected = i == browser.selected
-        flag = ellipsize_cells(option_label(item), fw)
-        attr = curses.A_REVERSE if selected else 0
-        marker = "> " if selected else "  "
-        text = row_summary(browser.text(item), group)
-        visible = browser.visible_summary(item, text, y, left + fw + 4, description_width,
-                                          selected and browser.focus == "options" and not searching)
-        row = marker + flag + " " * (fw - sum(map(cell_width, flag)) + 2) + visible
-        write(screen, y, left, row, budget, attr)
-        if not selected:
-            write(screen, y, left + 2, flag, fw, curses.A_BOLD | browser.accent)
+        draw_option_row(screen, browser, item, y, left, budget, fw, i == browser.selected, searching, group)
     if not options:
         write(screen, top, left, "No matches. Clear the filter or change category.", budget)
     offset = browser.position_details(lines, body, (width, height))
@@ -1051,12 +1249,12 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
               header_width, curses.A_BOLD)
         if option_heading and browser.accent:
             write(screen, end, 0, heading, header_width, curses.A_BOLD | browser.accent)
+        if option_heading:
+            emphasize_matches(screen, end, 0, heading.removesuffix("…"), browser.query, browser.accent)
         if counter:
             write(screen, end, width - 1 - len(counter), counter, len(counter))
         for y, line in enumerate(page, end + 1):
-            write(screen, y, 0, line.text, width - 1)
-            for column, word, attr in line.highlights:
-                write(screen, y, column, word, width - 1 - column, attr)
+            draw_detail_line(screen, y, line, width - 1, browser.query if browser.focus == "options" and option else "")
     write(screen, height - 2, 0, "━" * (width - 1), width - 1)
     draw_controls(screen, height - 1, width - 1, browser, keys, searching, preview, body < len(lines))
     for y in range(3, end):
@@ -1082,6 +1280,7 @@ def run_browser(screen, profile, query, keys, preview=False):
     scroll = SummaryScroll()
     browser.scroll_summaries = os.environ.get("CLI_HELP_SCROLL_SUMMARIES", "1") == "1"
     search_origin = None
+    guide_page = None
     drawn_size = None
     while True:
         # A helper launched through Bash process substitution may not receive
@@ -1093,13 +1292,17 @@ def run_browser(screen, profile, query, keys, preview=False):
             curses.resizeterm(*geometry)
             drawn_size = None
         if geometry != drawn_size:
-            rows = draw(screen, browser, keys, search_origin is not None, preview, scroll)
+            if guide_page is None:
+                rows = draw(screen, browser, keys, search_origin is not None, preview, scroll)
+            else:
+                guide_page, guide_count = draw_keyboard_help(
+                    screen, browser, keys, preview, search_origin is not None, guide_page)
             drawn_size = geometry
-        if scroll.deadline is not None:
+        if guide_page is None and scroll.deadline is not None:
             scroll.tick(screen, time.monotonic())
         # Keep polling geometry while waiting for the next animation frame.
         wait = 150
-        if scroll.deadline is not None:
+        if guide_page is None and scroll.deadline is not None:
             wait = min(wait, max(1, math.ceil((scroll.deadline - time.monotonic()) * 1000)))
         screen.timeout(wait)
         try:
@@ -1110,6 +1313,23 @@ def run_browser(screen, profile, query, keys, preview=False):
         drawn_size = None
         if key == curses.KEY_RESIZE:
             continue
+        action = actions.get(key)
+        if key == "\x03":
+            return None
+        if guide_page is not None:
+            # Consume all guide input here. In particular, accept never reaches
+            # the menu, and a paused summary resumes on the same slice.
+            if key == "\x1b" or action in ("cancel", "keyboard_help"):
+                guide_page = None
+                if scroll.deadline is not None:
+                    scroll.deadline += time.monotonic() - guide_opened
+            elif action in ("page_down", "down"):
+                guide_page = min(guide_page + 1, guide_count - 1)
+            elif action in ("page_up", "up"):
+                guide_page = max(guide_page - 1, 0)
+            elif action == "detail_page":
+                guide_page = (guide_page + 1) % guide_count
+            continue
         if search_origin is not None:
             if key in ("\n", "\r", curses.KEY_ENTER):
                 search_origin = None
@@ -1117,19 +1337,21 @@ def run_browser(screen, profile, query, keys, preview=False):
                 # Redraw at the current size using the original reading anchor.
                 browser, scroll = search_origin
                 search_origin = None
-            elif key == "\x03":
-                return None
             elif key in ("\x7f", "\b", curses.KEY_BACKSPACE):
                 browser.set_query(browser.query[:-1])
             elif key == "\x15":
                 browser.set_query("")
             elif isinstance(key, str) and key.isprintable():
                 browser.set_query(browser.query + key)
+            elif action == "keyboard_help":
+                guide_page, guide_opened = 0, time.monotonic()
             continue
-        action = actions.get(key)
-        if action == "cancel" or key in ("\x1b", "\x03"):
+        if action == "cancel" or key == "\x1b":
             return None
         if screen.getmaxyx()[0] < 16 or screen.getmaxyx()[1] < 60:
+            continue
+        if action == "keyboard_help":
+            guide_page, guide_opened = 0, time.monotonic()
             continue
         if action == "toggle_summary_scroll":
             browser.scroll_summaries = not browser.scroll_summaries
