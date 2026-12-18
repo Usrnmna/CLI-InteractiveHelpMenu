@@ -2,9 +2,30 @@
 
 ## Remaining work
 
-The [development recommendations](docs/development-recommendations.md) include a reproducible initial-selection survey, proposed improvements and manual and automated verification steps. This roadmap tracks active scope and decisions.
+The [development recommendations](docs/development-recommendations.md#choose-a-task) give the order of work, reproduction steps, acceptance criteria and test selections for maintainers and agents. The checklist below tracks proposals and dependencies. Completed work and earlier release obligations remain in Phases 1–5.
 
-Phases 1–4 clear release follow-ups, decisions and focused verification. Provider evidence review can proceed alongside navigation review. Phase 5 verifies the changes accepted for the same batch. A missing provider, unapproved change or deferred experiment can stay open with its reopening condition while a ready batch advances.
+**Current state at `5efbcf6`.** S1–S3, U1–U3, P1, V1–V3 and L1–L4 within the approved Linux Zsh scope are implemented in the development checkout. The [latest three-target run](docs/audit-history.md#final-l2-and-l4-offline-runs) discovered 2,176 tests per target with no failures. The checkout still reports `0.6.0-alpha`. The new work is unreleased. Keep Bash and the split layout as defaults.
+
+### Next coordinated milestone
+
+**Start with E1 and E2.** The December 17 review reproduced both edits in the menu model and in private Bash and Zsh terminal sessions. No pending command ran. Treat these findings as priorities for the next candidate.
+
+- [ ] [E1 · Preserve an active delimiter](docs/development-recommendations.md#e1-preserve-an-active-delimiter). With the cursor after `--`, Enter can turn `rsync -- --delete` into `rsync --archive --delete`. Protect positional words and keep trailing prefix completion usable. Verify passive explanations and exact editor restoration.
+- [ ] [E2 · Preserve required operands](docs/development-recommendations.md#e2-keep-required-values-with-their-option). Replacing `-n` with `--oneline` in `git log -n 10 HEAD` leaves `10` behind. Verify the final edit across direct selection, favourites and Git actions. Cover FFmpeg, multi-value forms and quoted suffixes.
+- [ ] [E3 · Verify both shell integrations](docs/development-recommendations.md#e3-shell-integration-checks). Repeat the boundary cases through Readline and ZLE. Check shared favourites across sessions, shell-specific wording, restored bindings and migration from a Bash-only manifest.
+- [ ] [R1 · Qualify the combined release](docs/development-recommendations.md#r1-qualify-the-combined-release). After the maintainer decides scope, use shipping-order versioning. `0.7.0-alpha` is suggested only if these workflows ship together. Require two matching builds and installed checks on the first artifact set. Commits, tagging and publication remain maintainer decisions.
+
+Use [one combined matrix](#how-to-audit-a-batch) when the fixes and release inputs are ready together. If the candidate is deferred, verify the fixes independently. A later release still requires checks against its own artifacts.
+
+### Subsequent proposals
+
+- [ ] [U4 · Exact search jump](docs/development-recommendations.md#u4-jump-to-an-exact-search-result). A literal-query survey found 1,593 differing first selections among 6,487 rows, including 498 in another category. Offer an explicit jump while retaining existing filter order and cancellation.
+- [ ] [U5 · Saved option feedback](docs/development-recommendations.md#u5-make-saved-options-visible). Show whether the current option is saved and what pressing the toggle will do. Test with Git marks, narrow screens, unavailable storage and other sessions. Combine U4 and U5 menu checks.
+- [ ] [V4 · Reviewed Git color choices](docs/development-recommendations.md#v4-extend-reviewed-values-to-git-log-color). Check `git log --color` on both packaged clients before extending the layout chooser. Keep free-form values and other providers out of this proposal.
+- [ ] [P2 · Trace startup](docs/development-recommendations.md#p2-measure-startup-before-changing-the-renderer). Measure imports and full profile loading against real first frames in both shells. Retain only measured improvements that preserve configuration checks, identity and later interactions.
+- [ ] [T1 · Pilot focused fzf tests](docs/development-recommendations.md#t1-expand-focused-test-selection). Audit all consumers and target fixtures, compare selected IDs and outcomes with the next matching full run and report measured savings. Retain the fallback for shared or uncertain changes.
+
+Provider work remains [evidence-dependent](#unresolved-provider-findings). Keep the existing [performance and CI conditions](#conditional-decisions) and the [historical release follow-ups](#phase-1--close-release-follow-ups) visible independently. The following phases retain the previous decisions, evidence and verification procedure.
 
 ### Phase 1 · Close release follow-ups
 

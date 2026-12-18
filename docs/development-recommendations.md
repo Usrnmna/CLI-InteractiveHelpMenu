@@ -1,23 +1,32 @@
 # Development recommendations after v0.6.0-alpha
 
-**S1–S3, U1–U3, P1, V1–V3 and L1–L4 (Linux Zsh scope) are implemented and unreleased.** Alt-H prefers exact spellings, Escape restores the pre-search state and recognized AWS examples stay separate from option descriptions. Filtered menus explain matches, the keyboard guide shows active bindings and the [opt-in narrow layout](#u3-narrow-terminal-navigation) shows the navigation path. [P1](#p1-menu-opening-and-search-latency) reduces opening and unit-search latency. The [coordinated Git milestone](#coordinated-git-milestone) adds relationship hints, layout choices and an ordered review. [L1 and L3](#diagnostics-and-collection-management) share readable inspection and backup previews. [L2 and L4](#favourites-and-linux-zsh) add per-user favourites and Linux Zsh integration.
-
-This guide records proposals and reproducible findings from the December 16, 2026 local review. The [roadmap](../ROADMAP.md) tracks active work, decisions and outstanding dependencies. The [usage guide](usage.md) describes the checkout controls. A proposed feature, key or version here carries no implementation or release approval.
+**Next recommended work — protect the meaning of a pending line before the next release.** The browser can replace an end-of-options delimiter in front of another word or leave a required value behind when switching flags. Start with [E1 and E2](#edit-safeguards), then check [both shell adapters](#e3-shell-integration-checks) against the same fixes.
 
 ## Choose a task
 
-| Suggested delivery | Work in recommended order | Evidence for a decision |
+| Order | Proposed work | Decision or completion evidence |
 | --- | --- | --- |
-| 0.6.1-alpha | [S1 · Exact selection](#s1-initial-option-selection), [S2 · Cancel search](#s2-search-cancellation), [S3 · AWS descriptions](#s3-aws-description-boundaries) | Exact edits and restored navigation in both layouts, clean descriptions with unchanged argument requirements |
-| 0.6.2-alpha | [U1 · Match visibility](#u1-show-why-an-option-matched), [U2 · Shortcut guide](#u2-keyboard-reference), [U3 · Narrow navigation](#u3-narrow-terminal-navigation) | Readable cells, remapped keys and a recorded layout decision |
-| 0.6.3-alpha | [P1 · Opening and search latency](#p1-menu-opening-and-search-latency) | Matched timings, memory and behavior justify adoption |
-| 0.7.0-alpha | [V1 · Option relationships](#v1-option-relationships), [V2 · Argument choices](#v2-argument-value-browser) and [V3 · Multiple options](#v3-multiple-option-selection) | One [coordinated milestone](#coordinated-git-milestone) with independent acceptance checks and one final verification batch |
-| 0.7.1-alpha | Subsequent fixes and refinements if needed | Reproduce the affected workflows and verify the correction |
-| 0.8.0-alpha or later | [L1 · Readable diagnostics and L3 · Collection management](#diagnostics-and-collection-management) | Shared source and recovery checks with one full matrix |
-| 0.8.0-alpha or later | [L2 · Favourites and L4 · Linux Zsh](#favourites-and-linux-zsh) | Shared browser tests, native shell verification and one full matrix |
-| Alongside feature work | [Code and test maintenance](#code-and-test-maintenance), [release follow-ups](#release-follow-ups) | Measured savings, verified artifacts and documented dispositions |
+| 1 | [E1 · Delimiters](#e1-preserve-an-active-delimiter) and [E2 · Required values](#e2-keep-required-values-with-their-option) | Reproduce the edits below, then verify refusals and ordinary completions in the model, Bash and Zsh |
+| 2 | [E3 · Shell integration](#e3-shell-integration-checks) and [R1 · Combined candidate](#r1-qualify-the-combined-release) | Verify installed behaviour and qualify the exact artifacts once the maintainer chooses the release scope |
+| 3 | [U4 · Jump to an exact search result](#u4-jump-to-an-exact-search-result) and [U5 · Saved option feedback](#u5-make-saved-options-visible) | Reduce navigation in both layouts while retaining search order, explicit saves and cancellation |
+| 4 | [V4 · A second reviewed value chooser](#v4-extend-reviewed-values-to-git-log-color) | Extend the existing Git workflow by one source-backed row after validating both packaged clients |
+| Alongside the next affected batch | [P2 · Measure startup](#p2-measure-startup-before-changing-the-renderer) and [T1 · Shorter feedback cycles](#t1-expand-focused-test-selection) | Measure before changing performance-sensitive code. Preserve full verification and evidence of native shell coverage |
+| When evidence becomes available | [Provider gaps](#command-coverage), [other shells](#later-improvements) and [release follow-ups](#release-follow-ups) | Use the existing reopening conditions. Keep independent historical issues visible |
 
-Apply [versioning rules](versioning.md#assigning-the-next-number) in actual shipping order. Independent fixes can ship separately. Skip deferred steps without reserving numbers. Documentation, CI and test maintenance alone do not advance `VERSION`.
+These are recommendations. No new binding, storage format, architecture, platform or release number is assigned. The [roadmap](../ROADMAP.md#next-coordinated-milestone) tracks the active queue. For controls already available, use the [usage guide](usage.md).
+
+### Current checkout
+
+The December 17, 2026 local review covered the integrated checkout at `5efbcf6`, including L2 and L4. `VERSION` still reads `0.6.0-alpha`. The [latest offline matrix](audit-history.md#final-l2-and-l4-offline-runs) passed all 16 additions on all targets. Each discovered 2,176 cases. The host skipped three and the two Noble targets skipped one each. The 181 focused checks passed on each target in 154–166 test seconds and the slowest full run took 53 minutes 26 seconds. These results describe the integrated working tree before this planning update. They do not qualify a published package.
+
+| Implemented and unreleased | Outcome |
+| --- | --- |
+| [S1](#s1-initial-option-selection), [S2](#s2-search-cancellation), [S3](#s3-aws-description-boundaries) | Exact opening selection, restored search state and cleaner AWS descriptions |
+| [U1](#u1-show-why-an-option-matched), [U2](#u2-keyboard-reference), [U3](#u3-narrow-terminal-navigation), [P1](#p1-menu-opening-and-search-latency) | Match explanations, keyboard guide, opt-in narrow navigation and lower opening latency |
+| [V1–V3](#coordinated-git-milestone) | Reviewed Git relationships, layouts and ordered marks |
+| [L1 and L3](#diagnostics-and-collection-management), [L2 and L4](#favourites-and-linux-zsh) | Readable reports, collection previews, per-user favourites and Linux Zsh support |
+
+Keep Bash as the install default. Retain split view by default at 60–79 columns and `CLI_HELP_NARROW_MENU=1` for the optional narrow screens. The [original baseline](#baseline-evidence) and completed task sections below retain the earlier reproduction steps.
 
 ### Maintainer and agent workflow
 
@@ -27,7 +36,7 @@ Apply [versioning rules](versioning.md#assigning-the-next-number) in actual ship
 4. Keep acceptance checks separate for each task. Combine overlapping verification for coordinated milestones. Use the [verification recipes](#verification-recipes) and the [handoff template](#handoff-template). Record completed batches and unresolved findings in the roadmap. Keep supporting evidence in the corresponding audit.
 5. Leave commits, pushes, tags and publication to the maintainer unless separately authorized. A passing focused check establishes only the cases it exercised.
 
-**For manual review**, start with the [Bash walkthrough](#manual-bash-walkthrough), then compare the observed result with the task's acceptance criteria.
+**For manual review**, start with the [Bash walkthrough](#manual-bash-walkthrough) or the [Zsh and favourites walkthrough](#manual-zsh-and-favourites-walkthrough), then compare the observed result with the task's acceptance criteria.
 
 **For an AI agent**, copy the following assignment and replace the bracketed fields. Choose review only when the desired behavior still needs a decision.
 
@@ -42,7 +51,144 @@ Identify any decision still needed. Leave unrelated tasks and release actions un
 
 **Shared constraints.** Keep pending text and operands out of discovery requests. Use fixed, permitted help, manual and version probes. Treat failed or timed-out probes as missing evidence. Respect quotes, attached values, required operands, `--` and child-command boundaries. Preserve the original line and character cursor on cancellation or failure. Never execute the pending command from the browser. See [execution boundaries](discovery-and-safety.md) and [argument syntax](argument-syntax.md).
 
+## Edit safeguards
+
+The following results used bundled profiles, [find_context and insert_option](../cli_help/core.py), the [real menu loop](../cli_help/ui.py) and the [80×24 simulated screen](../tests/test_numerical_presentation.py). The examples compare pending text before and after an edit. **Use inert fixtures for terminal replays. Never submit the example lines at a prompt.**
+
+| Pending text | Character cursor | Menu action | Observed returned text |
+| --- | ---: | --- | --- |
+| `rsync -- --delete` | 8, after `--` | Enter | `rsync --archive --delete` |
+| `git log -- --graph` | 10, after `--` | Enter | `git log --oneline --graph` |
+| `git log -n 10 HEAD` | 10, after `-n` | `/`, Ctrl-U, type `--oneline`, Enter twice | `git log --oneline 10 HEAD` |
+| `rsync --ar "private dir" dest` | 10, after `--ar` | Enter | `rsync --archive "private dir" dest`, a successful control |
+
+The first and third rows were also reproduced at `5efbcf6` on Ubuntu 26.04.1 using the [Bash test shell](../tests/test_terminal_screen.py) and [Zsh fixture](../tests/test_zsh.py). Separate 100×24 tmux sessions used Bash 5.3.9 and Zsh 5.9 with discovery off and inert command functions. Both returned cursor 16 for rsync and 18 for Git. Neither execution marker appeared. The tests inspected pending buffers and closed the sessions without submitting either command.
+
+### E1 Preserve an active delimiter
+
+**First task.** Options after a preceding `--` are already protected. A cursor on the delimiter itself still selects it as the replacement span. In the first example, what was a positional word could become a deletion option. Both passive shell modes currently report `ready` and `context_valid` for this case. Reproduce without opening a terminal.
+
+```bash
+for shell in bash zsh; do
+  CLI_HELP_DISCOVERY=off CLI_HELP_LINE='rsync -- --delete' CLI_HELP_POINT=8 \
+    python3 -B cli_help/main.py --explain --shell "$shell" --format text
+done
+```
+
+1. Add failing tests for the start, middle and end of an active `--` before a suffix. Compare the existing handling after a delimiter and the [Git protection](../cli_help/git_choices.py) for special actions. Check the actual token boundary, including quoted spellings and intervening tabs.
+2. Preserve `--` when another token follows. Refuse a destructive replacement with a stable reason and advice to move to an empty position before the delimiter. Share the check across ordinary selection, favourites, Git edits and passive explanations. Reject before discovery where the boundary is already known. Do not include the suffix in the message.
+3. Keep a trailing `--` usable as a long-option prefix when no operand follows. Check [7-Zip’s literal stop switch](argument-syntax.md#7-zip-extraction-switches), a required value equal to `--` and a quoted operand separately. Never strip or reposition an existing operand to make a selection fit.
+
+**Acceptance.** The first two examples return no edit. Both adapters preserve every character, cursor and history entry. Confirm correct behaviour before, on and after the delimiter and retain the successful `--ar` control. Use `test_core`, `test_argument_syntax`, `test_context_diagnostics`, `test_git_choices`, `test_bash_pty` and `test_zsh`.
+
+### E2 Keep required values with their option
+
+The [Git chooser](../cli_help/git_choices.py) already restricts some value-taking replacements. A single ordinary menu row can bypass that distinction. In the third example, `10` loses its relationship to `-n`. A second model check replacing `-map` with `-n` in `ffmpeg -map 0:v out.mkv` left `0:v` behind.
+
+1. Derive ownership from the existing [value forms and option parser](../cli_help/arguments.py) and resolved profile. Recognize required separate operands, including multiple values and supported dash-leading forms. Keep optional, attached, equals-only, bundled and provider-specific syntax distinct.
+2. Start conservatively. If a new spelling would detach a present operand, refuse it and explain how to edit the flag and its value manually. Preserve the ordinary same-spelling case when attachment and arity remain unchanged. Check whether adding `=` would itself detach a separate value. Never infer equivalence from similarly named flags or erase following words.
+3. Validate the final proposed edit in the common insertion path. Keep diagnostics honest when the decision depends on the selected replacement. Reuse one rule for direct selection, a jump from favourites and reviewed Git edits. Check that drafts, prompts and probes omit operand text.
+
+**Acceptance.** Cover `git log -n 10 HEAD`, `git commit -m "a b" HEAD`, FFmpeg mapping, incomplete values and quoted Unicode suffixes. Include a legitimate prefix completion and an empty insertion point. Compare the exact line, cursor and refusal code. Add `test_invocation_expansion`, `test_favourites` and `test_menu_levels` to E1’s selection. Preserve the existing [argument grammar](argument-syntax.md). Any broader grammar proposal needs its own decision.
+
+### E3 Shell integration checks
+
+Use the same disposable-home fixtures as [test_zsh.py](../tests/test_zsh.py) and [Bash PTYs](../tests/test_bash_pty.py). Reproduce E1 and E2 through both adapters, including after a resize and with a remapped shortcut. Compare editor state directly and check execution markers. Run a second session against the same private data to confirm a favourite saved in Bash resolves in Zsh and removal is visible when Bash reopens the list.
+
+Check shell-specific wording in both the terminal and help pages. For example, the [custom Git layout label](../cli_help/git_choices.py) still says “Continue a custom format in Bash” in a shared chooser. Use neutral wording for shared actions. Verify Zsh builtin rejection and the explicit external path separately. Confirm default, overridden and restored bindings, plus an update from a pre-Zsh manifest.
+
+### R1 Qualify the combined release
+
+If the maintainer ships the current changes together, **propose `0.7.0-alpha`**. The change from navigation and reading in Bash to reviewing edits, retaining personal choices and editing in a second shell constitutes a distinct workflow. Apply the [shipping-order rules](versioning.md#assigning-the-next-number) once for the combined outcome. Earlier suggested intermediate patch numbers are superseded. A planning change alone leaves `VERSION` untouched.
+
+1. Decide release scope after E1–E3. Confirm all intended new files are included, especially `cli_help/favourites.py`, `zsh/interactive-help.zsh` and both new test modules. Compare checkout, source archive and installed payload. Exclude user data, local reports and shell histories.
+2. Review the changelog, first-run instructions, screenshots and release notes against the actual candidate. Include one reproducible favourite round trip and a Zsh install, cancellation and removal example. Identify which earlier screenshots remain representative.
+3. Use the [batch procedure](../ROADMAP.md#how-to-audit-a-batch) to combine runtime and package checks on the same frozen inputs. Build twice, compare artifacts, run the first build with the historical upgrade fixture and verify installed Bash and Zsh prefixes. Check startup bytes, unchanged custom files, retained favourites and checksums.
+4. Record local results, hosted results and publication separately. Stop at the authorized boundary. Keep the [older release and CI follow-ups](#release-follow-ups) independent of candidate readiness.
+
+## Feature and performance proposals
+
+### U4 Jump to an exact search result
+
+Opening Alt-H and typing a filter are deliberately different. [S1](#s1-initial-option-selection) gives precedence to an exact pending token. The applied `/` filter keeps the current category if possible and the first match in profile order. For example, [searching for `--force` in rsync](usage.md#why-an-option-matched) first selects a reference in another option’s details.
+
+In a read-only survey starting in category zero, **1,593 of 6,487 literal searches** selected a different spelling across 73 command paths. In 498 cases the exact row was in another category. This includes keywords, short flags, trailing equals signs and identity-guarded profiles loaded as data. These counts describe the first highlight. They cannot establish how often users choose an unintended option. Reproduce from the repository root.
+
+```bash
+PYTHONPATH=cli_help python3 -B - <<'PY'
+from pathlib import Path
+from core import load_profiles
+from ui import Browser
+
+total = different = elsewhere = 0
+paths = set()
+for profile in load_profiles(Path("profiles")):
+    browser = Browser(profile)
+    for index, group in enumerate(profile["categories"]):
+        for row in group["options"]:
+            browser.category = 0
+            browser.set_query(row["flag"])
+            assert row in browser.options(index)
+            total += 1
+            if browser.options()[0]["flag"] != row["flag"]:
+                different += 1
+                elsewhere += browser.category != index
+                paths.add(tuple(profile["command"]))
+print(total, different, elsewhere, len(paths))
+PY
+```
+
+1. Prototype a remappable **jump to exact spelling** action after applying a filter. Reuse the case-sensitive S1 comparison for a literal name and its trailing-equals form. Leave the query, ordering, category counts and current match explanations intact. Keep `/`, Enter, Escape and printable input unchanged.
+2. Offer a jump only when a distinct exact destination exists. A missing exact match leaves the selection untouched. A jump never inserts a flag. Make the action discoverable in the key guide, including remaps and narrow layouts.
+3. Repeat the survey with an explicit jump and require the requested literal row for every eligible case. Test `-v` versus `-V`, keywords, hidden evidence, unit aliases, missing names, cancellation, marks, a saved flag and narrow Details. Compare keystrokes and final editor state with the current path. Do not change default ranking without a separate decision.
+
+### U5 Make saved options visible
+
+The current list resolves exact identities correctly. In simulated 60×16 and 80×24 split views, the footer omitted the `F` hint on unfiltered rsync, FFmpeg and Git log screens. At 100×24 it fit. The selected row currently has no persistent saved-state indicator. Pressing `f` on an already saved row removes it.
+
+1. Start with a clear saved or unsaved indication for the highlighted row and an explicit save or remove hint where space permits. Preserve the Git mark, match underline, category label and guide shortcut. Do not rely on colour alone.
+2. Compare reading the current command’s saved flags once per menu with loading only on the first explicit favourites action. Measure first-frame and first-action costs. Preserve the current no-write behaviour on open. Keep previews and passive diagnostics independent of private data.
+3. Test simultaneous shells, external changes, a stale spelling, corrupted or unavailable storage and legacy key conflicts. A stale display must never silently reverse a user’s intended save or removal. Preserve the existing identity format and file location. Check `test_favourites`, `test_menu_levels`, `test_git_choices` and `test_zsh` together.
+
+### V4 Extend reviewed values to Git log color
+
+Use [`git log --color`](git-log-manual-inventory.md#selectable-inventory) as one bounded follow-up to [V2](#v2-argument-value-browser). Its optional equals syntax makes it a candidate for the current chooser.
+
+- Verify the bare form and the candidate values `auto`, `always` and `never` against both packaged versions with a disposable repository. Capture redirected and terminal output separately, including the effect of an earlier or later override. Keep only verified literal choices.
+- Generalize the current `--pretty`-specific checks and labels only where needed. Validate against the exact active bundled row. Preserve direct insertion, custom profile behaviour, restrictions on marked edits and cancellation.
+- Exercise [packaged Git](../tests/test_git_commit_log_packaged.py), [choice validation](../tests/test_git_choices.py) and both shell editor tests. Compare preview, inserted bytes and cursor before quoted operands. Defer arbitrary values, additional providers and schema changes.
+
+### P2 Measure startup before changing the renderer
+
+A December 17 diagnostic on Ubuntu 26.04.1 and Python 3.14.4 measured process CPU in 15 fresh interpreters after one warm-up. Median imports of `main` and `ui` took **82.30 ms**, loading the 76 profiles took **69.30 ms**, and constructing browsers for Git worktree remove, rsync and FFmpeg took **0.14, 17.80 and 132.22 ms** respectively. In separate simulated 80×24 draws, repeating an applied FFmpeg `bps` filter took **0.745 ms** median and **0.761 ms** p95. These component timings exclude actual shell startup, terminal I/O and discovery. They do not establish end-to-end savings.
+
+To repeat, launch `python3 -B` with `cli_help` first on the import path. Bracket imports, `load_profiles(Path("profiles"))` and each `Browser(profile)` in the order above with `time.process_time_ns()`. For redraw, call `set_query("bps")` once and time `draw` with the same browser, keys and [CellScreen](../tests/test_numerical_presentation.py) for 40 draws after two warm-ups. Use nearest-rank p95.
+
+1. Trace fresh helpers for a small, medium and large menu in both shells. Separate interpreter startup, imports, JSON reading, validation, presentation and first complete frame. Measure discovery hits and misses independently with permitted fixed probes.
+2. Investigate import cost for small menus first. If a measurable dependency is unused on the path, trial delaying that import. Keep full configuration checks, malformed-file failures, source precedence and diagnostic output stable. For FFmpeg, trace formatting and repeated searches separately. The redraw sample alone gives little reason to add a match cache.
+3. Apply the [P1 comparison protocol](#p1-menu-opening-and-search-latency) with 40 paired launches, controls, p95, memory and exact frame parity. Set a proposed small-menu goal of at least 15 ms median first-frame improvement with improved p95. Retain the existing large-menu target for large-menu claims. Reject changes that shift cost to the first query, value chooser or favourite, or bypass identity checks. Persistent indexing, partial validation and workers remain deferred.
+
+### T1 Expand focused test selection
+
+The [impact map](../tests/test-impact.json) covers iproute2 and yq. Pilot **fzf** next. It has a [dedicated inventory](../tests/test_fzf_manual_inventory.py), [packaged client](../tests/test_fzf_packaged.py) and a [rendered all-row case](../tests/test_syntax_terminal.py). Its footprint is easier to audit than a shared browser or shell change.
+
+1. Record the current selector explanation and a timed manual selection first. Enumerate the exact profile, captures, package and editor consumers. Require a matching `FZF_TEST_BINARY` fixture for the target and verify that the packaged tests executed.
+2. Add report-only mapping checks with `test_impacted_suite`. Compare IDs with the manually reviewed set. Test missing and mismatched fixtures, shared files, deleted paths, unknown paths and untracked sources. Keep full fallback when coverage is uncertain. A missing fixture still leaves a coverage gap even after fallback.
+3. Pilot opt-in execution after the mapping passes. Measure elapsed developer time against the manual selection and ordinary full run. Require all expected cases and explicit skips, then compare the next full matrix on identical inputs. Keep [result reuse and hosted sharding](#shorten-the-development-test-cycle) conditional.
+
+### Group verification by changed inputs
+
+| Batch | During iteration | Final evidence |
+| --- | --- | --- |
+| E1–E3 | Start with the two failing model examples, then the shared resolver, menu, diagnostics and shell modules | One full run per prepared target. Include R1 in these runs only if the release decision and exact artifacts are ready before the freeze |
+| U4 and U5 | Shared menu loop, guide, persistence, Git and terminal checks. Measure search and saved-state interactions together | One shared matrix on the integrated changes. Keep V4 separate unless both client fixtures and chooser evidence are ready |
+| P2 and T1 | Collect profiles and test timing separately. Run latency comparisons on an otherwise quiet host | Reuse the next matching full run for parity. Record the measured decision even if no change is retained |
+
+Avoid coupling a ready fix to speculative features. If packaging or shared runtime inputs change later, qualify the changed snapshot. Documentation-only work uses link, example and whitespace checks.
+
 ## Baseline evidence
+
+This section describes the original December 16 review. See [current checkout](#current-checkout) for the later integrated results.
 
 The clean checkout at `c1dd558` reported `0.6.0-alpha`. Its runtime, Bash adapter, native launcher, profiles and configuration matched `7b2b9c5`, five commits earlier. Only older tags were present locally. Check the release manifest and commit when comparing packaged bytes.
 
@@ -301,19 +447,19 @@ Identify the edition, image, executable path, provider and revision. Retain the 
 
 ### Keep responsibilities clear
 
-Use [runtime data flow](runtime-architecture.md) to locate the code responsible for a change. The following file sizes describe the review snapshot and help locate substantial components. They are not targets for splitting files.
+Use [runtime data flow](runtime-architecture.md) to locate the code responsible for a change. The following file sizes describe the December 17 working tree and help locate substantial components. They are not targets for splitting files.
 
 | Component | Focus when touching this code |
 | --- | --- |
 | [discovery.py](../cli_help/discovery.py) · 1,747 lines | Keep source recognition, association, merging and caching distinguishable. Follow existing provider-specific readers when a format has its own grammar. Verify generic fallbacks against neighboring tools. |
-| [ui.py](../cli_help/ui.py) · 1,178 lines | Keep selection and search state in the browser. Share navigation decisions where both layouts behave alike. Check compact and split rendering separately. |
+| [ui.py](../cli_help/ui.py) · 1,804 lines | Keep selection and search state in the browser. Share navigation decisions where both layouts behave alike. Check compact and split rendering separately. |
 | [value_semantics.py](../cli_help/value_semantics.py) · 966 lines | Retain one source of numerical validation and formatting. Exercise display, search, import and review paths when a rule changes. |
 
 Prefer small changes alongside the relevant feature. Preserve unrelated behavior and existing public interfaces. Review any proposed change to module ownership or architecture separately.
 
 ### Shorten the development test cycle
 
-The recorded v0.6.0-alpha offline runs took roughly 47–52 minutes per target. In the separate [Python 3.14 timing estimates](../tests/ci-module-seconds.json), discovery-tier, essential and syntax terminal modules together account for about 1,496 of 2,502 module seconds. These estimates identify where to investigate. They do not predict savings.
+The latest [L2 and L4 matrix](audit-history.md#final-l2-and-l4-offline-runs) took roughly 48–53 test minutes per target. See [T1](#t1-expand-focused-test-selection) for the proposed next pilot. In the separate [Python 3.14 timing estimates](../tests/ci-module-seconds.json), discovery-tier, essential and syntax terminal modules together account for about 1,496 of 2,502 module seconds. These estimates identify where to investigate. They do not predict savings.
 
 1. Time the specific edit loop with `CLI_HELP_TEST_TIMING=1`. Separate fixture setup, repeated helper launches, screen polling and actual test execution. Examine the [shared discovery checks](../tests/test_essential_terminal.py), [tier routes](../tests/test_discovery_tier_terminal.py) and [syntax screens](../tests/test_syntax_terminal.py).
 2. Extend the [impacted-test mapping](../tests/test-impact.json) beyond iproute2 and yq one family at a time. Include fixtures, profiles, shared consumers, numerical checks and insertion tests. Test a changed shared file, a deleted input and an unmapped path. Retain full discovery when scope is uncertain.
@@ -335,7 +481,8 @@ Recheck live state before acting. These items came from the [release follow-up r
 Use a UTF-8 terminal with Bash 4.4+, Python 3.10+ with curses and `stty`. From the repository root, start a disposable session for bundled profiles. The clean environment keeps existing bindings and custom profile settings out of this check.
 
 ```bash
-env -i HOME="$HOME" PATH="$PATH" TERM="$TERM" LC_ALL=C.UTF-8 INPUTRC=/dev/null \
+review_home=$(mktemp -d) &&
+env -i HOME="$review_home" PATH="$PATH" TERM="$TERM" LC_ALL=C.UTF-8 INPUTRC=/dev/null \
   CLI_HELP_DISCOVERY=off bash --noprofile --rcfile ./bash/interactive-help.bash -i
 ```
 
@@ -362,9 +509,25 @@ Repeat with `export CLI_HELP_NARROW_MENU=1` in the disposable shell. Use Right t
 
 Use [rendered-screen regressions](development.md#rendered-screen-regressions) for repeatable evidence. Capture wrapped rows, selection, cursor, history and restoration. Use fixture stubs and execution markers for nonexecution assertions. Keep generated captures in ignored reports and publish only reviewed media.
 
+### Manual Zsh and favourites walkthrough
+
+Use a temporary home for private saves. From the checkout on Linux with Zsh 5.9+ installed, start an interactive session. Run the source command inside that session.
+
+```bash
+review_home=$(mktemp -d) &&
+env -i HOME="$review_home" PATH="$PATH" TERM="$TERM" LC_ALL=C.UTF-8 CLI_HELP_DISCOVERY=off zsh -f -i
+```
+
+```zsh
+bindkey -e
+source "$PWD/zsh/interactive-help.zsh"
+```
+
+Type `rsync --ar` without submitting it. Open Alt-H, press `f` and cancel. Confirm the original input and cursor. Open again, press `F` and Enter to jump to `--archive`, then Enter inside the menu to apply the choice. Discard the pending line. Exit from an empty prompt. To verify cross-shell behaviour, use the Bash command above with the same `review_home`, omitting the assignment that creates a new directory. Remove the saved item with `f` in the list and verify the empty list in Zsh with the same home. Keep these test directories separate from real user data.
+
 ### Focused host checks
 
-Follow the [sandbox requirements](development.md#isolated-local-debugging). Commands assume a prepared Linux host with Bubblewrap, GCC, Git and tmux. The runner copies tracked working-tree files. Add one `--include PATH` before the command separator for each required untracked input.
+Follow the [sandbox requirements](development.md#isolated-local-debugging). Commands assume a prepared Linux host with Bubblewrap, GCC, Git and tmux. For shell work, also supply [Zsh in the test environment](development.md#favourites-and-shell-integration). The runner copies tracked working-tree files. Add one `--include PATH` before the command separator for each required untracked input.
 
 The review used the following selection with the standard preflight. Recheck test names at the current revision.
 
@@ -382,6 +545,7 @@ For a smaller iteration, use the same command prefix through `--selected` follow
 | Selection, reading, layout and visible matches | `test_menu_levels test_numerical_presentation test_terminal_screen test_terminal_sanitization` |
 | Parser scope and descriptions | `test_parser_association test_discovery_cloud_tools test_display_regression_terminal test_documentation_preservation test_program_corpus` |
 | Argument forms and buffer edits | `test_argument_syntax test_invocation_expansion test_bash_pty test_syntax_terminal` |
+| Favourites, startup and ZLE | `test_favourites test_zsh test_installation test_update test_release_snapshot` |
 | Diagnostics, collections and edits | `test_context_diagnostics test_collection test_review_workflows test_numerical_authoring` |
 | Selector and workflow changes | `test_impacted_suite test_timed_unittest test_ci_shards test_documentation_links` |
 
