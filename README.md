@@ -4,7 +4,7 @@
 
 Press **Alt-H** in an unfinished Bash or Zsh command to find a flag, check what its value means, and insert it at the cursor. Keep typing, or press **Esc** to recover the original line and cursor. The shell runs the command when you press Enter **at the prompt**.
 
-**Linux · Bash 4.4+ or Zsh 5.9+ · Python 3.10+** · [v0.6.0-alpha candidate notes](docs/release-notes-v0.6.0-alpha.md)
+**Linux · Bash 4.4+ or Zsh 5.9+ · Python 3.10+** · [v0.7.0-alpha candidate notes](docs/release-notes-v0.7.0-alpha.md)
 
 [Get started](#get-started) · [Five live examples](#five-recorded-bash-scenarios) · [Ubuntu coverage](#ubuntu-command-coverage) · [Build a collection](#build-and-refine-a-help-collection) · [Documentation](docs/README.md)
 
@@ -25,9 +25,9 @@ source "${XDG_DATA_HOME:-$HOME/.local/share}/cli-interactive-help/bash/interacti
 
 To obtain the public checkout, use `git clone https://github.com/Usrnmna/CLI-InteractiveHelpMenu.git`. Run the install commands inside `CLI-InteractiveHelpMenu`. To try a checkout for one session, source `"$PWD/bash/interactive-help.bash"` directly. The installer backs up changes to `.bashrc` and supports `--no-rc` and custom prefixes. [Installation guide](docs/installation.md) · [Binary packages and checksums](docs/releases.md#verify-and-install)
 
-**Linux Zsh users** can run `bash install.sh --shell zsh` from this development checkout instead, then open a new interactive Zsh session. For one session, run `source "$PWD/zsh/interactive-help.zsh"` in Zsh. [Zsh setup and shortcut conflicts](docs/installation.md#linux-zsh)
+**Linux Zsh users** can run `bash install.sh --shell zsh` from this checkout, then open a new interactive Zsh session. For one session, run `source "$PWD/zsh/interactive-help.zsh"` in Zsh. [Zsh setup and shortcut conflicts](docs/installation.md#linux-zsh)
 
-Zsh and [personal favourites](docs/usage.md#personal-favourites) are unreleased. The published v0.6.0-alpha packages provide Bash integration.
+The local v0.7.0-alpha candidate includes Linux Zsh and [personal favourites](docs/usage.md#personal-favourites). The earlier v0.6.0-alpha packages provide Bash integration.
 
 ### Insert the first option
 
@@ -47,8 +47,9 @@ Linux, Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with standard-library `curse
 | --- | --- | --- |
 | Check shortcuts | **?** or **F1** | Open the [keyboard reference](docs/usage.md#keyboard-reference) for the current screen. During search use F1. Esc returns to the menu or search. |
 | Find an option or unit | **/**, type, **Enter** | Filter by spelling, description or value such as `KiB/s`. Move with ↑↓ to see [why each option matched](docs/usage.md#why-an-option-matched). |
+| [Jump to an exact result](docs/usage.md#jump-to-an-exact-result) | **e** after applying a filter | Highlight the literal flag or keyword without changing match order or inserting it. |
 | Cancel a search | **Esc** while typing the filter | Return to the previous filter, selection and reading position. Press **Esc** again to return to the shell. |
-| [Save or revisit a favourite](docs/usage.md#personal-favourites) | **f** or **Shift+F** | Toggle the selected option or open this command’s saved list. Enter jumps to the option for review. |
+| [Save or revisit a favourite](docs/usage.md#personal-favourites) | **f** or **Shift+F** | Check **Saved** or **Unsaved** above the footer. Save or remove the option, or open this command’s list. Enter jumps to the option for review. |
 | Read the selected option | **Shift+D** | Cycle Simple → Detailed → Expanded while keeping the same selection and filter. |
 | Read more Details | **Space**, or **[** / **]** | Page overflowing text or scroll one line. Resizing rewraps the text around the reading position. |
 | Choose or cancel | **Enter** on an option, or **Esc** | Insert the literal spelling at the cursor, or restore the edit. A quoted operand after the cursor stays in place. |
@@ -67,7 +68,7 @@ A bare `5000` for rsync’s bandwidth limit means **5,000 KiB/s**. FFmpeg’s `-
 
 The default split layout keeps categories and options side by side. For a dedicated screen per task at **60–79 columns**, set `export CLI_HELP_NARROW_MENU=1`. Use **→** for Categories → Options → Details and **←** to return. The split view resumes at 80 columns.
 
-In the development checkout, the [narrow menu](docs/usage.md#narrow-menu-preview) keeps the path, category and position visible during search. Press **?** to read a clipped title. Returning straight to Details after pressing **←** resumes the same page. [Compare the layouts at 79 columns](docs/terminal-resize-review.md#u3-narrow-navigation-comparison)
+The [narrow menu](docs/usage.md#narrow-menu-preview) keeps the path, category and position visible during search. Press **?** to read a clipped title. Returning straight to Details after pressing **←** resumes the same page. [Compare the layouts at 79 columns](docs/terminal-resize-review.md#u3-narrow-navigation-comparison)
 
 <details>
 <summary>Watch the 60×16 rsync demo, including the two-second pause</summary>

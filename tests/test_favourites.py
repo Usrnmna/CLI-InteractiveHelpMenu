@@ -46,10 +46,60 @@ class FavouriteTests(unittest.TestCase):
         with BrowserLoop(screen):
             return run_browser(screen, document or profile(["--one", "--two="]), query, keys or load_keys(), preview)
 
+    def test_displayed_action_survives_concurrent_changes(self):
+        """Two menus with the same snapshot cannot undo one another's intent."""
+        document = profile(["--one", "--two"])
+        first, other = ui.Browser(document), ui.Browser(document)
+        for save in (True, False):
+            for browser in (first, other):
+                browser.load_favourites()
+            first.favourite("toggle_favourite")
+            favourites.change(COMMAND, "--two", save=True)
+            before = self.path.stat().st_ino
+            other.favourite("toggle_favourite")
+            self.assertEqual(self.path.stat().st_ino, before)
+            self.assertEqual("--one" in favourites.flags(COMMAND), save)
+            self.assertIn("--two", other.saved)
+
+    def test_status_follows_selection_panel_and_remaps(self):
+        keys = dict(load_keys(), toggle_favourite=["+"], show_favourites=["="])
+        favourites.change(COMMAND, "--two=", save=True)
+        for width in (60, 79, 80, 100, 120):
+            with self.subTest(width=width), patch.dict(os.environ, CLI_HELP_NARROW_MENU="1"):
+                self.frames.clear()
+                self.menu("j\x1b", width=width, keys=keys)
+                self.assertIn("Unsaved · + save", self.frames[0])
+                self.assertIn("Saved · + remove", self.frames[1])
+                self.assertIn("= favourites", self.frames[1])
+                self.assertIn("? keys", self.frames[1])
+        self.menu("j=+\x1b\x1b", keys=keys)
+        self.assertIn("Unsaved · + save", self.frames[-1])
+
+    def test_reads_once_and_skips_previews_and_disabled_controls(self):
+        with patch.object(favourites, "flags", wraps=favourites.flags) as read:
+            self.menu("fF\x1b", preview=True)
+            keys = {k: v for k, v in load_keys().items() if "favourite" not in k}
+            self.menu("jfF\x1b", keys=keys)
+            read.assert_not_called()
+            self.menu("jk/one\n\x1b")
+            read.assert_called_once_with(COMMAND)
+        self.assertFalse(self.folder.exists())
+
+    def test_unavailable_status_recovers_without_guessing_action(self):
+        browser = ui.Browser(profile(["--one"]))
+        favourites.change(COMMAND, "--one", save=True)
+        with patch.object(favourites, "flags", side_effect=PermissionError):
+            self.menu("\x1b")
+            self.assertIn("Favourites unavailable", self.frames[0])
+            browser.load_favourites()
+        browser.favourite("toggle_favourite")
+        self.assertEqual(browser.saved, {"--one"})
+        self.assertEqual(favourites.flags(COMMAND), ["--one"])
+
     def test_favourite_cannot_detach_an_existing_operand(self):
         document = profile(["--one", "--two"])
         document["categories"][0]["options"][0]["argument"] = "VALUE"
-        favourites.change(COMMAND, "--two")
+        favourites.change(COMMAND, "--two", save=True)
         prefix = "fixture list --one"
         context = find_context(prefix + " 'private 界'", len(prefix), [document])
         selected = self.menu("F\n\n", document, context.query)
@@ -70,7 +120,7 @@ class FavouriteTests(unittest.TestCase):
         with patch.dict(os.environ, HOME=str(self.home / "other")):
             self.assertEqual(favourites.flags(COMMAND), [])
         with patch.dict(os.environ, XDG_DATA_HOME=str(self.home / "data")):
-            favourites.change(COMMAND, "--one")
+            favourites.change(COMMAND, "--one", save=True)
             self.assertEqual(favourites.flags(COMMAND), ["--one"])
         self.menu("f\x1b", query="--two")
         self.assertEqual(favourites.flags(COMMAND), [])
@@ -94,14 +144,14 @@ class FavouriteTests(unittest.TestCase):
     def test_long_list_paging_and_remove_preserve_other_commands(self):
         rows = [f"--item-{i}" for i in range(27)]
         for flag in rows:
-            favourites.change(COMMAND, flag)
-        favourites.change(["other"], "--other")
+            favourites.change(COMMAND, flag, save=True)
+        favourites.change(["other"], "--other", save=True)
         result = self.menu(["F", ui.curses.KEY_NPAGE, ui.curses.KEY_END, "f", "\n", "\n"],
                            profile(rows), width=60)
         self.assertEqual(result["flag"], rows[-2])
         self.assertEqual(favourites.flags(["other"]), ["--other"])
         self.assertEqual(favourites.flags(COMMAND), rows[:-1])
-        favourites.change(COMMAND, rows[-1], remove_only=True)
+        favourites.change(COMMAND, rows[-1], save=False)
         self.assertEqual(favourites.flags(COMMAND), rows[:-1])
 
     def test_no_writes_in_search_preview_or_categories(self):
@@ -142,7 +192,7 @@ class FavouriteTests(unittest.TestCase):
         with patch.object(favourites.os, "geteuid", return_value=os.getuid() + 1):
             self.assertRaises(ValueError, favourites.flags, COMMAND)
         self.path.chmod(0o644)
-        self.assertRaises(ValueError, favourites.change, COMMAND, "--one")
+        self.assertRaises(ValueError, favourites.change, COMMAND, "--one", save=True)
         self.path.chmod(0o600)
         other = self.home / "elsewhere"
         self.path.rename(other)
@@ -161,7 +211,7 @@ class FavouriteTests(unittest.TestCase):
             self.assertEqual(self.menu("jf\n")["flag"], "--two=")
         self.assertEqual(list(self.folder.iterdir()), [self.path])
         with favourites._directory(True):
-            self.assertRaises(BlockingIOError, favourites.change, COMMAND, "--one")
+            self.assertRaises(BlockingIOError, favourites.change, COMMAND, "--one", save=True)
         self.folder.chmod(0o500)
         try:
             if os.geteuid():
@@ -170,4 +220,4 @@ class FavouriteTests(unittest.TestCase):
             self.folder.chmod(0o700)
         self.assertEqual(self.path.read_bytes(), before)
         with patch.dict(os.environ, XDG_DATA_HOME="relative"):
-            self.assertRaises(ValueError, favourites.change, COMMAND, "--one")
+            self.assertRaises(ValueError, favourites.change, COMMAND, "--one", save=True)

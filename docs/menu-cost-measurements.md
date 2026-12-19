@@ -4,6 +4,20 @@
 
 On November 24, 2026, the matched warm FFmpeg opening measured 518 ms before the redesign and 548 ms with the three-level menu. Eager prose preparation accounted for most of the constructor CPU. Four processes improved opening latency in a separate controlled experiment but more than doubled peak proportional memory. The first follow-up tested serial prose reuse. [Experiment results](serial-prose-reuse-experiment.md) [Five decisions and acceptance checks](#decisions)
 
+## Saved option feedback
+
+The v0.7.0-alpha browser reads saved flags once at interactive open. This makes the action visible before the first key. In a local comparison against deferring that read until the first save, the median first frame differed by less than 0.5 ms in each of nine combinations. The first save took 0.05–0.12 ms less with the snapshot. These small differences describe this host and fixture only.
+
+| Menu at 80×24 | Open with status (ms) | Open deferred (ms) | Save with snapshot (ms) | Save deferred (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| rsync | 17.126 | 17.052 | 0.738 | 0.860 |
+| FFmpeg | 123.893 | 124.096 | 0.954 | 1.071 |
+| git log | 16.213 | 16.099 | 0.960 | 1.020 |
+
+The comparison used Python 3.14.4 on Ubuntu 26.04.1. For each bundled profile and 60×16, 80×24 and 100×24 split screen, alternate the order of the two variants for two warm-ups and 20 measured pairs. Use a disposable data home with an empty saved list. Measure `Browser` construction through the first [simulated frame](../tests/test_numerical_presentation.py), then the first save through redraw. In the deferred variant omit both favourite bindings for the initial draw and call `load_favourites()` just before saving. Remove the saved flag outside the timed section. Both variants reread under lock. This excludes interpreter startup, terminal transport and slow or large stores.
+
+A separate 50-sample replay at 80×24 used the same screen and two warm-ups. Start in category zero with an unrelated applied query, replace the query and draw while editing, then draw the applied filter. The median applied redraw took 0.955 ms for rsync `--force`, 0.887 ms for Git log `-n` and 3.600 ms for FFmpeg `bps`. The first two exact jumps and redraws took 0.908 and 1.227 ms. The unit query had no exact destination. The browser caches the destination until the applied query changes. [Selection and editor checks](audit-history.md#exact-search-and-saved-option-feedback)
+
 ## Measurement plan
 
 Use the working tree as the serial reference. Run timing blocks sequentially with warm files, a fresh helper per open, isolated Bash, C.UTF-8 and discovery off for static menus. Keep CPU instrumentation, memory sampling and correctness checks separate from latency comparisons.

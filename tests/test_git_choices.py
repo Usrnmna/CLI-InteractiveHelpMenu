@@ -147,6 +147,20 @@ class GitChoicesTests(unittest.TestCase):
         self.assertEqual(self.play(ctx, "xxj\n"), ("git log --graph ", 16))
         self.assertNotIn("Review marked switches", self.frames[-1])
 
+    def test_exact_jump_keeps_mark_and_shows_saved_destination(self):
+        """Review the original mark after jumping to a saved cross-category row."""
+        import favourites
+        ctx = self.context("git log ")
+        with tempfile.TemporaryDirectory() as home, patch.dict(ui.os.environ, XDG_DATA_HOME=home):
+            favourites.change(["git", "log"], "-n", save=True)
+            for width, guided in ((60, True), (60, False), (100, False)):
+                keys = ("l" if guided else "") + "x/-n\neX\n"
+                self.assertEqual(self.play(ctx, keys, width, guided), ("git log --oneline ", 18))
+                self.assertIn("e exact", self.frames[-3])
+                self.assertIn("Saved · f remove", self.frames[-2])
+                self.assertIn("1 marked", self.frames[-2])
+                self.assertIn("--oneline", self.frames[-1])
+
     def test_batch_across_categories_filters_and_narrow_layout(self):
         suffix = '  HEAD -- "résumé 界"'
         ctx = self.context("git log ", suffix)

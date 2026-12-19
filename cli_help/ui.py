@@ -24,7 +24,7 @@ DEFAULT_KEYS = {
     "first": ["home"], "last": ["end"],
     "previous_category": ["left", "h"], "next_category": ["right", "l"],
     "focus": ["tab"], "accept": ["enter"], "cancel": ["esc", "ctrl-c", "q"],
-    "search": ["/"], "clear_search": ["ctrl-u"],
+    "search": ["/"], "clear_search": ["ctrl-u"], "jump_exact": ["e"],
     "detail_up": ["["], "detail_down": ["]"], "detail_page": ["space"], "cycle_detail": ["D"],
     "toggle_summary_scroll": ["m"], "keyboard_help": ["?", "f1"],
     "related_option": ["r"], "choose_value": ["v"],
@@ -61,7 +61,7 @@ def load_keys(path: Path | None = None) -> dict:
             ]
         # Keep older configurations that already use a new optional shortcut.
         for action in ("toggle_summary_scroll", "related_option", "choose_value", "mark_option", "review_marks",
-                       "toggle_favourite", "show_favourites"):
+                       "toggle_favourite", "show_favourites", "jump_exact"):
             if action not in document["keys"] and any(
                     isinstance(values, list) and bindings[action][0] in values for values in document["keys"].values()):
                 del bindings[action]
@@ -119,6 +119,9 @@ class Browser:
     choices: GitChoices | None = None
     notice: str = ""
     marks: tuple[str, ...] = ()
+    saved: set[str] | None = field(default=None, init=False, repr=False)
+    _exact: tuple[int, int] | None = field(default=None, init=False, repr=False)
+    _resolved_query: str = field(default="", init=False, repr=False)
     next_detail_offset: int = field(default=0, init=False)
     reading_anchor: tuple | None = field(default=None, init=False, repr=False)
     reading_end: bool = field(default=False, init=False, repr=False)
@@ -134,28 +137,51 @@ class Browser:
                 self._text[id(option)] = option_text(self.profile, category, option, positional=positional,
                                                      shared_values=shared_values)
         if self.query:
-            self.category, self.selected = self._initial_selection()
+            self.category, self.selected = self._resolve_query()
 
-    def _initial_selection(self) -> tuple[int, int]:
-        """Prefer literal spellings on open, keeping filtered rows in profile order.
+    def _resolve_query(self) -> tuple[int, int]:
+        """Cache the case-sensitive jump target and return the opening selection.
 
-        The pending token is case-sensitive even though full-text filtering is
-        case-insensitive. Explicit searches continue to navigate via set_query.
+        Only opening uses prefix and prose fallbacks. Search editing defers
+        this scan until the filter is applied. Row indices are filter-relative.
         """
+        self._resolved_query = self.query
         first_match = prefix = with_equals = None
         equals_spelling = self.query + "="
         for category in range(len(self.profile["categories"])):
             for row, option in enumerate(self.options(category)):
                 flag = option["flag"]
                 if flag == self.query:
-                    return category, row
+                    self._exact = (category, row)
+                    return self._exact
                 if with_equals is None and flag == equals_spelling:
                     with_equals = (category, row)
                 if prefix is None and flag.startswith(self.query):
                     prefix = (category, row)
                 if first_match is None:
                     first_match = (category, row)
+        self._exact = with_equals
         return with_equals or prefix or first_match or (0, 0)
+
+    def exact_destination(self):
+        """Offer only a distinct literal row, independent of category focus."""
+        if self.query:
+            if self.query != self._resolved_query:
+                self._resolve_query()
+            if self._exact != (self.category, self.selected):
+                return self._exact
+        return None
+
+    def jump_exact(self):
+        """Focus a literal match without editing the filter, marks or shell line."""
+        destination = self.exact_destination()
+        if destination:
+            self.category, self.selected = destination
+            self.focus = "options"
+            self.detail_offset = 0
+            self.reading_anchor = None
+            if self.guided and self.compact_page != "details":
+                self.compact_page = "options"
 
     def options(self, category=None):
         """Match the existing case-insensitive substring query against display text."""
@@ -203,20 +229,37 @@ class Browser:
             self.set_query("")
             self.category, self.selected = destination
 
+    def load_favourites(self):
+        """Take a read-only snapshot on interactive open or explicit refresh."""
+        from favourites import flags
+        try:
+            self.saved = set(flags(self.profile["command"]))
+        except (OSError, ValueError, RuntimeError):
+            self.saved = None
+
     def favourite(self, action):
         """Change only an explicitly selected option or open the saved list read-only."""
         from favourites import change
         try:
             if action == "show_favourites":
-                return FavouritePanel.open(self.profile)
+                panel = FavouritePanel.open(self.profile)
+                self.saved = set(panel.flags)
+                return panel
             selected = self.current_option()
             if not selected:
                 self.notice = "Select an option first."
-            elif change(self.profile["command"], selected["flag"]):
-                self.notice = "Saved favourite."
+            elif self.saved is None:
+                # Recovery must show the newly readable state before any edit.
+                self.load_favourites()
+                if self.saved is None:
+                    self.notice = FAVOURITE_ERROR
             else:
-                self.notice = "Removed favourite."
+                flag = selected["flag"]
+                save = flag not in self.saved
+                self.saved = set(change(self.profile["command"], flag, save=save))
+                self.notice = "Saved favourite." if save else "Removed favourite."
         except (OSError, ValueError, RuntimeError):
+            self.saved = None
             self.notice = FAVOURITE_ERROR
         return None
 
@@ -667,6 +710,8 @@ def keyboard_sections(browser, keys, page, preview, searching):
                  (labels("clear_search"), "Clear applied filter"),
                  ("Enter / Esc", "Apply search / restore previous view"),
                  ("Backspace / Ctrl-U", "In search, delete / clear text")]
+    if "jump_exact" in keys:
+        filtering.append((labels("jump_exact"), "Jump to exact flag after applying"))
     reading = [(labels("cycle_detail"), "Simple → Detailed → Expanded")]
     if "toggle_summary_scroll" in keys:
         motion = "on" if browser.scroll_summaries else "off"
@@ -783,8 +828,6 @@ def draw_controls(screen, row, width, browser, keys, searching, preview, scrolli
             hints.append(detail_page_hint(browser, keys))
         hints.extend([(key_pair(keys, "previous_category", "next_category"), "category"),
                       (keys["search"][0], "search"), (keys["focus"][0], "focus")])
-        if not preview and "show_favourites" in keys:
-            hints.append((key_label(keys, "show_favourites"), "favourites"))
     draw_hints(screen, row, width, hints, browser.key_color, help_bindings(keys, searching))
 
 
@@ -1263,22 +1306,41 @@ def draw_compact(screen, browser, keys, searching, preview):
     return capacity
 
 
-def draw_choice_bar(screen, browser, keys):
+def draw_action_bar(screen, browser, keys, preview):
     """Use the separator above the footer for reviewed actions and short feedback."""
     height, width = screen.getmaxyx()
     if height < 16 or width < 60:
         return
     hints = []
     option = browser.current_option()
-    if not browser.marks and "choose_value" in keys and browser.choices.values(option):
+    if browser.choices and not browser.marks and "choose_value" in keys and browser.choices.values(option):
         hints.append(key_label(keys, "choose_value") + " choose layout")
-    if option and browser.choices.command == LOG and "mark_option" in keys and option["flag"] in MARKABLE:
+    if (option and browser.choices and browser.choices.command == LOG
+            and "mark_option" in keys and option["flag"] in MARKABLE):
         label = " unmark" if option["flag"] in browser.marks else " mark"
         hints.append(key_label(keys, "mark_option") + label)
     if browser.marks and ("review_marks" in keys or browser.focus == "options"):
         review = "review_marks" if "review_marks" in keys else "accept"
         hints.append(f"{key_label(keys, review)} review ({len(browser.marks)} marked)")
-    message = "    ".join(hints)
+    if "jump_exact" in keys and browser.exact_destination():
+        hints.insert(0, key_label(keys, "jump_exact") + " exact")
+    if option and not preview and ("toggle_favourite" in keys or "show_favourites" in keys):
+        if browser.saved is None:
+            hints.insert(0, "Favourites unavailable")
+        else:
+            saved = option["flag"] in browser.saved
+            status = "Saved" if saved else "Unsaved"
+            if "toggle_favourite" in keys:
+                status += " · " + key_label(keys, "toggle_favourite") + (" remove" if saved else " save")
+            hints.insert(0, status)
+    if not preview and "show_favourites" in keys:
+        hints.append(key_label(keys, "show_favourites") + " favourites")
+    # Keep transient feedback first and omit shortcuts that would be truncated.
+    message = browser.notice
+    for hint in hints:
+        candidate = message + "  " + hint if message else hint
+        if sum(map(cell_width, candidate)) < width:
+            message = candidate
     if message:
         write(screen, height - 2, 0, ellipsize_cells(message, width - 1).ljust(width - 1),
               width - 1, curses.A_BOLD | browser.key_color)
@@ -1325,8 +1387,9 @@ class FavouritePanel:
         if action == "toggle_favourite":
             from favourites import change
             try:
-                change(browser.profile["command"], flag, remove_only=True)
+                browser.saved = set(change(browser.profile["command"], flag, save=False))
             except (OSError, ValueError, RuntimeError):
+                browser.saved = None
                 self.notice = FAVOURITE_ERROR
                 return True
             del self.flags[self.index]
@@ -1440,13 +1503,8 @@ def draw_choices(screen, browser, keys, panel):
 def draw(screen, browser: Browser, keys, searching=False, preview=False, scroll=None):
     """Present a complete frame, retaining the current slice on unrelated redraws."""
     capacity = draw_frame(screen, browser, keys, searching, preview)
-    if browser.notice and not searching:
-        height, width = screen.getmaxyx()
-        if height >= 16 and width >= 60:
-            write(screen, height - 2, 0, ellipsize_cells(browser.notice, width - 1).ljust(width - 1),
-                  width - 1, curses.A_BOLD | browser.key_color)
-    elif browser.choices and not searching:
-        draw_choice_bar(screen, browser, keys)
+    if not searching:
+        draw_action_bar(screen, browser, keys, preview)
     if scroll and scroll.target == browser.summary_field and scroll.visible:
         scroll.paint(screen)
     screen.refresh()
@@ -1604,6 +1662,8 @@ def run_browser(screen, profile, query, keys, preview=False, *, choices=None):
         actions[curses.KEY_ENTER] = actions["\n"]
     browser = Browser(profile, query, guided=os.environ.get("CLI_HELP_NARROW_MENU") == "1",
                       choices=None if preview else choices)
+    if not preview and ("toggle_favourite" in keys or "show_favourites" in keys):
+        browser.load_favourites()
     browser.accent, browser.section_color, browser.key_color = menu_colors()
     scroll = SummaryScroll()
     browser.scroll_summaries = os.environ.get("CLI_HELP_SCROLL_SUMMARIES", "1") == "1"
@@ -1715,6 +1775,9 @@ def run_browser(screen, profile, query, keys, preview=False, *, choices=None):
         page = browser.compact_page if geometry[1] < 80 else None
         if not preview and action in ("toggle_favourite", "show_favourites"):
             panel = browser.favourite(action)
+            continue
+        if action == "jump_exact":
+            browser.jump_exact()
             continue
         if action == "related_option":
             browser.follow_related(browser.current_option())

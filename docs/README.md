@@ -12,9 +12,9 @@ Start with [installation](installation.md), then try the
 check [driver activation and supported paths](compatibility.md#enable-the-drivers)
 or [build a help collection](bulk-scan.md#first-collection-walkthrough).
 
-The operating guides describe the development checkout. The [Linux Zsh adapter](installation.md#linux-zsh), [personal favourites](usage.md#personal-favourites), [Git option controls](usage.md#git-option-controls), [readable reports](diagnostics.md#readable-reports) and [backup preview](collection-recovery.md#preview-a-backup) are unreleased. See the [release guide](releases.md#version-060---alpha) for v0.6.0-alpha and the [changelog](../CHANGELOG.md) for subsequent changes.
+The operating guides describe the v0.7.0-alpha candidate. They cover [exact search](usage.md#jump-to-an-exact-result). Other additions include the [Linux Zsh adapter](installation.md#linux-zsh), [personal favourites](usage.md#personal-favourites), [Git option controls](usage.md#git-option-controls), [readable reports](diagnostics.md#readable-reports) and [backup preview](collection-recovery.md#preview-a-backup). See the [release guide](releases.md#version-070---alpha) and [changelog](../CHANGELOG.md).
 
-The [five Bash scenarios](menu-demo-storyboards.md) show both layouts, three detail levels and the resulting command lines. The [resize review](terminal-resize-results.md) shows the accepted behavior at layout boundaries. [Release notes](release-notes-v0.6.0-alpha.md)
+The [five Bash scenarios](menu-demo-storyboards.md) show both layouts, three detail levels and the resulting command lines. The [resize review](terminal-resize-results.md) shows the accepted behavior at layout boundaries. [Release notes](release-notes-v0.7.0-alpha.md)
 
 The [terminal gallery](assets/README.md) shows the candidate checkout. The [Ubuntu coverage audit](ubuntu-coverage-audit.md) lists shipped commands, builtin editions, kernel companions and ranked optional packages. The [audit history](audit-history.md) follows the development cycle from source review through repairs and terminal verification. The [visual and configuration review](media-and-configuration-review.md) records earlier captures and policy checks.
 

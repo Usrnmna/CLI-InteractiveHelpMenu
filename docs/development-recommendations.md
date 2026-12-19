@@ -1,30 +1,30 @@
-# Development recommendations after v0.6.0-alpha
+# Development recommendations for v0.7.0-alpha and beyond
 
-**E1–E3 are implemented in the development checkout.** [Edit safeguards](#edit-safeguards) cover both shell adapters. The next decision is whether to qualify a combined release under [R1](#r1-qualify-the-combined-release). If feature work continues first, group U4 and U5 for one menu verification cycle.
+**[U4](#u4-jump-to-an-exact-search-result), [U5](#u5-make-saved-options-visible) and [R1](#r1-qualify-the-combined-release) share one local candidate.** The candidate includes all changes from S1 through E3. Start with the [candidate record](release-candidate.md#v070-alpha-local-candidate) for the exact build and handoff procedure. Hosted checks and publication remain separate.
 
 ## Choose a task
 
 | Order | Proposed work | Decision or completion evidence |
 | --- | --- | --- |
-| 1 | [R1 · Combined candidate](#r1-qualify-the-combined-release) | Choose the release scope and qualify the exact artifacts, including both installed shell integrations |
-| 2 | [U4 · Jump to an exact search result](#u4-jump-to-an-exact-search-result) and [U5 · Saved option feedback](#u5-make-saved-options-visible) | Reduce navigation in both layouts while retaining search order, explicit saves and cancellation |
-| 3 | [V4 · A second reviewed value chooser](#v4-extend-reviewed-values-to-git-log-color) | Extend the existing Git workflow by one source-backed row after validating both packaged clients |
+| 1 | [V4 · A second reviewed value chooser](#v4-extend-reviewed-values-to-git-log-color) | Extend the existing Git workflow by one source-backed row after validating both packaged clients |
 | Alongside the next affected batch | [P2 · Measure startup](#p2-measure-startup-before-changing-the-renderer) and [T1 · Shorter feedback cycles](#t1-expand-focused-test-selection) | Measure before changing performance-sensitive code. Preserve full verification and evidence of native shell coverage |
+| Future proposal | [H1 · Option and command-line history](#h1-option-and-command-line-history) | Define privacy controls for recall and distinguish usage-based suggestions from syntax checks |
 | When evidence becomes available | [Provider gaps](#command-coverage), [other shells](#later-improvements) and [release follow-ups](#release-follow-ups) | Use the existing reopening conditions. Keep independent historical issues visible |
 
-These are recommendations. No new binding, storage format, architecture, platform or release number is assigned. The [roadmap](../ROADMAP.md#next-coordinated-milestone) tracks the active queue. For controls already available, use the [usage guide](usage.md).
+The remaining proposals have no assigned release number. The [roadmap](../ROADMAP.md#next-coordinated-milestone) tracks the active queue. For controls already available, use the [usage guide](usage.md).
 
 ### Current checkout
 
-The December 17 review at `5efbcf6` identified the two unsafe edits below. The E1–E3 implementation starts from `49be24c`. The [December 18 offline runs](audit-history.md#final-e1e3-offline-runs) passed all 14 new tests. Each target discovered 2,190 cases with the same skips as L2 and L4. `VERSION` still reads `0.6.0-alpha`. A later candidate requires its own package checks.
+The December 17 review at `5efbcf6` identified the two unsafe edits below. The E1–E3 implementation starts from `49be24c`. The [December 18 offline runs](audit-history.md#final-e1e3-offline-runs) passed all 14 new tests. Each target discovered 2,190 cases with the same skips as L2 and L4. The [v0.7.0-alpha candidate](release-notes-v0.7.0-alpha.md) starts from `e8a7756`. Qualification uses its own frozen source and package inputs.
 
-| Implemented and unreleased | Outcome |
+| Included in the local candidate | Outcome |
 | --- | --- |
 | [S1](#s1-initial-option-selection), [S2](#s2-search-cancellation), [S3](#s3-aws-description-boundaries) | Exact opening selection, restored search state and cleaner AWS descriptions |
 | [U1](#u1-show-why-an-option-matched), [U2](#u2-keyboard-reference), [U3](#u3-narrow-terminal-navigation), [P1](#p1-menu-opening-and-search-latency) | Match explanations, keyboard guide, opt-in narrow navigation and lower opening latency |
 | [V1–V3](#coordinated-git-milestone) | Reviewed Git relationships, layouts and ordered marks |
 | [L1 and L3](#diagnostics-and-collection-management), [L2 and L4](#favourites-and-linux-zsh) | Readable reports, collection previews, per-user favourites and Linux Zsh support |
 | [E1 and E2](#edit-safeguards), [E3](#e3-shell-integration-checks) | Protected delimiters and required values, shared wording and cross-shell checks |
+| [U4](#u4-jump-to-an-exact-search-result), [U5](#u5-make-saved-options-visible), [R1](#r1-qualify-the-combined-release) | Exact jumps, saved-state feedback and combined package checks |
 
 Keep Bash as the install default. Retain split view by default at 60–79 columns and `CLI_HELP_NARROW_MENU=1` for the optional narrow screens. The [original baseline](#baseline-evidence) and completed task sections below retain the earlier reproduction steps.
 
@@ -110,14 +110,11 @@ Verify identical ordered cases and account for skipped native checks. Validate b
 
 ### R1 Qualify the combined release
 
-If the maintainer ships the current changes together, **propose `0.7.0-alpha`**. The change from navigation and reading in Bash to reviewing edits, retaining personal choices and editing in a second shell constitutes a distinct workflow. Apply the [shipping-order rules](versioning.md#assigning-the-next-number) once for the combined outcome. Earlier suggested intermediate patch numbers are superseded. A planning change alone leaves `VERSION` untouched.
+**Selected scope.** The [0.7 plan transition](versioning.md#version-numbering-and-planned-releases) combines reviewed edits, personal choices and a second interactive shell with U4 and U5. The [release notes](release-notes-v0.7.0-alpha.md) cover the favourite round trip, Zsh setup, cancellation and removal. The [gallery](assets/README.md) distinguishes the current captures from earlier scenarios.
 
-1. Decide release scope after E1–E3. Confirm all intended new files are included, especially `cli_help/favourites.py`, `zsh/interactive-help.zsh` and both new test modules. Compare checkout, source archive and installed payload. Exclude user data, local reports and shell histories.
-2. Review the changelog, first-run instructions, screenshots and release notes against the actual candidate. Include one reproducible favourite round trip and a Zsh install, cancellation and removal example. Identify which earlier screenshots remain representative.
-3. Use the [batch procedure](../ROADMAP.md#how-to-audit-a-batch) to combine runtime and package checks on the same frozen inputs. Build twice, compare artifacts, run the first build with the historical upgrade fixture and verify installed Bash and Zsh prefixes. Check startup bytes, unchanged custom files, retained favourites and checksums.
-4. Record local results, hosted results and publication separately. Stop at the authorized boundary. Keep the [older release and CI follow-ups](#release-follow-ups) independent of candidate readiness.
-
-## Feature and performance proposals
+1. Before rebuilding, check the first-run commands, version, changelog and packaged paths. Include the Zsh adapter, favourites module, tests and candidate notes. Exclude personal files, shell history and generated reports.
+2. Run the [combined checks](#group-verification-by-changed-inputs), then freeze once. Follow the [package procedure](release-candidate.md#final-source-and-package-checks). Compare two builds and supply the first set plus the historical installer to each full run. Also verify installed prefixes, startup bytes, custom files, favourites and the adjacent upgrade.
+3. Record exact outcomes outside packaged paths in `tests/reports/v070/HANDOFF.md`. Before tagging, check the planned commit against the first build manifest. Keep [older release and CI follow-ups](#release-follow-ups) separate.
 
 ### U4 Jump to an exact search result
 
@@ -145,21 +142,23 @@ for profile in load_profiles(Path("profiles")):
                 different += 1
                 elsewhere += browser.category != index
                 paths.add(tuple(profile["command"]))
+            browser.jump_exact()
+            assert browser.current_option() is row
 print(total, different, elsewhere, len(paths))
 PY
 ```
 
-1. Prototype a remappable **jump to exact spelling** action after applying a filter. Reuse the case-sensitive S1 comparison for a literal name and its trailing-equals form. Leave the query, ordering, category counts and current match explanations intact. Keep `/`, Enter, Escape and printable input unchanged.
-2. Offer a jump only when a distinct exact destination exists. A missing exact match leaves the selection untouched. A jump never inserts a flag. Make the action discoverable in the key guide, including remaps and narrow layouts.
-3. Repeat the survey with an explicit jump and require the requested literal row for every eligible case. Test `-v` versus `-V`, keywords, hidden evidence, unit aliases, missing names, cancellation, marks, a saved flag and narrow Details. Compare keystrokes and final editor state with the current path. Do not change default ranking without a separate decision.
+**Implemented.** [Jump to an exact result](usage.md#jump-to-an-exact-result) uses `e` by default. An older mapping wins. An applied filter reuses S1’s literal and trailing-equals comparison. The hint appears only for a distinct destination. Search text, ranking, counts and Git marks stay intact. The action only moves the highlight.
+
+The [replay](audit-history.md#exact-search-and-saved-option-feedback) reached all 6,487 rows. Retain coverage for case, keywords, aliases, absent targets, cancellation, narrow Details and both shells.
 
 ### U5 Make saved options visible
 
-The current list resolves exact identities correctly. In simulated 60×16 and 80×24 split views, the footer omitted the `F` hint on unfiltered rsync, FFmpeg and Git log screens. At 100×24 it fit. The selected row currently has no persistent saved-state indicator. Pressing `f` on an already saved row removes it.
+**Implemented.** The old footer lost the list hint at 60 and 80 columns. The action row now shows the highlighted option’s saved state, the next save or removal and the list shortcut where it fits. It shares space with Git and exact-search controls. The keyboard guide retains the full bindings.
 
-1. Start with a clear saved or unsaved indication for the highlighted row and an explicit save or remove hint where space permits. Preserve the Git mark, match underline, category label and guide shortcut. Do not rely on colour alone.
-2. Compare reading the current command’s saved flags once per menu with loading only on the first explicit favourites action. Measure first-frame and first-action costs. Preserve the current no-write behaviour on open. Keep previews and passive diagnostics independent of private data.
-3. Test simultaneous shells, external changes, a stale spelling, corrupted or unavailable storage and legacy key conflicts. A stale display must never silently reverse a user’s intended save or removal. Preserve the existing identity format and file location. Check `test_favourites`, `test_menu_levels`, `test_git_choices` and `test_zsh` together.
+The interactive menu reads the current command’s identities once on open. The list refreshes them. A locked, explicit save or removal preserves concurrent edits and skips redundant writes. Invalid storage requires a successful refresh before editing. Opening creates no file. Previews and passive reports skip private data. Identity and location are unchanged. [Usage](usage.md#personal-favourites) · [Cost comparison](menu-cost-measurements.md#saved-option-feedback)
+
+## Feature and performance proposals
 
 ### V4 Extend reviewed values to Git log color
 
@@ -187,15 +186,31 @@ The [impact map](../tests/test-impact.json) covers iproute2 and yq. Pilot **fzf*
 2. Add report-only mapping checks with `test_impacted_suite`. Compare IDs with the manually reviewed set. Test missing and mismatched fixtures, shared files, deleted paths, unknown paths and untracked sources. Keep full fallback when coverage is uncertain. A missing fixture still leaves a coverage gap even after fallback.
 3. Pilot opt-in execution after the mapping passes. Measure elapsed developer time against the manual selection and ordinary full run. Require all expected cases and explicit skips, then compare the next full matrix on identical inputs. Keep [result reuse and hosted sharding](#shorten-the-development-test-cycle) conditional.
 
+### H1 Option and command-line history
+
+Let users recall recently chosen options and previous command lines for review and editing without executing them. Keep recent choices separate from manually saved favourites. Count confirmed selections per command or subcommand so users can sort by recency or popularity and get recommendations for options frequently chosen together.
+
+Use reviewed command rules to flag misplaced or conflicting options. Frequent use can inform suggestions but cannot establish valid syntax. For example, an option suggested from history must still respect the command's `--` boundary.
+
+Explore opt-in local history with separate controls for command lines, which may contain secrets. Define exclusions, retention and clearing before storing any lines. Verify that cancelling recall preserves the original line and cursor, and that disabling history preserves the existing menu order.
+
 ### Group verification by changed inputs
 
 | Batch | During iteration | Final evidence |
 | --- | --- | --- |
-| E1–E3 | [Combined edit verification](#combined-edit-verification) covers the resolver, menu, reports, both shells, migration and affected help screens | One full run per prepared target on the integrated checkout. R1 remains separate |
-| U4 and U5 | Shared menu loop, guide, persistence, Git and terminal checks. Measure search and saved-state interactions together | One shared matrix on the integrated changes. Keep V4 separate unless both client fixtures and chooser evidence are ready |
+| E1–E3 | [Combined edit verification](#combined-edit-verification) covers the resolver, menu, reports, both shells, migration and affected help screens | One full run per prepared target on the integrated checkout. The candidate uses its own package inputs |
+| U4, U5 and R1 | Run the shared menu, key guide, Git, persistence and shell checks below. Compare first-frame and first-save costs before freezing | Run the full suite once per target with the verified first build and historical fixture. Preserve installed-prefix evidence and compare ordered IDs and skips with E1–E3 |
 | P2 and T1 | Collect profiles and test timing separately. Run latency comparisons on an otherwise quiet host | Reuse the next matching full run for parity. Record the measured decision even if no change is retained |
 
-Avoid coupling a ready fix to speculative features. If packaging or shared runtime inputs change later, qualify the changed snapshot. Documentation-only work uses link, example and whitespace checks.
+The focused U4/U5 selection runs in each [prepared sandbox](test-selection-plan.md#reproduce-the-paired-offline-baseline) with Zsh available and the target fixtures loaded.
+
+```bash
+bash tests/run.sh --selected test_favourites test_git_choices test_menu_levels \
+  test_zsh test_core test_functional_matrix test_numerical_presentation \
+  test_terminal_screen test_bash_pty
+```
+
+Check numerical coverage, both driver sets and offline links. Use [one unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) for the frozen candidate. If shared runtime or packaging inputs change, qualify the corrected snapshot. Keep V4 separate.
 
 ## Baseline evidence
 
@@ -347,7 +362,7 @@ The earlier [serial prose cache](serial-prose-reuse-experiment.md) saved only 4.
 
 ## Coordinated Git milestone
 
-**Implemented in the development checkout.** Treat V1, V2 and V3 as one suggested `0.7.0-alpha` delivery. Reserve a patch release for subsequent fixes only if needed. The existing version and published packages are unchanged. [User controls](usage.md#git-option-controls) · [Evidence and results](audit-history.md#coordinated-git-milestone)
+**Included in the v0.7.0-alpha candidate.** [User controls](usage.md#git-option-controls) · [Evidence and results](audit-history.md#coordinated-git-milestone)
 
 All three features use the same resolved profile, option boundaries, terminal loop and Bash edit path. [Git choices](../cli_help/git_choices.py) are limited to the reviewed bundled paths. No profile fields, grammar, discovery requests, persisted preferences or Bash protocol fields were added. Direct insertion remains available without marks. Custom replacements, discovery results and authoring previews do not inherit the Git actions.
 

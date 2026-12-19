@@ -92,9 +92,24 @@ have no visible occurrence.
 
 Try opening help after `rsync ` and typing `/--force`. The first result,
 `--delete-missing-args`, shows **Matches details**. Press Enter to apply the
-filter, then ↓ to see **Matches flag** on `--force`. Clear the filter with
+filter, then press **e** or ↓ to see **Matches flag** on `--force`. Clear the filter with
 Ctrl-U and type `/KiB/s` to see **Matches unit** on `--bwlimit=RATE`.
 Applying that filter and accepting the row inserts only `--bwlimit=`.
+
+### Jump to an exact result
+
+Apply a search with Enter. When **e exact** appears above the footer, press
+**e** to highlight the matching spelling, even in another category. The
+comparison is case-sensitive. A literal name wins over the same name with a
+trailing `=`. For example, `-v` and `-V` are distinct. Prefixes, unit aliases
+and references in prose alone give no destination. The shortcut does nothing
+when the exact row is already selected or absent.
+
+The jump keeps the filter, result order, counts and Git marks. Narrow Details
+stays open at the start of the new explanation. Only a separate acceptance
+can insert the option. While typing a search, `e` enters text. Remap
+`jump_exact` in the [key configuration](#configurable-keybindings) if an
+existing binding already uses `e`. The older assignment takes precedence.
 
 ### Editing before existing arguments
 
@@ -182,6 +197,7 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | `[` / `]` | Scroll the selected explanation one line, including a clipped category title |
 | `/` | Edit the search filter |
 | Ctrl-U | Clear the filter |
+| `e` | [Jump to an exact result](#jump-to-an-exact-result) after applying the filter |
 | Enter | Open the focused category, insert the selected option or review marked Git switches |
 | `f`, Shift+F | [Toggle a favourite or open this command’s favourites](#personal-favourites) |
 | `r`, `v`, `x`, Shift+X | [Git option controls](#git-option-controls) for related options, layouts, marking and review |
@@ -242,12 +258,20 @@ the layout, markers and emphasis in monochrome.
 
 ### Personal favourites
 
+Above the footer, **Unsaved · f save** or **Saved · f remove** describes the
+highlighted option. The menu reads the current command’s saved spellings on
+open. Open the list to refresh after changes in another shell. Pressing `f`
+requests the displayed action even if another session has already made the
+same change. The shortcut never reverses that change. If the menu reports
+**Favourites unavailable**, check the store and reopen the list. After a
+failed read the first `f` retries the read without writing.
+
 1. Type `rsync --ar` and press Alt-H. With `--archive` selected, press **f** to save it. Escape cancels the pending edit. The explicit save persists.
 2. Open the menu again for `rsync` and press **Shift+F** (`F`). The list uses save order and ignores the current filter. Move with arrows, Home, End or page keys. Escape, `q` or `F` returns to the previous view. Ctrl-C closes the entire menu.
 3. Press **Enter** to clear the filter and highlight the exact spelling in its current category. Review its details and press Enter again to use the normal insertion controls. Existing Git marks still require review.
 4. Press **f** in the saved list to remove a row, including a `[stale]` row. Missing spellings cannot be selected. A different alias or a changed trailing `=` counts as a different spelling. In Options or narrow Details, `f` toggles the highlighted spelling.
 
-The actions are `toggle_favourite` and `show_favourites` in the [key configuration](#configurable-keybindings). An older binding that already uses either default wins. Reassign the affected action to a free key. Search treats printable shortcuts as text. Review previews cannot save favourites.
+The actions are `toggle_favourite` and `show_favourites` in the [key configuration](#configurable-keybindings). An older binding that already uses either default wins. Reassign the affected action to a free key. Search treats printable shortcuts as text. Review previews and passive diagnostics do not read or change favourites.
 
 Bash and Zsh share `${XDG_DATA_HOME:-$HOME/.local/share}/cli-interactive-help-user/favourites.json`. Only a resolved profile command path and exact flag or keyword are saved. No pending line, operand, argument value, filter, history or description is recorded. The list resolves against the current profile every time it opens. A spelling that still exists uses the current definition. Inspect it before insertion if a profile has changed.
 
@@ -255,7 +279,7 @@ Opening the list creates nothing. The first save creates a private directory (07
 
 ## Git option controls
 
-These shortcuts are available in the development checkout for the bundled
+These shortcuts are available for the bundled
 `git worktree list` and `git log` menus. Custom replacements, discovery results
 and review previews keep their existing controls. During search the printable
 shortcuts type into the filter.
@@ -331,7 +355,7 @@ is read on each open. Only `1` enables the preview. With the variable unset
 or set to `0`, categories and options stay side by side. At 80 columns and
 above both settings use the split view. The minimum size is 60×16.
 
-**In the development checkout**, the path at the left of the second row
+The path at the left of the second row
 ends at the current screen. The right side shows the category and position.
 For example, `Network · 2/38` means the second of 38 filtered options in
 Network. On Categories, the count refers to categories. Press **?** or F1
@@ -349,7 +373,7 @@ Use **→** to read the selected option at that level on the Details screen, whe
 | Options | Read short summaries. Press → for Details, Enter to insert or review marks, or ← for Categories. Use / to search. `Search` shows an edit in progress and `Filter` shows the applied query. |
 | Details | Read the selected option at full width. Space advances a page, and `[` or `]` moves one line. ← returns to Options. Esc cancels the entire menu. |
 
-On overflowing Details pages the development checkout shows the visible
+On overflowing Details pages the browser shows the visible
 line range beside the flag when both fit. Press **←** then **→** to return
 to the same passage. Changing options, visiting Categories or switching
 levels starts the explanation at the top.
@@ -509,6 +533,10 @@ opens the guide. Keep a function key such as `f1` or `f6` in `keyboard_help`
 to use the guide during search. A printable-only binding leaves that shortcut
 unavailable while typing. The same page and movement bindings work in the
 guide and the browser.
+
+The exact jump uses `jump_exact` (`e`). Favourites use `toggle_favourite` (`f`)
+and `show_favourites` (`F`). An existing assignment takes priority over any
+of these new defaults.
 
 The Git actions are `related_option` (`r`), `choose_value` (`v`),
 `mark_option` (`x`) and `review_marks` (`X`). If a previous binding already

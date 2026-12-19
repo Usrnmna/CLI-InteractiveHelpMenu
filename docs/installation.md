@@ -8,7 +8,7 @@ are required. Run the scripts as the account that will use the browser, without
 `sudo`. No packages are downloaded or installed by these scripts.
 Bash resize recovery also uses the standard Linux `stty` utility.
 
-These procedures install the development checkout. Linux Zsh and favourites are newer than the published v0.6.0-alpha packages. The installer copies the Noble and Resolute command references into `config/ubuntu-reference/` inside the prefix. Optional command packages remain a separate installation choice. [Ubuntu coverage](compatibility.md#ubuntu-default-coverage)
+These procedures apply to the checkout and the [v0.7.0-alpha candidate](release-notes-v0.7.0-alpha.md). Linux Zsh and favourites require a newer build than v0.6.0-alpha. The installer copies the Noble and Resolute command references into `config/ubuntu-reference/` inside the prefix. Optional command packages remain a separate installation choice. [Ubuntu coverage](compatibility.md#ubuntu-default-coverage)
 
 The earlier
 [v0.1.2-alpha packages](releases.md#version-012---alpha) provide a versioned

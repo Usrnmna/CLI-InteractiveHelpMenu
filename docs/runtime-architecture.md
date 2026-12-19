@@ -48,10 +48,13 @@ The curses browser presents the same selected option and filter in both layouts.
 The shared renderer pages overflowing Details and anchors reflow to the text being read. Backing out to Options preserves the reading position for an immediate return. Only the Details screen handles narrow reading keys. The highlighted summary scrolls only after a two-second hold when clipped. Both layouts retain the same shell insertion and cancellation boundary. [Controls](usage.md#browser-controls) · [Resize evidence](terminal-resize-review.md#u3-narrow-navigation-comparison)
 
 [Personal favourites](usage.md#personal-favourites) use a separate [user store](../cli_help/favourites.py).
-Opening the list reads bounded JSON and maps exact spellings to current option
-positions. A jump selects the current row. Only normal menu acceptance can
-produce an edit. Explicit changes take a nonblocking directory lock, reread the
-file and replace it atomically. Cancelling a shell edit leaves these saves intact.
+An interactive menu with favourite bindings reads bounded JSON once on open.
+The list refreshes the snapshot and maps exact spellings to current rows.
+Previews and passive diagnostics skip this data. A save or removal takes a
+nonblocking directory lock and rereads the file. It writes atomically only
+when the requested membership differs, preserving changes from other shells.
+A failed read disables edits until a successful refresh. Cancelling a pending
+shell edit leaves explicit saves intact.
 
 ## 2. Which reference files are read
 
@@ -158,6 +161,11 @@ The timeout lets it detect resizes when Bash process substitution prevents
 delivery of the resize signal. A timeout at the same terminal size reuses the visible frame and its page capacity. The browser runs on the helper's main thread. When the helper exits,
 its profile objects and formatted text are released, and the discovery cache
 can survive on disk for the next request.
+
+Opening and [exact jumps](usage.md#jump-to-an-exact-result) share the same
+literal and trailing-equals comparison. The browser caches the filtered
+destination for the applied query. Typing never runs the extra scan.
+Prefix and first-result fallbacks affect only the opening selection.
 
 Filtering and the selected row's explanation share `OptionText.matches_unit`.
 Only the selected result needs `match_reason`. It checks the declaration,

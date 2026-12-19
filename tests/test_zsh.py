@@ -81,6 +81,68 @@ class ShellFavouritesTests(unittest.TestCase):
         self.assertEqual(shell.read_buffer(), (prefix + "--archive" + suffix, len(prefix + "--archive ")))
         self.assertFalse(shell.executed.exists())
 
+    def check_exact_jump(self, shell):
+        """Compare a literal jump and ordinary navigation before a quoted operand."""
+        prefix, suffix = "rsync ", " 'private 界'"
+        shell.text(prefix + suffix)
+        shell.keys(*(["Left"] * len(suffix)))
+        for key in ("e", "Down"):
+            shell.open_menu()
+            shell.keys("/")
+            shell.text("--force")
+            shell.keys("Enter")
+            shell.wait_for(lambda s: "e exact" in s.cells[-2] and "--delete-missing-args" in s.selected_row)
+            shell.keys(key)
+            shell.wait_for(lambda s: s.selected_row.startswith("> --force ") and "e exact" not in s.cells[-2])
+            if key == "e":
+                shell.cancel()
+                self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+                shell.open_menu()
+                shell.keys("/")
+                shell.text("--force")
+                shell.keys("Enter", "e")
+            shell.keys("Enter")
+            shell.wait_for(lambda s: not s.alternate)
+            self.assertEqual(shell.read_buffer(), (prefix + "--force" + suffix, len(prefix + "--force ")))
+            self.assertFalse(shell.executed.exists())
+            shell.keys("Left", *(["BSpace"] * len("--force")))
+            self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+        shell.keys("C-e", "C-u")
+        self.assertEqual(shell.read_buffer(), ("", 0))
+
+    def test_bash_exact_jump(self):
+        shell = TmuxShell(self.home)
+        self.addCleanup(shell.close)
+        self.check_exact_jump(shell)
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_concurrent_shells_request_the_displayed_action(self):
+        """Keep two real menus open across the same save and removal."""
+        shared = self.home / "shared"
+        second = self.zle(extra=("XDG_DATA_HOME=" + str(shared),))
+        folder = self.home / "bash"
+        folder.mkdir()
+        first = TmuxShell(folder)
+        self.addCleanup(first.close)
+        first.text("export XDG_DATA_HOME=" + shlex.quote(str(shared)))
+        first.keys("Enter")
+        for shell in (first, second):
+            shell.text("rsync --ar")
+            shell.resize(60, 16)
+            shell.open_menu()
+            shell.wait_for(lambda s: "Unsaved · f save" in s.cells[-2])
+        store = shared / "cli-interactive-help-user/favourites.json"
+        for status, expected in (("Saved · f remove", [{"command": ["rsync"], "flag": "--archive"}]),
+                                 ("Unsaved · f save", [])):
+            for shell in (first, second):
+                shell.keys("f")
+                shell.wait_for(lambda s: status in s.cells[-2])
+                self.assertEqual(json.loads(store.read_text()), expected)
+        for shell in (first, second):
+            shell.cancel()
+            self.assertEqual(shell.read_buffer(), ("rsync --ar", 10))
+            self.assertFalse(shell.executed.exists())
+
     def test_bash_favourite_midline(self):
         shell = TmuxShell(self.home)
         self.addCleanup(shell.close)
@@ -185,10 +247,18 @@ class ShellFavouritesTests(unittest.TestCase):
 
     @unittest.skipUnless(ZSH, "Linux Zsh required")
     def test_installed_zsh_favourites_and_lifecycle(self):
-        self.script("install.sh", "--shell", "zsh")
+        candidate = os.environ.get("CLI_HELP_TEST_RELEASE_DIR")
+        install = ["install.sh"]
+        if candidate:
+            from test_release_snapshot import verify_candidate
+            directory = Path(candidate).resolve(strict=True)
+            verify_candidate(directory)
+            install = [next(directory.glob("*.run")), "install"]
+        self.script(*install, "--shell", "zsh")
         self.assertFalse((self.home / ".bashrc").exists())
-        self.script("install.sh", "--shell", "zsh")
+        self.script(*install, "--shell", "zsh")
         shell = self.zle(installed=True)
+        self.check_exact_jump(shell)
         self.check_favourite(shell)
         startup = (self.home / ".zshrc").read_bytes()
         saved = self.store.read_bytes()

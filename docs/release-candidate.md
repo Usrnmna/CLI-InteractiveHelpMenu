@@ -3,6 +3,14 @@
 [Release formats and build procedure](releases.md) · [Development and tests](development.md) ·
 [Installation and recovery](installation.md) · [Documentation index](README.md)
 
+## v0.7.0-alpha local candidate
+
+The working tree based on `e8a7756` combines [exact search and saved-option feedback](release-notes-v0.7.0-alpha.md) with the earlier edit safeguards and Linux Zsh adapter. The version comes from `VERSION`. The base commit alone lacks the candidate changes.
+
+Use `dist/candidate-v0.7.0-alpha/` for the first set and its `-2` sibling for the independent rebuild. The [final checks](#final-source-and-package-checks) compare all eleven files and exercise the first build with the preserved v0.1.1-alpha upgrade fixture. An additional adjacent upgrade uses the local v0.6.0-alpha installer. Check the installed adapters, startup bytes, saved identities, custom files and cancellation in disposable homes.
+
+The local record is `tests/reports/v070/HANDOFF.md`. Consult it for actual outcomes, skips, manifest identities and limitations. It stays outside the source archive so closing verification does not invalidate that archive. Check every packaged file against the intended commit before tagging. Hosted CI and publication are independent of the local checks.
+
 ## v0.6.0-alpha local candidate
 
 The navigation candidate uses the working tree based on `e6dee01` and the version in `VERSION`. The first build is `dist/candidate-v0.6.0-alpha/`. The independent rebuild uses the sibling directory ending in `-2`. The eleven-file upload set comprises the installer, Linux bundle, source archive, native launcher, build manifest, five individual checksums and the aggregate checksum. The manifest identifies the packaged bytes, including the README, terminal snapshots and the five scenario demos. Before tagging, compare the planned commit's packaged source contents to that manifest.
@@ -193,11 +201,11 @@ At both 80×24 and 60×16, cancellation restored the original screen, cursor, Re
 From a clean copy of the maintainer-confirmed revision, build the first set and check its digests:
 
 ```bash
-python3 scripts/build_release.py --output dist/candidate-v0.6.0-alpha
-(cd dist/candidate-v0.6.0-alpha && sha256sum -c SHA256SUMS.checksum)
+python3 scripts/build_release.py --output dist/candidate-v0.7.0-alpha
+(cd dist/candidate-v0.7.0-alpha && sha256sum -c SHA256SUMS.checksum)
 ```
 
-Build again from a second clean copy of the same revision with the same toolchain in a fresh directory, such as `dist/candidate-v0.6.0-alpha-2/`. Verify the manifest against the Git blobs and compare all 11 files byte for byte. Supply the first set and the historical installer to each offline sandbox before running its full suite. The [v0.4.0-alpha record](#combined-candidate-verification) gives the fixture and launch procedure.
+Build again from a second clean copy of the same revision with the same toolchain in a fresh directory, such as `dist/candidate-v0.7.0-alpha-2/`. Verify the manifest against the Git blobs and compare all 11 files byte for byte. Supply the first set and the historical installer to each offline sandbox before running its full suite. The [v0.4.0-alpha record](#combined-candidate-verification) gives the fixture and launch procedure.
 The five artifacts, five individual checksum files, and aggregate checksum use
 the existing release format. No artifact is uploaded automatically.
 
@@ -205,14 +213,17 @@ The package regression harness can inspect and exercise these exact artifacts
 instead of building its own temporary candidate:
 
 ```bash
-export CLI_HELP_TEST_RELEASE_DIR="$PWD/dist/candidate-v0.6.0-alpha"
+export CLI_HELP_TEST_RELEASE_DIR="$PWD/dist/candidate-v0.7.0-alpha"
 export CLI_HELP_TEST_HISTORICAL_DIR="$PWD/releases/v0.1.1-alpha"
 python3 -B -m unittest discover -s tests -p test_release_snapshot.py -v
 python3 -B -m unittest discover -s tests -p test_release_terminal.py -v
+python3 -B -m unittest discover -s tests -p test_zsh.py -v
 unset CLI_HELP_TEST_RELEASE_DIR CLI_HELP_TEST_HISTORICAL_DIR
 ```
 
-These two variables are test-harness inputs, not runtime configuration. The
+The three commands above are focused reproductions. For qualification set both variables on the ordinary full suite once per target. Supply Zsh 5.9+ on PATH or set `ZSH_TEST_BINARY` to the absolute test executable. Require the installed Zsh lifecycle test to run. With a release directory it verifies and installs that candidate, then checks ZLE cancellation, exact selection and favourite persistence.
+
+These two directory variables are test-harness inputs. The
 harness checks source inventory/hashes, all artifact checksums, archive members,
 contents and metadata, standalone/runtime launcher agreement, version identity,
 and exact installer-wrapper/embedded-archive agreement before executing installers.
@@ -243,18 +254,17 @@ Rendered cells and keyboard behavior do not establish screen-reader support.
 
 ## Isolated manual package inspection
 
-Installers normally support startup registration. Validation must use `--no-rc`
-and isolated locations rather than personal shell files. For example, from the
-repository root:
+Use disposable homes for registration tests. Use `--no-rc` for prefix-only
+checks. The following example runs from the repository root.
 
 ```bash
-candidate="$PWD/dist/candidate-v0.6.0-alpha"
+candidate="$PWD/dist/candidate-v0.7.0-alpha"
 scratch=$(mktemp -d)
 mkdir -p "$scratch/home" "$scratch/config" "$scratch/cache" "$scratch/data" "$scratch/tmp"
 env -i PATH="$PATH" HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/config" \
   XDG_CACHE_HOME="$scratch/cache" XDG_DATA_HOME="$scratch/data" TMPDIR="$scratch/tmp" \
   CLI_HELP_PYTHON="$(command -v python3)" PYTHONDONTWRITEBYTECODE=1 \
-  bash "$candidate/cli-interactive-help-v0.6.0-alpha-linux-x86_64.run" \
+  bash "$candidate/cli-interactive-help-v0.7.0-alpha-linux-x86_64.run" \
   install --prefix "$scratch/runtime" --no-rc
 env -i PATH="$PATH" HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/config" \
   XDG_CACHE_HOME="$scratch/cache" XDG_DATA_HOME="$scratch/data" \

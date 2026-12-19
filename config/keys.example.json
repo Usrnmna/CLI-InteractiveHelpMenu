@@ -13,6 +13,7 @@
     "cancel": ["esc", "ctrl-c", "q"],
     "search": ["/"],
     "clear_search": ["ctrl-u"],
+    "jump_exact": ["e"],
     "detail_up": ["["],
     "detail_down": ["]"],
     "detail_page": ["space"],

@@ -2,6 +2,20 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## Exact search and saved option feedback
+
+The v0.7.0-alpha milestone starts from `e8a7756`. It includes [U4, U5 and R1](development-recommendations.md#group-verification-by-changed-inputs). The [literal search replay](development-recommendations.md#u4-jump-to-an-exact-search-result) loaded 76 profiles as data. In 1,593 of 6,487 cases the first highlighted spelling differed from the requested one, across 73 command paths. The explicit jump crossed categories in 498 cases. All 6,487 ended on the requested row. First-match ranking stayed unchanged.
+
+In private Bash and Zsh terminals, applying `/--force` from `rsync ` highlighted `--delete-missing-args`. Pressing `e` or Down took one key in this example. Both paths inserted the same spelling with the cursor after the separator before a quoted Unicode operand. Escape after a jump preserved the line and cursor. No target executed. A first test cleanup deleted the existing separator. Moving left over the separator before deleting the inserted flag restored the original fixture for the second path.
+
+Two simultaneous 60×16 sessions saved and removed `--archive` in turn. The second request preserved the first result each time. All 13 shell cases also passed with dynamically linked Zsh 5.9 on the host. The [cost comparison](menu-cost-measurements.md#saved-option-feedback) covers first display and saving. The [updated demonstration](assets/README.md) checks both keyboard pages, exact navigation and saved-state feedback.
+
+The two reviewed runtime fingerprints changed for navigation and persistence. Neither changed numerical hints, value descriptions or formatting rules. Strict coverage passed 4,426 of 4,426 required records with 93 warnings, 11 informational diagnostics and no errors. Both driver configurations validated all 76 profiles.
+
+### Focused verification
+
+The [shared selection](development-recommendations.md#group-verification-by-changed-inputs) ran the same 237 IDs in order on all three targets with static Zsh 5.9. Each passed 236 and skipped the Windows-only probe. Host, Noble Python 3.10 and Noble Python 3.12 took 315.231, 323.180 and 312.611 seconds respectively. The [candidate record](release-candidate.md#v070-alpha-local-candidate) identifies the separate local handoff for the full offline matrix and installed packages.
+
 ## Edit safeguards and shell integration
 
 The [E1–E3 milestone](development-recommendations.md#edit-safeguards) starts from `49be24c`. Before the changes, private Bash and Zsh sessions reproduced both the delimiter replacement and the stranded Git count. The pending lines were inspected without submitting them. The [shell regressions](../tests/test_zsh.py) use inert commands and execution markers, check the unchanged character cursor and numbered scrollback on refusal, and retain the ordinary prefix completion as a control.

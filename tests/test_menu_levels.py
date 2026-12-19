@@ -20,6 +20,59 @@ class MenuLevelTests(unittest.TestCase):
     def setUpClass(cls):
         cls.profile = json.loads((ROOT / "profiles/ffmpeg.json").read_text())
 
+    def test_exact_jump_preserves_order_and_uses_literal_case(self):
+        """A literal outranks its equals form, while prose and prefixes never jump."""
+        document = {"command": ["sample"], "categories": [
+            {"name": "First", "options": [{"flag": flag, "summary": "see -v and list"}
+                                          for flag in ("-V", "list=", "--other")]},
+            {"name": "Second", "options": [{"flag": flag, "summary": "see list"}
+                                           for flag in ("-v", "list", "--out=")]}]}
+        browser = Browser(document)
+        for query, flag in (("-v", "-v"), ("-V", "-V"), ("list", "list"), ("--out", "--out=")):
+            browser.category = 0
+            browser.set_query(query)
+            before = [browser.options(i) for i in range(2)]
+            browser.jump_exact()
+            self.assertEqual(browser.current_option()["flag"], flag)
+            self.assertEqual(browser.query, query)
+            self.assertEqual(before, [browser.options(i) for i in range(2)])
+            self.assertIsNone(browser.exact_destination())
+        for query in ("", "see", "--o", "missing", "LIST"):
+            browser.set_query(query)
+            browser.detail_offset = 3
+            before = vars(browser).copy()
+            browser.jump_exact()
+            for key in ("query", "selected", "category", "detail_offset", "focus"):
+                self.assertEqual(getattr(browser, key), before[key])
+        browser = Browser(self.profile)
+        browser.set_query("bps")
+        self.assertIsNone(browser.exact_destination())
+
+    def test_remapped_jump_in_narrow_details_and_cancelled_search(self):
+        """A remapped shortcut stays printable during search and works after restore."""
+        document = json.loads((ROOT / "profiles/rsync.json").read_text())
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "keys.json")
+            path.write_text(json.dumps({"keys": {"last": ["e"]}}))
+            self.assertNotIn("jump_exact", load_keys(path))
+            path.write_text(json.dumps({"keys": {"jump_exact": ["o"]}}))
+            keys = load_keys(path)
+        for width, guided in ((60, True), (79, True), (60, False), (80, False), (120, False)):
+            details = "l" if guided else ""
+            events = "/--force\n/no\x1b" + details + "o\n"
+            frames = []
+            screen = CellScreen(16, width, events)
+            screen.refresh = lambda: frames.append(screen.text())
+            with BrowserLoop(screen), patch.dict(ui.os.environ, CLI_HELP_NARROW_MENU=str(int(guided))):
+                selected = ui.run_browser(screen, document, "", keys)
+            self.assertEqual(selected["flag"], "--force")
+            self.assertIn("o exact", frames[-2])
+            self.assertNotIn("o exact", frames[-1])
+            self.assertIn("Matches", frames[-1])
+            self.assertIn(DETAILS_PATH if guided else "Filter: --force", frames[-1])
+        guide = dict(ui.keyboard_sections(Browser(document), keys, "details", False, False))
+        self.assertIn(("o", "Jump to exact flag after applying"), guide["Filtering from Options"])
+
     def test_keyboard_help_defaults_and_legacy_bindings(self):
         """The example matches the defaults and an older question mark binding wins."""
         self.assertEqual(load_keys(ROOT / "config/keys.example.json"), load_keys())

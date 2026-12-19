@@ -4,9 +4,13 @@
 
 See [version numbering and planned releases](versioning.md) when choosing the next release number.
 
+## Version 0.7.0 - Alpha
+
+This local candidate combines exact search jumps, saved options, reviewed Git edits, Linux Zsh support and safer replacements before existing arguments. Bash and the split layout remain the defaults. The filenames and commands below refer to the local candidate. [Candidate notes](release-notes-v0.7.0-alpha.md) · [Verification procedure](release-candidate.md#v070-alpha-local-candidate)
+
 ## Version 0.6.0 - Alpha
 
-The local navigation release includes the opt-in narrow layout, keyboard scrolling preview, resize-aware Details and edition-specific APT option explanations. The packaged documentation includes all five Bash recordings. The versioned filenames and installation examples below apply to these packages. [Release notes](release-notes-v0.6.0-alpha.md) · [Candidate verification](release-candidate.md#v060-alpha-local-candidate)
+The local navigation release includes the opt-in narrow layout, keyboard scrolling preview, resize-aware Details and edition-specific APT option explanations. The packaged documentation includes all five Bash recordings. [Release notes](release-notes-v0.6.0-alpha.md) · [Candidate verification](release-candidate.md#v060-alpha-local-candidate)
 
 ## Version 0.5.0 - Alpha
 
@@ -33,8 +37,7 @@ checksums. Source hashes identify inputs; checksums do not authenticate a publis
 The [GitHub updater](github-updates.md) uses version ordering and never treats
 different contents at an equal version as an upgrade.
 
-The prerelease targets Linux and Bash;
-Python 3.10+ with `curses`, Bash 4.4+, and a UTF-8 terminal remain required.
+The Linux installer requires Bash 4.4+. Interactive use requires Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with `curses` and a UTF-8 terminal. See [Zsh setup](installation.md#linux-zsh).
 The native launcher targets Linux x86_64. Its libc requirement depends on the build environment. The launcher forwards
 literal arguments to the adjacent Python or Bash runtime; it does not embed
 Python and is not a Windows executable. Other Linux architectures can use the
@@ -42,10 +45,10 @@ source archive with a compatible Python/Bash installation.
 
 | Artifact | Purpose |
 | --- | --- |
-| `cli-interactive-help-v0.6.0-alpha-source.tar.gz` | Maintained source, tests, fixtures, documentation, configuration, optional development tools, and shell installers |
-| `cli-interactive-help-v0.6.0-alpha-linux-x86_64.tar.gz` | Complete source/runtime bundle plus compiled `cli-help` launcher |
-| `cli-interactive-help-v0.6.0-alpha-linux-x86_64.run` | Self-extracting installer or updater, with embedded archive verification |
-| `cli-help-v0.6.0-alpha-linux-x86_64` | Compiled launcher; requires the adjacent runtime from an extracted archive |
+| `cli-interactive-help-v0.7.0-alpha-source.tar.gz` | Maintained source, tests, fixtures, documentation, configuration, optional development tools, and shell installers |
+| `cli-interactive-help-v0.7.0-alpha-linux-x86_64.tar.gz` | Complete source/runtime bundle plus compiled `cli-help` launcher |
+| `cli-interactive-help-v0.7.0-alpha-linux-x86_64.run` | Self-extracting installer or updater, with embedded archive verification |
+| `cli-help-v0.7.0-alpha-linux-x86_64` | Compiled launcher; requires the adjacent runtime from an extracted archive |
 | `BUILD-INFO.json` | Version, compiler/platform details, and hashes of all packaged source inputs |
 | `*.checksum` | SHA-256 checksums for each artifact, plus the aggregate `SHA256SUMS.checksum` |
 
@@ -65,7 +68,7 @@ The earlier [published v0.1.2-alpha prerelease](https://github.com/Usrnmna/CLI-I
 
 The files under `releases/v0.1.1-alpha/` are preserved historical packages, also
 associated with the [GitHub Releases page](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases).
-Their artifact names use `v0.1.1-alpha` in place of `v0.6.0-alpha` above.
+Their artifact names use `v0.1.1-alpha` in place of `v0.7.0-alpha` above.
 Those packages predate the current command-context and argument-syntax modules,
 passive diagnostics, module-cache freshness guards, terminal-width fixes,
 collection recovery, and GitHub updater. Their source archive is complete for
@@ -74,7 +77,7 @@ checksums must remain unchanged. They are used as isolated upgrade fixtures.
 
 ## Verify and install
 
-Run these commands in the v0.6.0-alpha build output directory. For a published package, use the matching filenames and checksums from that release.
+Run these commands in the v0.7.0-alpha build output directory. For a published package, use the matching filenames and checksums from that release.
 
 ```bash
 sha256sum -c SHA256SUMS.checksum
@@ -84,15 +87,15 @@ For an individual downloaded artifact, use its matching `.checksum` file instead
 For the self-extracting installer:
 
 ```bash
-bash cli-interactive-help-v0.6.0-alpha-linux-x86_64.run --verify
-bash cli-interactive-help-v0.6.0-alpha-linux-x86_64.run install --prefix "$HOME/apps/cli-help" --no-rc
+bash cli-interactive-help-v0.7.0-alpha-linux-x86_64.run --verify
+bash cli-interactive-help-v0.7.0-alpha-linux-x86_64.run install --prefix "$HOME/apps/cli-help" --no-rc
 ```
 
 Installer arguments such as `--prefix "$HOME/apps/cli-help"` and `--no-rc` are
 forwarded literally. Existing installations can be upgraded without removal:
 
 ```bash
-bash cli-interactive-help-v0.6.0-alpha-linux-x86_64.run update --prefix "$HOME/apps/cli-help"
+bash cli-interactive-help-v0.7.0-alpha-linux-x86_64.run update --prefix "$HOME/apps/cli-help"
 ```
 
 The installer requires `tar`, `tail`, `mktemp`, and `sha256sum`, in addition to the
@@ -111,8 +114,8 @@ continues through the Python runtime. Custom launcher changes are preserved.
 ## Extracted runtime and native launcher
 
 ```bash
-tar -xzf cli-interactive-help-v0.6.0-alpha-linux-x86_64.tar.gz
-cd cli-interactive-help-v0.6.0-alpha
+tar -xzf cli-interactive-help-v0.7.0-alpha-linux-x86_64.tar.gz
+cd cli-interactive-help-v0.7.0-alpha
 ./cli-help --version
 ./cli-help --check
 ./cli-help install
@@ -133,8 +136,8 @@ executable. Downloading that file alone is insufficient for browser operation.
 GCC is required in addition to the runtime dependencies. For a local build on Linux x86_64:
 
 ```bash
-python3 scripts/build_release.py --output dist/release-v0.6.0-alpha
-cd dist/release-v0.6.0-alpha
+python3 scripts/build_release.py --output dist/release-v0.7.0-alpha
+cd dist/release-v0.7.0-alpha
 sha256sum -c SHA256SUMS.checksum
 ```
 

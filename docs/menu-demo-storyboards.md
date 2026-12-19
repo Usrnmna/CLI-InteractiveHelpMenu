@@ -1,6 +1,6 @@
 # Five Bash menu demonstrations
 
-These five recordings show real interactive Bash sessions at different terminal sizes. In the starting lines below, `▏` marks the Readline cursor. Each recording ends with the command still pending.
+These five v0.6 recordings show real interactive Bash sessions at different terminal sizes. Navigation and resulting edits remain representative. The [current gallery](assets/README.md) shows the updated keyboard guide and favourite actions. In the starting lines below, `▏` marks the Readline cursor. Each recording ends with the command still pending.
 
 | Package | User’s task | Capability shown | Capture |
 | --- | --- | --- | --- |

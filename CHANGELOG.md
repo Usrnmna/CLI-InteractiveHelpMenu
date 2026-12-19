@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## Version 0.7.0 - Alpha
+
+[Candidate notes](docs/release-notes-v0.7.0-alpha.md) · [Local verification](docs/release-candidate.md#v070-alpha-local-candidate)
+
+- After applying a filter, press `e` to [jump to its exact spelling](docs/usage.md#jump-to-an-exact-result) without inserting it or reordering matches.
+- Check the saved state and the next `f` action above the footer. A concurrent save or removal in another shell cannot reverse the displayed action.
 
 - [Protect existing arguments](docs/usage.md#editing-before-existing-arguments) in Bash and Zsh. Alt-H preserves `--` before another word. Selecting a different flag cannot detach a known required value. Reopening the same option keeps its separate value, even when the menu shows a trailing `=`.
 - [Passive explanations](docs/diagnostics.md#explain-a-command-context) distinguish a protected delimiter from an option that can be browsed with restricted edits. Shared help now uses shell-neutral prompts and quoting advice.

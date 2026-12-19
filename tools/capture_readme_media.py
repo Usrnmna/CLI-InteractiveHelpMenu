@@ -275,12 +275,27 @@ def capture_rsync(folder, demonstration):
               absent=("Filter: --",)).save(OUTPUT / "help-browser.png")
         opening = terminal.screen.display.copy()
         terminal.send("?", "Keyboard reference")
-        frame("? | Review the active keys, then press Escape to return", 4000,
+        frame("? | Review navigation, exact search and reading keys", 3500,
               required=("Keyboard reference", "Navigation", "Filtering", "Reading",
-                        "Accept or cancel", "Shift+D", "Space", "F1", "Esc close"))
+                        "Jump to exact flag", "Shift+D", "Space", "Esc close"))
+        terminal.send("\x1b[6~")
+        frame("PageDown | Check favourites and how to leave the menu", 2500,
+              required=("Accept or cancel", "Favourites", "F1", "Esc close"))
         terminal.send("\x1b", "Interactive help")
         if terminal.screen.display != opening:
             raise RuntimeError("Closing the keyboard reference changed the opening menu")
+        terminal.send("/--force\n")
+        frame("Search --force | Enter keeps the first match in profile order", 2200,
+              required=("Filter: --force", "Matches details", "> --delete-missing-args", "e exact"))
+        terminal.send("e")
+        frame("e | Jump to the literal spelling without inserting it", 2200,
+              required=("Matches flag", "> --force ", "Unsaved · f save"), absent=("e exact",))
+        terminal.send("f")
+        frame("f | Save --force for another session", 2200,
+              required=("Saved · f remove", "F favourites", "> --force "))
+        terminal.send("f")
+        terminal.send("\x15")
+        terminal.send("hhhh")
         terminal.send("\tlllll")
         frame("Tab, Right x5 | Focus categories and browse Output", 1800,
               required=("CATEGORIES *", "Category 6/13", "--progress", "--stats"))

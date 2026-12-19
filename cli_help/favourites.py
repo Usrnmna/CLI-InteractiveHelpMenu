@@ -81,21 +81,21 @@ def flags(command):
     return [flag for path, flag in saved if path == tuple(command)]
 
 
-def change(command, flag, *, remove_only=False):
-    """Toggle a validated menu identity or remove a saved row. Return its new membership.
+def change(command, flag, *, save):
+    """Set the requested membership under lock and return the command's saved flags.
 
-    Reread under the directory lock to retain edits from other shell sessions.
-    Removing a stale view row must never re-add a concurrently removed identity.
+    A second session may already have made the displayed change. In that case
+    leave the file untouched, including its save order and unrelated entries.
     """
     with _directory(True) as fd:
         saved = _read(fd)
         key = (tuple(command), flag)
-        if key in saved:
-            del saved[key]
-        elif remove_only:
-            return False
-        else:
+        if (key in saved) == save:
+            return [name for path, name in saved if path == key[0]]
+        if save:
             saved[key] = {"command": list(command), "flag": flag}
+        else:
+            del saved[key]
         data = (json.dumps(list(saved.values()), indent=2) + "\n").encode("utf-8")
         if len(data) > LIMIT:
             raise ValueError("Too many favourites.")
@@ -110,4 +110,4 @@ def change(command, flag, *, remove_only=False):
         except BaseException:
             os.unlink(temporary, dir_fd=fd)
             raise
-        return key in saved
+        return [name for path, name in saved if path == key[0]]

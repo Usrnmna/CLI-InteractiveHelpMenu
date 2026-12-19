@@ -4,23 +4,21 @@
 
 The [development recommendations](docs/development-recommendations.md#choose-a-task) give the order of work, reproduction steps, acceptance criteria and test selections for maintainers and agents. The checklist below tracks proposals and dependencies. Completed work and earlier release obligations remain in Phases 1–5.
 
-**Current state.** S1–S3, U1–U3, P1, V1–V3, L1–L4 and E1–E3 are implemented in the development checkout. The [December 18 matrix](docs/audit-history.md#final-e1e3-offline-runs) discovered 2,190 tests per target with zero failures or errors. The checkout still reports `0.6.0-alpha`. The new work is unreleased. Keep Bash and the split layout as defaults.
+**Current state.** The [v0.7.0-alpha local candidate](docs/release-candidate.md#v070-alpha-local-candidate) combines S1–S3, U1–U5, P1, V1–V3, L1–L4 and E1–E3. Bash and split navigation remain the defaults. Linux Zsh is available with `--shell zsh`. The 60–79 column screen sequence still requires `CLI_HELP_NARROW_MENU=1`.
 
 ### Next coordinated milestone
 
-The next decision is release scope. If the candidate is deferred, U4 and U5 share the next set of menu and terminal checks.
-
-- [ ] [R1 · Qualify the combined release](docs/development-recommendations.md#r1-qualify-the-combined-release). After the maintainer decides scope, use shipping-order versioning. `0.7.0-alpha` is suggested only if these workflows ship together. Require two matching builds and installed checks on the first artifact set. Commits, tagging and publication remain maintainer decisions.
-
-Use [one combined matrix](#how-to-audit-a-batch) on the chosen release inputs. The E1–E3 checkout verification does not qualify future packages.
+- [x] [U4 · Exact search jump](docs/development-recommendations.md#u4-jump-to-an-exact-search-result). Press `e` after applying a filter. The [literal survey](docs/audit-history.md#exact-search-and-saved-option-feedback) reached all 6,487 requested rows while preserving search order.
+- [x] [U5 · Saved option feedback](docs/development-recommendations.md#u5-make-saved-options-visible). Show saved state and the intended action. The same save or removal in two open shells cannot silently reverse the first change. [Timing comparison](docs/menu-cost-measurements.md#saved-option-feedback)
+- [x] [R1 · Combined local candidate](docs/development-recommendations.md#r1-qualify-the-combined-release). Set `0.7.0-alpha` once for this scope. Share [one offline matrix](#how-to-audit-a-batch) across U4, U5 and the first package set. The local qualification record is `tests/reports/v070/HANDOFF.md`. It holds the actual results and hashes outside packaged inputs. Earlier [E1–E3 results](docs/audit-history.md#final-e1e3-offline-runs) serve as the comparison baseline.
+- [ ] **Maintainer handoff.** Verify the planned commit against the first build manifest and review the local record before publication. Confirm hosted CI and any public downloads separately. Commits, pushes, tags and uploads remain maintainer decisions.
 
 ### Subsequent proposals
 
-- [ ] [U4 · Exact search jump](docs/development-recommendations.md#u4-jump-to-an-exact-search-result). A literal-query survey found 1,593 differing first selections among 6,487 rows, including 498 in another category. Offer an explicit jump while retaining existing filter order and cancellation.
-- [ ] [U5 · Saved option feedback](docs/development-recommendations.md#u5-make-saved-options-visible). Show whether the current option is saved and what pressing the toggle will do. Test with Git marks, narrow screens, unavailable storage and other sessions. Combine U4 and U5 menu checks.
 - [ ] [V4 · Reviewed Git color choices](docs/development-recommendations.md#v4-extend-reviewed-values-to-git-log-color). Check `git log --color` on both packaged clients before extending the layout chooser. Keep free-form values and other providers out of this proposal.
 - [ ] [P2 · Trace startup](docs/development-recommendations.md#p2-measure-startup-before-changing-the-renderer). Measure imports and full profile loading against real first frames in both shells. Retain only measured improvements that preserve configuration checks, identity and later interactions.
 - [ ] [T1 · Pilot focused fzf tests](docs/development-recommendations.md#t1-expand-focused-test-selection). Audit all consumers and target fixtures, compare selected IDs and outcomes with the next matching full run and report measured savings. Retain the fallback for shared or uncertain changes.
+- [ ] [H1 · Option and command-line history](docs/development-recommendations.md#h1-option-and-command-line-history). Recall recent selections and command lines for reuse. Explore popularity rankings, suggestions for commonly combined options and lint checks for option order.
 
 Provider work remains [evidence-dependent](#unresolved-provider-findings). Keep the existing [performance and CI conditions](#conditional-decisions) and the [historical release follow-ups](#phase-1--close-release-follow-ups) visible independently. The following phases retain the previous decisions, evidence and verification procedure.
 
