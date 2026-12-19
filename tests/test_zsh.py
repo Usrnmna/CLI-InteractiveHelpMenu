@@ -199,6 +199,31 @@ class ShellFavouritesTests(unittest.TestCase):
         self.check_edit_boundaries(shell, True)
 
     @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_zle_git_color_preview_accept_and_cancel(self):
+        """Compare preview cells with the literal ZLE edit before a quoted suffix."""
+        shell = self.zle('bindkey -e\ngit() { print executed > "$HOME/executed"; }')
+        prefix, suffix = "git log --color", '  HEAD -- "résumé 界"'
+        for index, value in enumerate(("", "=auto", "=always", "=never", None)):
+            shell.keys("C-a", "C-k")
+            shell.text(prefix + suffix)
+            shell.keys(*(["Left"] * len(suffix)))
+            shell.open_menu()
+            shell.keys("v")
+            shell.wait_for(lambda s: "Choose a color mode" in s.cells[0])
+            if value is None:
+                shell.keys("Down", "q", "q")
+                expected = (prefix + suffix, len(prefix))
+            else:
+                if index:
+                    shell.keys(*(["Down"] * index))
+                shell.wait_for(lambda s: "--color" + value in [cell.strip() for cell in s.cells])
+                shell.keys("Enter")
+                expected = (prefix + value + suffix, len(prefix + value) + 1)
+            shell.wait_for(lambda s: not s.alternate)
+            self.assertEqual(shell.read_buffer(), expected)
+            self.assertFalse(shell.executed.exists())
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
     def test_zle_edit_boundaries(self):
         shell = self.zle()
         self.check_edit_boundaries(shell, False)

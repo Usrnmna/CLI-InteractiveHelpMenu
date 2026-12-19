@@ -6,7 +6,6 @@ Neither mechanism is an operating-system sandbox for arbitrary programs.
 """
 
 from copy import deepcopy
-from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -25,6 +24,7 @@ from core import HelpError, validate_profile
 from command_paths import help_route
 from git_manual import git_manual_document
 from discovery_cloud import cloud_document
+from discovery_settings import Settings
 from developer_help import developer_help_document
 from docker_manual import docker_manual_document
 from media_help import media_help_document, media_manual_document
@@ -53,33 +53,6 @@ ARGUMENT_PATTERN = re.compile(
     r"^(<[^<>]+>|\[[^\[\]]+\][A-Z][A-Z0-9_/-]*|\[[^\[\]]+\]|\{[^{}]+\}|#[0-9]+|"
     + PARENTHESIZED_TYPE + r"|[A-Z][A-Z0-9_-]*(?:=[A-Z][A-Z0-9_-]*)?)(?=$|[\s,])"
 )
-
-
-@dataclass(frozen=True)
-class Settings:
-    """Expose discovery policy and cache timing without executable configuration."""
-
-    mode: str = "auto"
-    timeout: float = 2.0
-    cache_ttl: int = 86400
-    cache_dir: Path | None = None
-
-    @classmethod
-    def from_environment(cls):
-        """Validate exported policy values and select the per-user cache directory."""
-        mode = os.environ.get("CLI_HELP_DISCOVERY", "auto")
-        if mode not in ("auto", "man", "off"):
-            raise HelpError("CLI_HELP_DISCOVERY must be auto, man, or off.")
-        try:
-            timeout = float(os.environ.get("CLI_HELP_DISCOVERY_TIMEOUT", "2"))
-            ttl = int(os.environ.get("CLI_HELP_CACHE_TTL", "86400"))
-        except ValueError as error:
-            raise HelpError("Discovery timeout and cache TTL must be numbers.") from error
-        if not 0.05 <= timeout <= 30 or not 0 <= ttl <= 604800:
-            raise HelpError("Discovery timeout must be 0.05-30 seconds; cache TTL must be 0-604800 seconds.")
-        default = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "cli-interactive-help"
-        cache_dir = Path(os.environ.get("CLI_HELP_CACHE_DIR", str(default))).expanduser()
-        return cls(mode, timeout, ttl, cache_dir)
 
 
 class ProbeError(HelpError):

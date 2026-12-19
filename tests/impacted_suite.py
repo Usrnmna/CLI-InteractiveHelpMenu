@@ -1,5 +1,6 @@
 """Resolve the local impact map against unittest discovery inside the extracted sandbox."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,13 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 YQ_DIR = Path("tests/reports/yq-revisit")
 YQ_CLIENTS = {str(YQ_DIR / ("yq-" + v)) for v in ("4.44.3", "4.54.3")}
+# SHA-256 of the extracted Ubuntu amd64 clients. Explain must never execute them.
+FZF_VERSIONS = {"host": "0.67.0", "noble310": "0.44.1", "noble312": "0.44.1"}
+FZF_DIGESTS = {
+    "0.67.0": "c725adef03c72f8b665b0172df88f376c23d5d231c993f6d5f4333b6b3804018",
+    "0.44.1": "f0949769ebc72cd1f8c30d91a84e1d2f1ecaa935b9a43adb68575a5a6bf78dba",
+}
+FZF_CLIENTS = {version: f"tests/reports/fzf-revisit/fzf-{version}" for version in FZF_DIGESTS}
 NOBLE_IP = "tests/reports/iproute2-revisit/noble-client.tgz"
 LYCHEE = "tests/reports/lychee"
 LYCHEE_CA = "tests/reports/lychee-ca.pem"
@@ -39,6 +47,18 @@ def link_roots():
     return {}
 
 
+def fzf_fixture(target):
+    """Check the same client used by the packaged tests, without running a version probe."""
+    version = FZF_VERSIONS[target]
+    path = Path(os.environ.get("FZF_TEST_BINARY", FZF_CLIENTS[version]))
+    try:
+        valid = (path.is_file() and os.access(path, os.X_OK)
+                 and hashlib.sha256(path.read_bytes()).hexdigest() == FZF_DIGESTS[version])
+    except OSError:
+        valid = False
+    return path, version, valid
+
+
 def selection(delta, config, cases, target):
     """Build a serializable plan from snapshot paths, discovered cases and target-local fixtures."""
     indexed = {}
@@ -57,6 +77,7 @@ def selection(delta, config, cases, target):
     groups = {}
     reasons = {}
     fixtures = {}
+    fzf_client = None
     gates = ["shell syntax", "numerical review", "collection", "example driver collection"]
     changes = delta["changes"]
     docs = any(p.endswith(".md") for p in changes)
@@ -67,9 +88,10 @@ def selection(delta, config, cases, target):
         fixtures[next(iter(roots.values()), LYCHEE_CA)] = bool(roots)
     if delta["unresolved"]:
         fallback.append("unresolved untracked paths: " + ", ".join(delta["unresolved"]))
+    offline_tools = YQ_CLIENTS | {FZF_CLIENTS[FZF_VERSIONS[target]], NOBLE_IP, LYCHEE, LYCHEE_CA}
     for path, status in sorted(changes.items()):
         owners = [f for f, spec in config["families"].items() if path in spec["inputs"]]
-        if status == "added" and path in YQ_CLIENTS | {NOBLE_IP, LYCHEE, LYCHEE_CA}:
+        if status == "added" and path in offline_tools:
             continue  # Explicit offline tools accompany the source snapshot.
         if status == "deleted":
             fallback.append("deleted or renamed input: " + path)
@@ -99,6 +121,10 @@ def selection(delta, config, cases, target):
         for path in [*config["shared_fixtures"], *spec["inputs"], *spec["fixtures"]]:
             fixtures[path] = Path(path).is_file()
         fixtures["tmux"] = bool(shutil.which("tmux"))
+        if family == "fzf":
+            client, version, valid = fzf_fixture(target)
+            fzf_client = dict(path=str(client), version=version, sha256=FZF_DIGESTS[version], valid=valid)
+            fixtures[f"{client} (Ubuntu fzf {version}, executable and SHA-256)"] = valid
         if family == "iproute2":
             gates.append(IP_GATE)
             if target == "host":
@@ -124,7 +150,7 @@ def selection(delta, config, cases, target):
     return dict(**delta, target=target, expected_skips=expected_skips,
                 required_targets=["host", "noble310", "noble312"] if fallback else [target],
                 suite="full" if fallback else "selected", fallback=fallback,
-                fixtures=fixtures, missing=missing, gates=gates, tests=tests)
+                fixtures=fixtures, fzf_client=fzf_client, missing=missing, gates=gates, tests=tests)
 
 
 def check_ip_clients(target):
@@ -152,7 +178,16 @@ def execute(plan):
     argv = ["bash", "tests/run.sh"]
     if plan["suite"] == "selected":
         argv.extend(["--selected", *plan["tests"]])
-    status = subprocess.run(argv).returncode
+    # Bind the checked client even if other inputs forced full discovery.
+    # Never execute a rejected explicit fixture during fallback.
+    env = os.environ.copy()
+    client = plan["fzf_client"]
+    if client:
+        if client["valid"]:
+            env["FZF_TEST_BINARY"] = str(Path(client["path"]).resolve())
+        else:
+            env.pop("FZF_TEST_BINARY", None)
+    status = subprocess.run(argv, env=env).returncode
     if status:
         return status
     if plan["unresolved"] or plan["missing"] or not plan["tests"]:

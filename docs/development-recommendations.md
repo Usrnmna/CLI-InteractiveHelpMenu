@@ -1,17 +1,19 @@
 # Development recommendations for v0.7.0-alpha and beyond
 
+The [verified post-candidate milestone](audit-history.md#final-v4-p2-and-t1-offline-runs) combines [V4](#v4-extend-reviewed-values-to-git-log-color), [P2](#p2-measure-startup-before-changing-the-renderer) and [T1](#t1-expand-focused-test-selection) on one checkout. [H1](#h1-option-and-command-line-history) is deferred. No release number is assigned to these changes.
+
 **[U4](#u4-jump-to-an-exact-search-result), [U5](#u5-make-saved-options-visible) and [R1](#r1-qualify-the-combined-release) share one local candidate.** The candidate includes all changes from S1 through E3. Start with the [candidate record](release-candidate.md#v070-alpha-local-candidate) for the exact build and handoff procedure. Hosted checks and publication remain separate.
 
 ## Choose a task
 
-| Order | Proposed work | Decision or completion evidence |
+| Status | Work | Decision or completion evidence |
 | --- | --- | --- |
-| 1 | [V4 · A second reviewed value chooser](#v4-extend-reviewed-values-to-git-log-color) | Extend the existing Git workflow by one source-backed row after validating both packaged clients |
-| Alongside the next affected batch | [P2 · Measure startup](#p2-measure-startup-before-changing-the-renderer) and [T1 · Shorter feedback cycles](#t1-expand-focused-test-selection) | Measure before changing performance-sensitive code. Preserve full verification and evidence of native shell coverage |
-| Future proposal | [H1 · Option and command-line history](#h1-option-and-command-line-history) | Define privacy controls for recall and distinguish usage-based suggestions from syntax checks |
+| Verified | [V4 · A second reviewed value chooser](#v4-extend-reviewed-values-to-git-log-color) | [Four Git color spellings](usage.md#git-option-controls) with terminal, pipe and override checks |
+| Verified with V4 | [P2 · Measure startup](#p2-measure-startup-before-changing-the-renderer) and [T1 · Shorter feedback cycles](#t1-expand-focused-test-selection) | [Median Git opening time](menu-cost-measurements.md#p2-discovery-imports) fell by 35–36 ms. [Focused fzf runs](test-selection-plan.md#fzf-selection) took 99–169 seconds |
+| Deferred | [H1 · Option and command-line history](#h1-option-and-command-line-history) | Define privacy controls for recall and distinguish usage-based suggestions from syntax checks |
 | When evidence becomes available | [Provider gaps](#command-coverage), [other shells](#later-improvements) and [release follow-ups](#release-follow-ups) | Use the existing reopening conditions. Keep independent historical issues visible |
 
-The remaining proposals have no assigned release number. The [roadmap](../ROADMAP.md#next-coordinated-milestone) tracks the active queue. For controls already available, use the [usage guide](usage.md).
+The [roadmap](../ROADMAP.md#remaining-work) tracks the maintainer handoff and open proposals. For controls already available, use the [usage guide](usage.md).
 
 ### Current checkout
 
@@ -158,17 +160,19 @@ The [replay](audit-history.md#exact-search-and-saved-option-feedback) reached al
 
 The interactive menu reads the current command’s identities once on open. The list refreshes them. A locked, explicit save or removal preserves concurrent edits and skips redundant writes. Invalid storage requires a successful refresh before editing. Opening creates no file. Previews and passive reports skip private data. Identity and location are unchanged. [Usage](usage.md#personal-favourites) · [Cost comparison](menu-cost-measurements.md#saved-option-feedback)
 
-## Feature and performance proposals
+## Feature and performance work
 
 ### V4 Extend reviewed values to Git log color
 
-Use [`git log --color`](git-log-manual-inventory.md#selectable-inventory) as one bounded follow-up to [V2](#v2-argument-value-browser). Its optional equals syntax makes it a candidate for the current chooser.
+**Implemented.** On the bundled [Git log color row](git-log-manual-inventory.md#selectable-inventory), press `v` to preview the bare spelling, `auto`, `always` or `never`. Direct Enter keeps `--color=`. [V2](#v2-argument-value-browser) keeps its existing layout forms. Repeat these checks when changing the chooser.
 
 - Verify the bare form and the candidate values `auto`, `always` and `never` against both packaged versions with a disposable repository. Capture redirected and terminal output separately, including the effect of an earlier or later override. Keep only verified literal choices.
 - Generalize the current `--pretty`-specific checks and labels only where needed. Validate against the exact active bundled row. Preserve direct insertion, custom profile behaviour, restrictions on marked edits and cancellation.
 - Exercise [packaged Git](../tests/test_git_commit_log_packaged.py), [choice validation](../tests/test_git_choices.py) and both shell editor tests. Compare preview, inserted bytes and cursor before quoted operands. Defer arbitrary values, additional providers and schema changes.
 
 ### P2 Measure startup before changing the renderer
+
+**Implemented.** Interactive static menus validate [settings](../cli_help/discovery_settings.py) immediately. [The entry point](../cli_help/main.py) loads discovery on a miss, an identity guard or a direct discovery request. [Startup regressions](../tests/test_discovery.py) cover malformed files, invalid settings and disabled discovery. The [paired comparison](menu-cost-measurements.md#p2-discovery-imports) isolates this change. No presentation or result cache was added.
 
 A December 17 diagnostic on Ubuntu 26.04.1 and Python 3.14.4 measured process CPU in 15 fresh interpreters after one warm-up. Median imports of `main` and `ui` took **82.30 ms**, loading the 76 profiles took **69.30 ms**, and constructing browsers for Git worktree remove, rsync and FFmpeg took **0.14, 17.80 and 132.22 ms** respectively. In separate simulated 80×24 draws, repeating an applied FFmpeg `bps` filter took **0.745 ms** median and **0.761 ms** p95. These component timings exclude actual shell startup, terminal I/O and discovery. They do not establish end-to-end savings.
 
@@ -180,13 +184,15 @@ To repeat, launch `python3 -B` with `cli_help` first on the import path. Bracket
 
 ### T1 Expand focused test selection
 
-The [impact map](../tests/test-impact.json) covers iproute2 and yq. Pilot **fzf** next. It has a [dedicated inventory](../tests/test_fzf_manual_inventory.py), [packaged client](../tests/test_fzf_packaged.py) and a [rendered all-row case](../tests/test_syntax_terminal.py). Its footprint is easier to audit than a shared browser or shell change.
+**Verified on all three targets.** The 91 fzf cases matched full discovery order and outcomes, with no skips. The [impact map](../tests/test-impact.json) covers iproute2, yq and [fzf](test-selection-plan.md#fzf-selection). The fzf selection includes a [dedicated inventory](../tests/test_fzf_manual_inventory.py), [packaged client](../tests/test_fzf_packaged.py) and a [rendered all-row case](../tests/test_syntax_terminal.py). The packaged client must match the target by executable mode and SHA-256. Recheck this mapping when fixture releases or consumers change.
 
 1. Record the current selector explanation and a timed manual selection first. Enumerate the exact profile, captures, package and editor consumers. Require a matching `FZF_TEST_BINARY` fixture for the target and verify that the packaged tests executed.
 2. Add report-only mapping checks with `test_impacted_suite`. Compare IDs with the manually reviewed set. Test missing and mismatched fixtures, shared files, deleted paths, unknown paths and untracked sources. Keep full fallback when coverage is uncertain. A missing fixture still leaves a coverage gap even after fallback.
 3. Pilot opt-in execution after the mapping passes. Measure elapsed developer time against the manual selection and ordinary full run. Require all expected cases and explicit skips, then compare the next full matrix on identical inputs. Keep [result reuse and hosted sharding](#shorten-the-development-test-cycle) conditional.
 
 ### H1 Option and command-line history
+
+**Deferred.** This proposal is outside the V4, P2 and T1 milestone.
 
 Let users recall recently chosen options and previous command lines for review and editing without executing them. Keep recent choices separate from manually saved favourites. Count confirmed selections per command or subcommand so users can sort by recency or popularity and get recommendations for options frequently chosen together.
 
@@ -200,7 +206,14 @@ Explore opt-in local history with separate controls for command lines, which may
 | --- | --- | --- |
 | E1–E3 | [Combined edit verification](#combined-edit-verification) covers the resolver, menu, reports, both shells, migration and affected help screens | One full run per prepared target on the integrated checkout. The candidate uses its own package inputs |
 | U4, U5 and R1 | Run the shared menu, key guide, Git, persistence and shell checks below. Compare first-frame and first-save costs before freezing | Run the full suite once per target with the verified first build and historical fixture. Preserve installed-prefix evidence and compare ordered IDs and skips with E1–E3 |
-| P2 and T1 | Collect profiles and test timing separately. Run latency comparisons on an otherwise quiet host | Reuse the next matching full run for parity. Record the measured decision even if no change is retained |
+| V4, P2 and T1 | Check packaged Git first. Measure startup separately on a quiet host. Compare the fzf plan with the manual set before opt-in execution | One ordinary unsharded matrix on the integrated snapshot. Match fzf IDs and outcomes by target. Preserve native shell and packaged-client evidence |
+
+For V4, P2 and T1, run the following focused set with the prepared target fixtures and Zsh. Then exercise [fzf selection](test-selection-plan.md#fzf-selection) on an isolated mapped change. Shared runtime changes in the integrated checkout must still request full discovery.
+
+```bash
+bash tests/run.sh --selected test_git_commit_log_packaged test_git_choices \
+  test_bash_pty test_zsh test_impacted_suite test_discovery test_core
+```
 
 The focused U4/U5 selection runs in each [prepared sandbox](test-selection-plan.md#reproduce-the-paired-offline-baseline) with Zsh available and the target fixtures loaded.
 
@@ -210,7 +223,7 @@ bash tests/run.sh --selected test_favourites test_git_choices test_menu_levels \
   test_terminal_screen test_bash_pty
 ```
 
-Check numerical coverage, both driver sets and offline links. Use [one unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) for the frozen candidate. If shared runtime or packaging inputs change, qualify the corrected snapshot. Keep V4 separate.
+Check numerical coverage, both driver sets and offline links. Use [one unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) for the frozen candidate. If shared runtime or packaging inputs change, qualify the corrected snapshot. Keep the v0.7.0-alpha package evidence separate from subsequent source checks.
 
 ## Baseline evidence
 
@@ -485,10 +498,10 @@ Prefer small changes alongside the relevant feature. Preserve unrelated behavior
 
 ### Shorten the development test cycle
 
-The [L2 and L4 baseline](audit-history.md#final-l2-and-l4-offline-runs) took roughly 48–53 test minutes per target. See [T1](#t1-expand-focused-test-selection) for the proposed next pilot. In the separate [Python 3.14 timing estimates](../tests/ci-module-seconds.json), discovery-tier, essential and syntax terminal modules together account for about 1,496 of 2,502 module seconds. These estimates identify where to investigate. They do not predict savings.
+The [L2 and L4 baseline](audit-history.md#final-l2-and-l4-offline-runs) took roughly 48–53 test minutes per target. See [T1](#t1-expand-focused-test-selection) for the fzf pilot. In the separate [Python 3.14 timing estimates](../tests/ci-module-seconds.json), discovery-tier, essential and syntax terminal modules together account for about 1,496 of 2,502 module seconds. These estimates identify where to investigate. They do not predict savings.
 
 1. Time the specific edit loop with `CLI_HELP_TEST_TIMING=1`. Separate fixture setup, repeated helper launches, screen polling and actual test execution. Examine the [shared discovery checks](../tests/test_essential_terminal.py), [tier routes](../tests/test_discovery_tier_terminal.py) and [syntax screens](../tests/test_syntax_terminal.py).
-2. Extend the [impacted-test mapping](../tests/test-impact.json) beyond iproute2 and yq one family at a time. Include fixtures, profiles, shared consumers, numerical checks and insertion tests. Test a changed shared file, a deleted input and an unmapped path. Retain full discovery when scope is uncertain.
+2. Extend the [impacted-test mapping](../tests/test-impact.json) beyond iproute2, yq and fzf one family at a time. Include fixtures, profiles, shared consumers, numerical checks and insertion tests. Test a changed shared file, a deleted input and an unmapped path. Retain full discovery when scope is uncertain.
 3. Compare the selector's explanation and chosen IDs with the ordinary suite. Measure focused time and report missed cases. Remove repeated setup only when isolation, complete rendered cells, probe counts and failure diagnostics remain intact.
 4. Consider [result reuse](test-selection-plan.md#5-reuse-green-results-only-after-selection-works) only if focused runs remain costly. Invalidate on source, modes, tests, fixtures, binaries, target or environment changes and failed or interrupted runs. Preserve the full offline release matrix.
 5. Keep [hosted sharding](development.md#manual-three-shard-pilot) experimental. A new comparison needs a maintainer request, matching runner images and interpreter revisions, identical IDs, outcomes and skips, and wall time, queue time and runner-minute evidence.
@@ -518,6 +531,7 @@ Type the pending inputs below **without pressing Enter at the Bash prompt**. Use
 | --- | --- | --- |
 | Follow a prerequisite | Open `git worktree list -z`, press `r`, then Escape. | The filter clears and `--porcelain` is selected. The original line and cursor return on cancellation. |
 | Choose a value | Open `git log --pretty`, press `v`, Down, Enter. Repeat with End in the chooser. | The first edit ends with `--pretty=oneline `. The second ends with `--pretty=tformat:`, ready for more input. |
+| Choose a color mode | On `git log --color HEAD -- "résumé 界"` place the cursor after `--color`. Press Alt-H, `v`, Down, Enter. | The preview shows `--color=auto`. The cursor lands before `HEAD`. Repeat with `q` twice to restore the original line and cursor. |
 | Review a batch | Type `git log  HEAD -- "résumé 界"` and open help between the two spaces. In Options press `x`, Down, `x`, Shift+X, then Enter. | Review shows `--oneline --graph`. The line reads `git log --oneline --graph HEAD -- "résumé 界"` with the cursor before `HEAD`. Repeat and press Ctrl-C in review to check restoration. |
 | Exact flag | Type `rsync --force`, open help, inspect the highlight, accept it once inside the menu. | The pending option stays `--force`. No command runs. |
 | Midline value | Type `rsync --bwlimit "quoted path"`. Move immediately after the final `t` in `--bwlimit`. Open help and accept the highlighted row. | The line stays unchanged and the cursor moves past one space. Repeat without the suffix to check that `=` is added at the end. |

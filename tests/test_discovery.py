@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -129,6 +130,53 @@ class ParsingTests(unittest.TestCase):
         context = find_context("tool --lit", 10, [profile])
         option = self.options(profile)["--literal"]
         self.assertEqual(insert_option(context, option)[0], "tool --literal ")
+
+
+class StartupTests(unittest.TestCase):
+    """Run the actual entry point before any test imports can warm the discovery module."""
+
+    def invoke(self, line, **settings):
+        """Replace only the interactive screen, leaving profile and identity resolution intact."""
+        script = """
+import sys
+sys.path.insert(0, "cli_help")
+import main
+def inspect(context, keys):
+    print(" ".join(context.profile["command"]))
+main.choose_option = inspect
+status = main.main()
+print("discovery" in sys.modules)
+sys.exit(status)
+"""
+        env = dict(HOME=str(self.home), PATH="/usr/bin:/bin", LC_ALL="C.UTF-8",
+                   CLI_HELP_LINE=line, CLI_HELP_POINT=str(len(line)), **settings)
+        return subprocess.run([sys.executable, "-IB", "-c", script, "--bash"], env=env, cwd=ROOT,
+                              capture_output=True, text=True, timeout=15)
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+
+    def test_static_startup_checks_configuration_without_loading_discovery(self):
+        for line in ("git worktree remove ", "rsync ", "ffmpeg "):
+            result = self.invoke(line)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(), [line.strip(), "False"])
+        invalid = self.invoke("git log ", CLI_HELP_DISCOVERY_TIMEOUT="invalid")
+        self.assertEqual(invalid.returncode, 1)
+        self.assertIn("Discovery timeout", invalid.stderr)
+        (self.home / "unrelated.json").write_text("{")
+        broken = self.invoke("git log ", CLI_HELP_PROFILES=str(self.home))
+        self.assertEqual(broken.returncode, 1)
+        self.assertIn("unrelated.json", broken.stderr)
+
+    def test_missing_and_guarded_profiles_still_reach_discovery(self):
+        for line in ("unrecognized-help-fixture ", "yq eval "):
+            result = self.invoke(line, CLI_HELP_DISCOVERY="off")
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertEqual(result.stdout.splitlines(), ["True"])
+            self.assertIn("disabled", result.stderr)
 
 
 class DiscoveryTests(unittest.TestCase):

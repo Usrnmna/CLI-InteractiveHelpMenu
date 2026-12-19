@@ -90,6 +90,11 @@ flowchart TD
 | `config/ubuntu-reference/{noble,resolute}/*.jsonl` | For an eligible external root, reads the shard for its edition and initial. The lookup checks the installed path, target and provider evidence. An exact manual override also requires its reviewed fingerprint. [Reference lookup](../cli_help/ubuntu_reference.py) |
 | Discovery cache | Looks up one JSON file by the hash of the resolved command, route, executable identity and discovery settings. It validates the stored identity, age and profile. Successful discovery can write a cache file using atomic replacement. |
 
+The interactive helper validates the complete profile collection, drivers,
+[discovery settings](../cli_help/discovery_settings.py) and keybindings on
+startup. It imports the probe and help parsers when the resolver first needs
+discovery. Explicit `--discover` requests load them directly.
+
 Static profiles supply the displayed menu. A profile with an identity guard,
 such as `yq eval`, requires successful discovery first and then displays its
 curated rows. For an unprofiled command, fresh cache hits reuse parsed help.
@@ -104,7 +109,7 @@ executable usually changes the cache key. The key tracks the `man` executable
 and `MANPATH`, so a manual page edited in place may need expiry or an explicit
 `--discover ... --refresh`. Discovery subprocesses receive fixed documentation
 arguments without the pending line's operands or option values.
-[Profile loader](../cli_help/core.py#L175) · [Context resolver](../cli_help/core.py#L248) · [Driver loader](../cli_help/drivers.py#L115) · [Discovery and cache](../cli_help/discovery.py#L1591)
+[Profile loader](../cli_help/core.py#L175) · [Context resolver](../cli_help/core.py#L248) · [Driver loader](../cli_help/drivers.py#L115) · [Discovery and cache](../cli_help/discovery.py#L1564)
 
 ## 3. Work while the menu is open
 
@@ -120,7 +125,7 @@ flowchart TD
     G -->|"Ctrl-C"| E
     W -->|"Navigation, search or level key"| U["Update selection, focus, filter, detail level or scroll"]
     U --> R
-    W -->|"Choose layout or review marks"| V["Preview exact insertion"]
+    W -->|"Choose value or review marks"| V["Preview exact insertion"]
     V -->|"Back"| R
     V -->|"Apply or cancel"| E
     W -->|"Accept or cancel"| E["Return selection or close"]

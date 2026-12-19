@@ -2,6 +2,28 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## Git color choices, startup and fzf selection
+
+The [V4, P2 and T1 milestone](development-recommendations.md#group-verification-by-changed-inputs) starts from `0db6250`. It leaves the v0.7.0-alpha packages unchanged. The [Git probes](../tests/test_git_commit_log_packaged.py) use a private one-commit repository with the pager and decoration disabled. Default decoration adds a terminal-only reference name that would confound byte comparisons. On Git 2.43.0 and 2.53.0 the bare flag and `always` colored both streams, `auto` colored only the terminal and `never` colored neither. Later color switches took precedence in every case.
+
+The [startup comparison](menu-cost-measurements.md#p2-discovery-imports) runs separately from the test workloads. The [fzf pilot](test-selection-plan.md#fzf-selection) checks a bounded profile change. Shared runtime and verification changes still require the ordinary full matrix.
+
+### Final V4, P2 and T1 offline runs
+
+The [focused set](development-recommendations.md#group-verification-by-changed-inputs) passed all 138 tests on each target. Separately, all 14 shell cases passed with dynamically linked Zsh 5.9 on the host. Bash Readline and Zsh ZLE both inserted the four reviewed spellings before quoted Unicode operands and restored the original line and cursor on cancellation. The tests checked that the pending command never ran.
+
+The December 18–19 local verification used the prepared offline packages, static Zsh 5.9 and one unsharded run per target. Each target used identical snapshot bytes and modes for the manual fzf selection, selector explanation, opt-in execution and full run. Snapshot digest prefixes include the target-specific fixtures. The results below were recorded after the runs.
+
+| Target | Snapshot prefix | Passed | Skipped | Failed | Wall seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ubuntu 26.04.1, Python 3.14.4 | `06747849dbbd` | 2,204 | 3 | 0 | 2,917.75 |
+| Ubuntu 24.04.5, Python 3.10.20 | `121ba105a9eb` | 2,206 | 1 | 0 | 3,244.20 |
+| Ubuntu 24.04.5, Python 3.12.3 | `121ba105a9eb` | 2,206 | 1 | 0 | 2,943.35 |
+
+All 2,207 IDs appeared once in the same order on all targets. All eight new cases passed. The 2,199 earlier IDs retained their order, outcomes and skip reasons from the local v0.7.0-alpha run. All three targets skipped the Windows-specific probe. The host also lacked a matching rsync 3.5.2 capture and had a different installed APT edition. All 91 [fzf cases](test-selection-plan.md#fzf-selection) matched the full transcripts, including all eight packaged tests.
+
+Both collections validated 76 profiles with 7 default and 55 example drivers. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. The [review](numerical-inventory/review.json) updates five source fingerprints and includes the extracted settings module. No numerical option hints changed. Local evidence is under `tests/reports/vpt/`. Hosted CI and publication are separate.
+
 ## Exact search and saved option feedback
 
 The v0.7.0-alpha milestone starts from `e8a7756`. It includes [U4, U5 and R1](development-recommendations.md#group-verification-by-changed-inputs). The [literal search replay](development-recommendations.md#u4-jump-to-an-exact-search-result) loaded 76 profiles as data. In 1,593 of 6,487 cases the first highlighted spelling differed from the requested one, across 73 command paths. The explicit jump crossed categories in 498 cases. All 6,487 ended on the requested row. First-match ranking stayed unchanged.

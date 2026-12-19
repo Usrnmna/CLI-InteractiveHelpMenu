@@ -64,11 +64,11 @@ remains unchanged.
 An optional attached-only or equals-only value can be omitted with the bare
 flag; when a value is present, it must use the declared attached form.
 
-The [Git layout chooser](usage.md#git-option-controls) uses the bundled
-`git log --pretty` declaration with one optional equals-style argument.
-Its bare spelling, literal names and editable prefixes are maintained in
-[git_choices.py](../cli_help/git_choices.py). Ordinary Enter still inserts
-`--pretty=`. The multi-selection review emits separate switch tokens in
+The [Git value chooser](usage.md#git-option-controls) requires the bundled
+`git log` declaration for `--pretty` (FORMAT) or `--color` (WHEN) with one
+optional equals-style argument. [git_choices.py](../cli_help/git_choices.py)
+lists the bare forms, reviewed names and editable format prefixes.
+Ordinary Enter still inserts `--pretty=` or `--color=`. The multi-selection review emits separate switch tokens in
 mark order. Neither feature changes JSON value forms or short-option bundles.
 
 ## Bundles

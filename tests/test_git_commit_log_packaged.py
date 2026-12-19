@@ -76,6 +76,48 @@ class PackagedGitTests(unittest.TestCase):
                     self.assertIn(spelling, excerpt["text"])
                     self.assertIn(spelling, specimen)
 
+    def test_color_modes_and_last_override_on_terminal_and_pipe(self):
+        """Compare complete one-line output from a private repository with and without a TTY."""
+        import errno
+        import pty
+
+        self.release()
+        self.git("commit", "--allow-empty", "-qm", "subject")
+        self.env["TERM"] = "xterm"
+        args = ["--no-pager", "log", "--oneline", "--no-decorate", "-1"]
+        plain = self.git(*args, "--no-color")
+        colored = self.git(*args, "--color=always")
+        self.assertIn(b"subject", plain)
+        self.assertNotIn(b"\x1b[", plain)
+        self.assertIn(b"\x1b[", colored)
+
+        def terminal(options):
+            """Drain the bounded single record after Git closes its slave descriptor."""
+            master, slave = pty.openpty()
+            with os.fdopen(master, "rb", buffering=0) as reader:
+                with os.fdopen(slave, "wb") as writer:
+                    subprocess.run(["git", *args, *options], cwd=self.repo, env=self.env,
+                                   stdin=subprocess.DEVNULL, stdout=writer, stderr=subprocess.PIPE,
+                                   timeout=10, check=True)
+                data = bytearray()
+                try:
+                    while chunk := reader.read(4096):
+                        data.extend(chunk)
+                except OSError as error:
+                    if error.errno != errno.EIO:
+                        raise
+                return bytes(data).replace(b"\r\n", b"\n")
+
+        for flag, pipe, tty in (("--color", colored, colored), ("--color=always", colored, colored),
+                                ("--color=auto", plain, colored), ("--color=never", plain, plain)):
+            for options, redirected, attached in (
+                ([flag], pipe, tty), (["--no-color", flag], pipe, tty),
+                ([flag, "--no-color"], plain, plain), ([flag, "--color=always"], colored, colored),
+            ):
+                with self.subTest(options=options):
+                    self.assertEqual(self.git(*args, *options), redirected)
+                    self.assertEqual(terminal(options), attached)
+
     def test_reviewed_pretty_layouts_and_custom_prefixes(self):
         """Verify the chooser's literal Git forms in a private single-commit log."""
         self.git("commit", "--allow-empty", "-qm", "subject", "-m", "message body")

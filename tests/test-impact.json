@@ -118,6 +118,45 @@
         "tests/fixtures/discovery-tiers/extended-tools.json",
         "tests/fixtures/discovery-tiers/system-resolute.json"
       ]
+    },
+    "fzf": {
+      "inputs": [
+        "profiles/fzf.json",
+        "config/drivers.example/fzf.json",
+        "tests/fixtures/fzf-manual/root-help.json",
+        "tests/fixtures/help/fzf.txt",
+        "tests/fixtures/help/followup-systems/fzf.txt",
+        "tests/fixtures/discovery-tiers/noble-fzf.txt.xz",
+        "tests/fixtures/discovery-tiers/resolute-fzf.txt.xz",
+        "tests/fixtures/discovery-tiers/resolute-fzf-help.txt.xz",
+        "docs/fzf-manual-inventory.md"
+      ],
+      "routes": [
+        "fzf"
+      ],
+      "tests": [
+        "test_discovery_system_tools.SystemDiscoveryTests.test_alias_ownership_and_optional_values",
+        "test_discovery_system_tools.SystemDiscoveryTests.test_inventory_fzf",
+        "test_discovery_tier_terminal.DiscoveryTierScreenTests.test_extended_fzf",
+        "test_essential_utilities.EssentialUtilityTests.test_fixed_modes_do_not_consume_a_filename_after_short_aliases",
+        "test_expansion_terminal.ExpansionScreenTests.test_fzf_literal_dot_delimiter_at_minimum_size",
+        "test_fzf_manual_inventory",
+        "test_fzf_packaged",
+        "test_numerical_diagnostics.NumericalDiagnosticTests.test_fzf_match_count_switches_retain_fixed_help_evidence",
+        "test_numerical_migration.NumericalMigrationTests.test_counts_indices_levels_percentages_and_defaults",
+        "test_numerical_migration.NumericalMigrationTests.test_display_fields_and_formatter_expose_essential_meaning",
+        "test_syntax_terminal.SyntaxScreenTests.test_fzf_all_rows_and_complete_details",
+        "test_syntax_terminal.SyntaxScreenTests.test_fzf_output_fields_before_quoted_query_at_minimum_size",
+        "test_system_dependency_followup.SystemDependencyFollowupTests.test_fzf_short_multi_alias_preserves_optional_value_forms",
+        "test_system_dependency_followup.SystemDependencyFollowupTests.test_installed_leaf_help_provenance_and_curated_flags"
+      ],
+      "fixtures": [
+        "tests/fixtures/help/followup-systems/manifest.json",
+        "docs/podman-build-exec-logs-manual-coverage.md",
+        "docs/podman-run-manual-coverage.md",
+        "tests/fixtures/discovery-tiers/extended-tools.json",
+        "tests/fixtures/discovery-tiers/system-resolute.json"
+      ]
     }
   }
 }

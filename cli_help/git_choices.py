@@ -20,6 +20,14 @@ PRETTY = {
     "format:": "Continue a custom format at the prompt",
     "tformat:": "Custom format with a record terminator",
 }
+COLOR = {
+    "": "Force color even when redirected",
+    "auto": "Use color on a terminal",
+    "always": "Force color even when redirected",
+    "never": "Suppress color",
+}
+REVIEWED_VALUES = {"--pretty": ("FORMAT", PRETTY), "--color": ("WHEN", COLOR)}
+
 # Only reviewed, operand-free effects can participate in a batch. Keep
 # aliases literal in the preview but compare their common effect for duplicates.
 MARKABLE = frozenset(("--oneline", "--graph", "--all", "--first-parent", "--no-merges",
@@ -79,11 +87,14 @@ class GitChoices:
             raise HelpError("Other switches on the line need individual review.")
 
     def values(self, option):
-        """Offer layouts only for the reviewed optional, single, equals-style row."""
-        if (self.command == LOG and not self.protected_token and option and option["flag"] == "--pretty"
-                and option.get("argument") == "FORMAT" and option.get("argument_optional")
-                and option.get("argument_count", 1) == 1 and option.get("argument_style") == "equals"):
-            return PRETTY
+        """Match the exact optional argument declaration before offering literal values."""
+        if self.command != LOG or self.protected_token or not option:
+            return {}
+        reviewed = REVIEWED_VALUES.get(option["flag"])
+        if (reviewed and option.get("kind", "flag") == "flag" and option.get("argument") == reviewed[0]
+                and option.get("argument_optional") is True and option.get("argument_count", 1) == 1
+                and option.get("argument_style") == "equals"):
+            return reviewed[1]
         return {}
 
     def replacement(self, profile, edit):
@@ -94,8 +105,8 @@ class GitChoices:
         if edit.value is None:
             self.check_marks(rows, edit.flags)
             return " ".join(edit.flags), False
-        if edit.flags == ("--pretty",) and edit.value in self.values(rows.get("--pretty")):
-            text = "--pretty" + ("=" + edit.value if edit.value else "")
+        if len(edit.flags) == 1 and edit.value in self.values(rows.get(edit.flags[0])):
+            text = edit.flags[0] + ("=" + edit.value if edit.value else "")
             return text, edit.value in ("format:", "tformat:")
         raise HelpError("Choose a reviewed value for this option.")
 

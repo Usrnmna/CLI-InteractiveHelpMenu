@@ -1,6 +1,6 @@
 # Plan for shorter local test runs
 
-Use repeatable focused commands and the timed full-suite baseline to identify expensive checks. Then reduce measured duplicate work and validate test selection against the full suite. Start with iproute2 and use the yq revisit to test whether selection catches dependencies in shared test modules. [Test duration history](audit-history.md#test-duration-and-repository-workflow) · [Offline runner](../tests/run_sandbox.py) · [Full suite](../tests/run.sh)
+Use repeatable focused commands and the timed full-suite baseline to identify expensive checks. Then reduce measured duplicate work and validate test selection against the full suite. The local impact map covers iproute2, yq and [fzf](#fzf-selection). [Test duration history](audit-history.md#test-duration-and-repository-workflow) · [Offline runner](../tests/run_sandbox.py) · [Full suite](../tests/run.sh)
 
 ## Phase status and gates
 
@@ -294,6 +294,7 @@ The local sandbox runner accepts `--suite impacted --base REF --explain` to insp
 | --- | --- |
 | `profiles/ip-address.json`, `ip-link.json`, `ip-route.json` or `ss.json` | Shared collection and numerical preflight, four route cases, the iproute2 family inventory and menu checks, plus the applicable shared insertion and syntax checks. Resolve the family-specific checks from the completed iproute2 audit. |
 | `config/drivers.example/ip.json`, `ss.json` or a mapped iproute2 help capture | Include the same family, route resolution, fixed discovery arguments, and keyword and positional boundaries. Include the packaged fixture checks when changes affect evidenced client behavior. |
+| The fzf profile, example driver, manual inventory or a mapped help capture | Include the fzf route, packaged executable, inventory, discovery, numerical, terminal, editing and shared contract checks. |
 | A yq profile, capture or route | Include `test_yq_manual_inventory`, the yq menu and editing cases, and `SystemDependencyFollowupTests.test_installed_leaf_help_provenance_and_curated_flags`. Include pinned-client tests when syntax or executable behavior changes. |
 | Markdown | Check links, heading fragments and inbound links to renamed targets. If a file supplies test data, run the consuming test. For example, the system dependency test reads option tables from the Podman audit. If a release package includes the Markdown, its archive verification belongs in the affected set as well. |
 | Review database, shared fixture manifests or archive inputs | Always run the owning repository-wide gate. Map additional consumers explicitly. For a named group that reads shared data, include those inputs even when its command-specific profile is the only file edited. |
@@ -306,9 +307,57 @@ Shared and unmapped inputs, deletions, empty selections, discovery errors, and m
 | Workload | Additional offline fixture or check |
 | --- | --- |
 | iproute2 | The host uses its installed `ip` and `ss`. On Noble, include `tests/reports/iproute2-revisit/noble-client.tgz` containing the matching clients and libraries. The selector also runs the packaged read-only probe in the private network namespace. [Probe coverage](iproute2-manual-coverage.md) |
+| fzf | Include the [target client](#fzf-selection). Explain checks its executable bit and digest without running it. |
 | yq | Include both `tests/reports/yq-revisit/yq-4.44.3` and `tests/reports/yq-revisit/yq-4.54.3`. The selector sets `YQ_TEST_BINDIR` in the sandbox. The packaged tests verify the release digests. [Pinned fixtures](yq-eval-manual-coverage.md#reproduction) |
 | Markdown | Provide Lychee on the sandbox PATH or include an executable at `tests/reports/lychee`. Lychee initializes its TLS client even offline. The host uses system public roots. For an image without them, include a PEM public CA bundle at `tests/reports/lychee-ca.pem`. The extra gate checks the maintained Markdown tree and both hidden GitHub guides in offline mode, including inbound links and local heading fragments. Full unittest discovery includes Markdown consumers and source-archive verification. |
 | Final audit matrix | Use the ordinary full-suite command with the prepared [package fixture environment](#reproduce-the-paired-offline-baseline) on each target. |
+
+### fzf selection
+
+Use a prepared Ubuntu amd64 package from the [fzf audit](fzf-manual-inventory.md).
+The host expects 0.67.0-1. Both Noble targets expect 0.44.1-1ubuntu0.3.
+Stage the extracted executable under the ignored report directory. This
+example assumes a reviewed base tree and only mapped fzf changes.
+
+```bash
+target=host
+case "$target" in
+    host) package=0.67.0-1 ;;
+    noble310|noble312) package=0.44.1-1ubuntu0.3 ;;
+esac
+dir=tests/reports/fzf-revisit
+client="$dir/fzf-${package%%-*}"
+stage=$(mktemp -d "$dir/extract-XXXXXXXX")
+dpkg-deb -x "$dir/$package.deb" "$stage" &&
+    install -m 755 "$stage/usr/bin/fzf" "$client"
+args=(--target "$target" --suite impacted --base HEAD --include "$client")
+python3 -I tests/run_sandbox.py "${args[@]}" --explain
+python3 -I tests/run_sandbox.py "${args[@]}"
+```
+
+The [selector](../tests/impacted_suite.py) checks the extracted executable's
+SHA-256 against the target pin. A fixture wrapper that already exports
+`FZF_TEST_BINARY` **inside** the sandbox takes precedence over the staged path.
+The report shows the expected version, digest, path and validation result.
+A missing, mismatched or non-executable client requires full discovery and
+leaves a nonzero coverage result even if the fallback passes. Check that
+all eight [packaged tests](../tests/test_fzf_packaged.py) actually ran.
+A profile fingerprint update that also edits the shared review database
+requires the full matrix. Keep the normal numerical gate enabled.
+
+#### T1 pilot results
+
+Before the mapping, a simulated `profiles/fzf.json` change requested all 2,199 tests. Manual review identified 91 cases. The first baseline also included a separate Git color probe. The table uses a repeat with just those 91 IDs on the same snapshots as the [final matrix](audit-history.md#final-v4-p2-and-t1-offline-runs). The prepared sandbox wrapper supplied a profile-only change list to the selector to isolate the mapping while retaining identical integrated sources and fixture loaders for the full comparison.
+
+| Target | Manual 91 (s) | Explain (s) | Selected 91 (s) | Full 2,207 (s) | Selected time saved vs full |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `host` | 100.97 | 1.49 | 98.71 | 2,917.75 | 96.6% |
+| `noble310` | 169.09 | 4.56 | 169.24 | 3,244.20 | 94.8% |
+| `noble312` | 125.87 | 4.35 | 126.61 | 2,943.35 | 95.7% |
+
+Each timing includes snapshot, launch and fixture setup. Explain is a separate invocation. Manual and automatic execution differed by at most 2.3 seconds in these single samples. Selection saves the work of maintaining a hand-built list during edits. Both paths ran the same 91 IDs in full-suite order with no skips. The improvement over full execution applies only to mapped changes.
+
+Separately, the public host command compared a disposable Git base containing an extra newline in the fzf profile against the reviewed working bytes. The plan and execution agreed on 91 cases, all passing in 95.85 seconds including setup. A shared UI change requested all 2,207 tests. Missing and wrong-target binaries requested full discovery and returned nonzero from explain. [Regression tests](../tests/test_impacted_suite.py) also check execute permissions, changed bytes, deletions, unknown paths and untracked inputs.
 
 ### Phase 4 pilot evidence
 

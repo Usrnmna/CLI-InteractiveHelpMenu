@@ -1,8 +1,47 @@
 # Three-level menu performance measurements
 
-**Current result.** [P1 opening and unit search](#p1-opening-and-unit-search) reduced median FFmpeg opening time by 36.2–36.5% across two terminal sizes. The November comparisons below use earlier baselines.
+**Current result.** [P2](#p2-discovery-imports) measures startup with deferred discovery imports. [P1 opening and unit search](#p1-opening-and-unit-search) reduced median FFmpeg opening time by 36.2–36.5% across two terminal sizes. The November comparisons below use earlier baselines.
 
 On November 24, 2026, the matched warm FFmpeg opening measured 518 ms before the redesign and 548 ms with the three-level menu. Eager prose preparation accounted for most of the constructor CPU. Four processes improved opening latency in a separate controlled experiment but more than doubled peak proportional memory. The first follow-up tested serial prose reuse. [Experiment results](serial-prose-reuse-experiment.md) [Five decisions and acceptance checks](#decisions)
+
+## P2 Discovery imports
+
+The [entry point](../cli_help/main.py) now validates [discovery settings](../cli_help/discovery_settings.py) before resolving a menu and loads the discovery implementation on demand. A guarded static match still requires identity verification. The [startup tests](../tests/test_discovery.py) exercise invalid policy, an unrelated malformed override, a missing profile and a guarded match.
+
+**Decision.** Keep the delayed import. The median small Git menu opened 35.0 ms sooner in Bash and 36.4 ms sooner in Zsh. Both exceeded the 15 ms goal with lower p95. FFmpeg improved by about 9%, below the separate 30% large-menu threshold. Keep the current renderer and search behavior.
+
+On Ubuntu 26.04.1 with Python 3.14.4, Bash 5.3.9 and static Zsh 5.9, each cell gives median / nearest-rank p95 in milliseconds. The baseline loads discovery at entry. Each comparison covers 40 alternating pairs after warm-up. All 32,160 measured text frames matched across 1,440 launches.
+
+| Pending line | Bash baseline | Bash deferred | Zsh baseline | Zsh deferred |
+| --- | ---: | ---: | ---: | ---: |
+| `git worktree remove ` | 211.7 / 214.0 | 176.7 / 179.0 | 210.8 / 218.6 | 174.4 / 181.9 |
+| `git log --color` | 230.7 / 237.3 | 195.3 / 200.6 | 229.2 / 234.0 | 193.1 / 204.4 |
+| `rsync --ar` | 230.3 / 238.4 | 194.7 / 200.1 | 229.5 / 234.4 | 193.3 / 198.8 |
+| `ffmpeg ` | 338.9 / 342.6 | 308.4 / 311.7 | 337.4 / 344.2 | 307.9 / 315.5 |
+| `ffmpeg -map` | 339.3 / 344.0 | 308.9 / 313.5 | 337.3 / 349.2 | 307.2 / 318.2 |
+| `ffmpeg -rw_timeout` | 340.6 / 349.6 | 311.8 / 317.7 | 338.2 / 344.0 | 309.8 / 317.7 |
+| Custom rsync | 212.6 / 216.2 | 177.5 / 184.6 | 211.3 / 218.9 | 175.2 / 182.0 |
+| Fixed probe, cache hit | 212.6 / 216.2 | 211.6 / 219.8 | 210.8 / 215.6 | 209.5 / 213.9 |
+| Fixed probe, cache miss | 255.6 / 270.6 | 252.5 / 267.9 | 253.8 / 258.7 | 251.7 / 258.2 |
+
+All measured control and interaction p95 increases stayed within the greater of 5 ms or 10%. Color chooser p95 changed from 2.77 to 2.86 ms in Bash and 2.80 to 3.02 ms in Zsh. The first favourites list on the small Git menu took 2.37 to 2.46 ms and 2.57 to 2.55 ms respectively at p95. FFmpeg's first `bps` search took 12.61 to 12.54 ms and 13.85 to 13.33 ms at p95. The repeated search stayed under 8 ms at p95. Median sampled peak memory fell from 51.8 to 49.8 MiB for the small Git menu and from 55.6 to about 54.3 MiB for FFmpeg in both shells. No workload exceeded the greater of 2 MiB or 5% growth.
+
+Separate instrumentation used 15 fresh interpreters per variant after a warm-up. Median launch through the first script timestamp took 9.8 and 10.0 ms wall time. Imports of `main` and `ui` took 111.6 and 82.4 ms CPU. Loading all 76 profiles took 69.4 and 68.6 ms. A separate pass read and decoded all files before validating them, measuring 53.0 and 52.1 ms for JSON and 17.5 and 17.3 ms for validation. Browser construction took 0.15 and 0.15 ms for Git worktree removal, 17.8 and 17.5 ms for rsync, and 130.6 and 125.9 ms for FFmpeg. Repeating an applied FFmpeg `bps` draw took 0.804 and 0.809 ms median at 80×24. These are separate component measurements. Use the [CPU procedure](development-recommendations.md#p2-measure-startup-before-changing-the-renderer) and bracket the separate `read_json` and `validate_profile` loops with the same process clock.
+
+### Repeat the startup comparison
+
+Prepare two clean copies of the integrated checkout under `$MENU_BENCH_DIR/before` and `$MENU_BENCH_DIR/after`. Retain the same Git value controls in both. Restore `cli_help/main.py` and `cli_help/discovery.py` from `0db6250` in the before copy. Exclude project bytecode from both copies. Use a quiet Linux host, the [media dependencies](../tools/requirements-media.txt) for the decoder and a trusted Zsh 5.9 executable. Keep each run separate from test workloads.
+
+```bash
+export MENU_BENCH_STARTUP=1 PYTHONDONTWRITEBYTECODE=1
+cases=(small color rsync ffmpeg hit miss custom map timeout)
+unset MENU_BENCH_ZSH
+python3 -B tools/menu_benchmark/terminal.py 40 "${cases[@]}" > "$MENU_BENCH_DIR/bash.jsonl"
+MENU_BENCH_ZSH="$(command -v zsh)" python3 -B tools/menu_benchmark/terminal.py 40 \
+    "${cases[@]}" > "$MENU_BENCH_DIR/zsh.jsonl"
+```
+
+The [PTY comparison](../tools/menu_benchmark/terminal.py) discards one warm-up pair, alternates revision order and starts a new helper for each Alt-H. It first checks agreement between the two predicted sequences, then times each key through equality with all decoded text cells. Sessions start at 100×24, shrink to 60×16 and return to 100×24. The harness checks the cancelled buffer and cursor, an execution marker and the presence of fixed help requests on misses and warm-up. `F` opens an empty favourites list in a disposable data home. `v` opens the color chooser on the Git log case. Memory samples use the helper's Linux high-water mark. Physical display time and cold filesystem reads remain unmeasured.
 
 ## Saved option feedback
 

@@ -6,7 +6,15 @@ The [development recommendations](docs/development-recommendations.md#choose-a-t
 
 **Current state.** The [v0.7.0-alpha local candidate](docs/release-candidate.md#v070-alpha-local-candidate) combines S1–S3, U1–U5, P1, V1–V3, L1–L4 and E1–E3. Bash and split navigation remain the defaults. Linux Zsh is available with `--shell zsh`. The 60–79 column screen sequence still requires `CLI_HELP_NARROW_MENU=1`.
 
-### Next coordinated milestone
+### Completed V4, P2 and T1 milestone
+
+The development checkout after `0db6250` passed [one shared offline matrix](docs/audit-history.md#final-v4-p2-and-t1-offline-runs) on December 18–19. Each target ran 2,207 tests with no failures and the same skips as the v0.7.0-alpha candidate. The candidate and its handoff remain separate.
+
+- [x] [V4 · Reviewed Git color choices](docs/development-recommendations.md#v4-extend-reviewed-values-to-git-log-color). Press `v` on `git log --color` to [choose bare, auto, always or never](docs/usage.md#git-option-controls). Both shell editors preserve the quoted suffix and cursor.
+- [x] [P2 · Trace startup](docs/development-recommendations.md#p2-measure-startup-before-changing-the-renderer). Deferring discovery imports [reduced median opening time](docs/menu-cost-measurements.md#p2-discovery-imports) for Git worktree removal by 35 ms in Bash and 36 ms in Zsh. Keep full validation.
+- [x] [T1 · Pilot focused fzf tests](docs/development-recommendations.md#t1-expand-focused-test-selection). The [91 selected tests](docs/test-selection-plan.md#fzf-selection) matched the manual and full runs on all targets. Shared edits and incomplete inputs still require full verification.
+
+### Local v0.7.0-alpha candidate
 
 - [x] [U4 · Exact search jump](docs/development-recommendations.md#u4-jump-to-an-exact-search-result). Press `e` after applying a filter. The [literal survey](docs/audit-history.md#exact-search-and-saved-option-feedback) reached all 6,487 requested rows while preserving search order.
 - [x] [U5 · Saved option feedback](docs/development-recommendations.md#u5-make-saved-options-visible). Show saved state and the intended action. The same save or removal in two open shells cannot silently reverse the first change. [Timing comparison](docs/menu-cost-measurements.md#saved-option-feedback)
@@ -15,10 +23,7 @@ The [development recommendations](docs/development-recommendations.md#choose-a-t
 
 ### Subsequent proposals
 
-- [ ] [V4 · Reviewed Git color choices](docs/development-recommendations.md#v4-extend-reviewed-values-to-git-log-color). Check `git log --color` on both packaged clients before extending the layout chooser. Keep free-form values and other providers out of this proposal.
-- [ ] [P2 · Trace startup](docs/development-recommendations.md#p2-measure-startup-before-changing-the-renderer). Measure imports and full profile loading against real first frames in both shells. Retain only measured improvements that preserve configuration checks, identity and later interactions.
-- [ ] [T1 · Pilot focused fzf tests](docs/development-recommendations.md#t1-expand-focused-test-selection). Audit all consumers and target fixtures, compare selected IDs and outcomes with the next matching full run and report measured savings. Retain the fallback for shared or uncertain changes.
-- [ ] [H1 · Option and command-line history](docs/development-recommendations.md#h1-option-and-command-line-history). Recall recent selections and command lines for reuse. Explore popularity rankings, suggestions for commonly combined options and lint checks for option order.
+- [ ] **Deferred.** [H1 · Option and command-line history](docs/development-recommendations.md#h1-option-and-command-line-history). Recall recent selections and command lines for reuse. Explore popularity rankings, suggestions for commonly combined options and lint checks for option order.
 
 Provider work remains [evidence-dependent](#unresolved-provider-findings). Keep the existing [performance and CI conditions](#conditional-decisions) and the [historical release follow-ups](#phase-1--close-release-follow-ups) visible independently. The following phases retain the previous decisions, evidence and verification procedure.
 

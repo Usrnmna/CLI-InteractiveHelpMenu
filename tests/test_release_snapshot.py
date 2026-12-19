@@ -27,7 +27,7 @@ import test_release_update as release_fixtures
 REQUIRED_SOURCE = {
     "zsh/interactive-help.zsh", "cli_help/favourites.py", "tests/test_favourites.py", "tests/test_zsh.py",
     "cli_help/arguments.py", "cli_help/collection.py", "cli_help/diagnostics.py", "cli_help/invocation.py",
-    "cli_help/core.py", "cli_help/discovery.py", "cli_help/ui.py", "cli_help/review_forms.py",
+    "cli_help/core.py", "cli_help/discovery.py", "cli_help/discovery_settings.py", "cli_help/ui.py", "cli_help/review_forms.py",
     "profiles/7z-x.json", "profiles/7zz-x.json", "config/drivers.example/docker.json",
     "update-from-github.sh", "scripts/release_update.py", "scripts/update_review.py",
     "tests/test_syntax_collection_review.py", "tests/fixtures/help/syntax-7zip-captured.json",

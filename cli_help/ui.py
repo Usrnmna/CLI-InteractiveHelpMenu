@@ -745,7 +745,7 @@ def keyboard_sections(browser, keys, page, preview, searching):
         if "related_option" in keys:
             actions.append((labels("related_option"), "Show linked row and clear filter"))
         if browser.choices.command == LOG and "choose_value" in keys:
-            actions.append((labels("choose_value"), "Choose a --pretty layout"))
+            actions.append((labels("choose_value"), "Choose --pretty or --color"))
         if browser.choices.command == LOG and "mark_option" in keys:
             actions.append((labels("mark_option"), "Mark or unmark a reviewed switch"))
             if "review_marks" in keys:
@@ -1314,7 +1314,8 @@ def draw_action_bar(screen, browser, keys, preview):
     hints = []
     option = browser.current_option()
     if browser.choices and not browser.marks and "choose_value" in keys and browser.choices.values(option):
-        hints.append(key_label(keys, "choose_value") + " choose layout")
+        kind = "color" if option["flag"] == "--color" else "layout"
+        hints.append(key_label(keys, "choose_value") + " choose " + kind)
     if (option and browser.choices and browser.choices.command == LOG
             and "mark_option" in keys and option["flag"] in MARKABLE):
         label = " unmark" if option["flag"] in browser.marks else " mark"
@@ -1443,9 +1444,10 @@ class FavouritePanel:
 
 @dataclass
 class ChoicePanel:
-    """Pause the browser while choosing a layout or reviewing an ordered batch."""
+    """Pause the browser while choosing a value or reviewing an ordered batch."""
 
     entries: tuple[tuple[str, str], ...]
+    flag: str = ""
     index: int = 0
     opened: float = field(default_factory=time.monotonic)
 
@@ -1453,7 +1455,7 @@ class ChoicePanel:
         """Use the same immutable proposal for the preview and final replacement."""
         if browser.marks:
             return GitEdit(browser.marks)
-        return GitEdit(("--pretty",), self.entries[self.index][0])
+        return GitEdit((self.flag,), self.entries[self.index][0])
 
     def navigate(self, browser, action):
         """Move within the visible list or remove a mark, closing on the last removal."""
@@ -1476,7 +1478,9 @@ def draw_choices(screen, browser, keys, panel):
         screen.refresh()
         return
     width -= 1
-    title = "Review marked switches" if browser.marks else "Choose a layout"
+    title = "Choose a color mode" if panel.flag == "--color" else "Choose a layout"
+    if browser.marks:
+        title = "Review marked switches"
     write(screen, 0, 0, "Git log | " + title, width, curses.A_BOLD | browser.section_color)
     write(screen, 1, 0, "━" * width, width)
     for row, (name, meaning) in enumerate(panel.entries):
@@ -1798,13 +1802,14 @@ def run_browser(screen, profile, query, keys, preview=False, *, choices=None):
                 browser.notice = "Unmark switches before choosing a value."
                 continue
             if browser.choices.protected_token:
-                browser.notice = "Use an empty position or select --pretty directly."
+                browser.notice = "Use an empty position for a reviewed value."
                 continue
-            entries = tuple(browser.choices.values(browser.current_option()).items())
+            option = browser.current_option()
+            entries = tuple(browser.choices.values(option).items())
             if entries:
-                panel = ChoicePanel(entries)
+                panel = ChoicePanel(entries, flag=option["flag"])
             else:
-                browser.notice = "No reviewed values here. Select --pretty in git log."
+                browser.notice = "No reviewed values here. Select --pretty or --color."
             continue
         if page:
             if action in ("focus", "previous_category", "next_category", "accept"):

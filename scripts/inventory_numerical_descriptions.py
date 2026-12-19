@@ -28,7 +28,7 @@ ARTIFACT_KIND = "numerical_description_inventory"
 # These owners can change the meaning retained, displayed, edited, or checked.
 # Snapshot readers inspect their text; none of the inspected modules is imported.
 PROTECTED_SOURCES = (
-    "cli_help/core.py", "cli_help/discovery.py", "cli_help/drivers.py",
+    "cli_help/core.py", "cli_help/discovery.py", "cli_help/discovery_settings.py", "cli_help/drivers.py",
     "cli_help/compiler_help.py", "cli_help/developer_help.py", "cli_help/discovery_cloud.py",
     "cli_help/system_help.py", "cli_help/utility_tables.py",
     "cli_help/docker_manual.py", "cli_help/git_manual.py", "cli_help/media_help.py", "cli_help/npm_help.py", "cli_help/utility_manual.py",

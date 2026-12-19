@@ -107,6 +107,46 @@ class GitChoicesTests(unittest.TestCase):
         self.assertEqual(self.play(end, "v\n"), ("git log --pretty ", 17))
         self.assertEqual(self.play(ctx, "\n"), ("git log --pretty=" + suffix, 17))
 
+    def test_color_preview_and_exact_cursor_before_quoted_unicode(self):
+        """Exercise every reviewed spelling in both layouts and retain later overrides."""
+        suffix = '  --no-color HEAD -- "two café 界"'
+        prefix = "git log --no-color --color"
+        ctx = self.context(prefix, suffix)
+        for width, guided in ((60, True), (60, False), (79, True), (80, False), (100, False)):
+            for i, value in enumerate(("", "auto", "always", "never")):
+                with self.subTest(width=width, guided=guided, value=value):
+                    literal = "--color" + ("=" + value if value else "")
+                    result = self.play(ctx, "v" + "j" * i + "\n", width, guided)
+                    line = "git log --no-color " + literal
+                    self.assertEqual(result, (line + suffix, len(line) + 1))
+                    self.assertIn("choose color", self.frames[0])
+                    self.assertIn("Choose a color mode", self.frames[-1])
+                    self.assertIn(literal, self.frames[-1].splitlines())
+                    self.assertNotIn("café", "".join(self.frames))
+        self.assertEqual(self.play(ctx, "\n"), (prefix + "=" + suffix, len(prefix) + 1))
+        self.assertEqual(self.play(ctx, "vj\x1b\n"), (prefix + "=" + suffix, len(prefix) + 1))
+        self.assertEqual(self.frames[0], self.frames[-1])
+        for keys in ("vjq\x1b", "v\x03", "xq"):
+            self.assertEqual(self.play(ctx, keys), (ctx.line, ctx.point))
+
+    def test_color_revalidates_flag_and_value_at_insertion(self):
+        ctx = self.context("git log --color")
+        row = next(o for c in ctx.profile["categories"] for o in c["options"] if o["flag"] == "--color")
+        for changes in ({"argument_style": "separate"}, {"argument_count": 2}, {"argument_optional": False},
+                        {"argument": "FORMAT"}, {"kind": "keyword"}, {"flag": "--color-moved"}):
+            with patch.dict(row, changes), self.assertRaises(HelpError):
+                insert_option(ctx, GitEdit(("--color",), "auto"))
+        for edit in (GitEdit(("--color",)), GitEdit(("--color", "--all"), "auto"),
+                     GitEdit(("--pretty",), "always"), GitEdit(("--color",), "format:"),
+                     GitEdit(("--color",), "auto;echo"), GitEdit(("--color",), "AUTO")):
+            with self.assertRaises(HelpError):
+                insert_option(ctx, edit)
+        self.assertEqual(self.play(ctx, "v\n", preview=True), ("git log --color=", 16))
+        self.assertNotIn("choose color", self.frames[0])
+        self.assertEqual(self.play(self.context("git log --color-moved"), "vq"),
+                         ("git log --color-moved", len("git log --color-moved")))
+        self.assertIn("No reviewed values", self.frames[-1])
+
     def test_value_rejection_and_cancellation(self):
         ctx = self.context("git log --pretty")
         for keys in ("vj\x1b\x1b", "v\x03", "v/xxq\x1b"):
@@ -195,7 +235,7 @@ class GitChoicesTests(unittest.TestCase):
             self.play(ctx, "/\x15--oneline\n\n")
         self.assertEqual(caught.exception.code, "option_value_protected")
         self.assertNotIn("private", "".join(self.frames))
-        for edit in (GitEdit(("--graph",)), GitEdit(("--pretty",), "short")):
+        for edit in (GitEdit(("--graph",)), GitEdit(("--pretty",), "short"), GitEdit(("--color",), "never")):
             with self.assertRaises(HelpError) as caught:
                 insert_option(ctx, edit)
             self.assertEqual(caught.exception.code, "option_value_protected")
@@ -263,6 +303,9 @@ class GitChoicesTests(unittest.TestCase):
         self.assertEqual(self.play(ctx, "Rbja", bindings=custom), ("git log --pretty=oneline ", 25))
         self.assertIn("R jump", self.frames[0])
         self.assertIn("b choose layout", self.frames[1])
+        color = self.context("git log --color")
+        self.assertEqual(self.play(color, "bja", bindings=custom), ("git log --color=auto ", 21))
+        self.assertIn("b choose color", self.frames[0])
         self.assertEqual(self.play(ctx, "xXq", preview=True), (ctx.line, ctx.point))
         self.assertNotIn("marked", self.frames[-1])
 
@@ -280,5 +323,6 @@ class GitChoicesTests(unittest.TestCase):
                 line = "git log " + " ".join(flags) + " "
                 self.assertEqual(insert_option(ctx, panel.proposal(browser)), (line, len(line)))
         guide = dict(ui.keyboard_sections(browser, load_keys(), None, False, False))
+        self.assertIn(("v", "Choose --pretty or --color"), guide["Git options"])
         self.assertEqual([key for key, _ in guide["Git options"]], ["r", "v", "x", "Shift+X"])
         self.assertIn(("Enter", "Review marked options"), guide["Accept or cancel"])

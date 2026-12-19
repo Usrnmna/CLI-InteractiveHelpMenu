@@ -137,6 +137,11 @@ class BashIntegrationTests(unittest.TestCase):
         session.expect(b"__HELP_TEST_PROMPT__")
         suffix = '  HEAD -- "résumé 界"'
         for prefix, keys, panel, finish, expected, offset in (
+            ("git log --color", "v", b"Choose a color mode", "\n", "git log --color", 1),
+            ("git log --color", "vj", b"Choose a color mode", "\n", "git log --color=auto", 1),
+            ("git log --color", "vjj", b"Choose a color mode", "\n", "git log --color=always", 1),
+            ("git log --color", "vjjj", b"Choose a color mode", "\n", "git log --color=never", 1),
+            ("git log --color", "vj", b"Choose a color mode", "qq", "git log --color", 0),
             ("git log --pretty", "vj", b"Choose a layout", "\n", "git log --pretty=oneline", 1),
             ("git log --pretty", "vjjjjjj", b"Choose a layout", "\n", "git log --pretty=format:", 0),
             ("git log --pretty", "vj", b"Choose a layout", "qq", "git log --pretty", 0),

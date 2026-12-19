@@ -56,7 +56,7 @@ Linux, Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with standard-library `curse
 
 In this checkout, [midline edits](docs/usage.md#editing-before-existing-arguments) protect `--` when another word follows and refuse changes that would leave a required value behind. To add an option before `--`, place the cursor between two spaces before the marker.
 
-[Git option controls](docs/usage.md#git-option-controls) can take you to a prerequisite with **r**. In `git log`, press **v** on `--pretty` to choose a layout, or **x** on supported switches to mark them. Press **Shift+X** to review the exact text and **Enter** to apply it once.
+[Git option controls](docs/usage.md#git-option-controls) can take you to a prerequisite with **r**. In `git log`, press **v** on `--pretty` for a layout or, in the development checkout, on `--color` for a color mode. Press **x** to mark supported switches. Press **Shift+X** to review the exact text and **Enter** to apply it once.
 
 ### Read the value before you insert it
 

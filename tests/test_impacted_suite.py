@@ -1,5 +1,6 @@
 """Prove the base comparison reads the archive and the local pilot fails closed."""
 
+import hashlib
 import io
 import os
 from pathlib import Path
@@ -77,10 +78,10 @@ class ImpactPlanTests(unittest.TestCase):
         self.config = dict(shared_tests=[self.shared], shared_fixtures=[], families={"pilot": self.group})
         self.delta = dict(changes={self.path: "modified"}, unresolved=[])
 
-    def plan(self):
+    def plan(self, target="host"):
         """Resolve the synthetic group without requiring real terminal tools."""
         with patch.object(impacted_suite.shutil, "which", return_value="/test/bin/tmux"):
-            return impacted_suite.selection(self.delta, self.config, self.cases, "host")
+            return impacted_suite.selection(self.delta, self.config, self.cases, target)
 
     def test_report_only_resolves_by_command_and_unions_in_discovery_order(self):
         plan = self.plan()
@@ -99,6 +100,48 @@ class ImpactPlanTests(unittest.TestCase):
                 self.assertTrue(plan["fallback"])
                 if field == "fixtures":
                     self.assertEqual(plan["missing"], value)
+
+    def test_fzf_client_is_target_specific_and_explain_does_not_execute_it(self):
+        """Check missing, nonexecutable, replaced and wrong-target clients before selection."""
+        self.config["families"] = {"fzf": self.group}
+        relative = impacted_suite.FZF_CLIENTS["0.67.0"]
+        self.delta["changes"][relative] = "added"
+        with tempfile.TemporaryDirectory() as folder:
+            client = Path(folder, "fzf")
+            marker = Path(folder, "executed")
+            content = f"#!/bin/sh\ntouch {marker}\n".encode()
+            with patch.dict(os.environ, FZF_TEST_BINARY=str(client)), patch.dict(
+                    impacted_suite.FZF_DIGESTS, {"0.67.0": hashlib.sha256(content).hexdigest()}):
+                self.assertTrue(self.plan()["missing"])
+                client.write_bytes(content)
+                self.assertEqual(self.plan()["suite"], "full")
+                client.chmod(0o755)
+                plan = self.plan()
+                self.assertEqual(plan["suite"], "selected")
+                self.assertEqual(plan["fzf_client"]["version"], "0.67.0")
+                self.assertFalse(marker.exists())
+                for target in ("noble310", "noble312"):
+                    mismatch = self.plan(target)
+                    self.assertEqual(mismatch["suite"], "full")
+                    self.assertTrue(mismatch["missing"])
+                with patch.object(impacted_suite.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+                    self.assertEqual(impacted_suite.execute(plan), 0)
+                    self.assertEqual(run.call_args.kwargs["env"]["FZF_TEST_BINARY"], str(client))
+                    client.write_bytes(content + b"# changed")
+                    rejected = self.plan()
+                    self.assertEqual(rejected["suite"], "full")
+                    self.assertEqual(impacted_suite.execute(rejected), 1)
+                    self.assertNotIn("FZF_TEST_BINARY", run.call_args.kwargs["env"])
+
+    def test_fzf_snapshot_uses_only_the_target_client_path(self):
+        """Use the sandbox-relative default when there is no explicit environment override."""
+        self.config["families"] = {"fzf": self.group}
+        with patch.dict(os.environ):
+            os.environ.pop("FZF_TEST_BINARY", None)
+            for target, version in (("host", "0.67.0"), ("noble310", "0.44.1"), ("noble312", "0.44.1")):
+                plan = self.plan(target)
+                self.assertEqual(plan["fzf_client"]["path"], "tests/reports/fzf-revisit/fzf-" + version)
+                self.assertEqual(plan["fzf_client"]["version"], version)
 
     def test_markdown_requires_offline_checker_and_public_roots(self):
         self.delta["changes"] = {"docs/audit.md": "modified"}

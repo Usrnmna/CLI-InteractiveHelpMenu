@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- In the bundled `git log` menu, press `v` on `--color` to [preview a color mode](docs/usage.md#git-option-controls). Direct Enter still inserts `--color=`.
+- [Static menus](docs/runtime-architecture.md) load discovery code only when resolution requires it. Startup still validates the profile collection and discovery settings.
+- The [local impacted suite](docs/test-selection-plan.md#fzf-selection) covers fzf with a checked Ubuntu client for each target.
+
 ## Version 0.7.0 - Alpha
 
 [Candidate notes](docs/release-notes-v0.7.0-alpha.md) · [Local verification](docs/release-candidate.md#v070-alpha-local-candidate)

@@ -1,4 +1,4 @@
-"""Interleave fresh real Bash helpers and time their complete decoded frames."""
+"""Interleave fresh Bash or Zsh helpers and time their complete decoded frames."""
 
 import codecs
 import fcntl
@@ -44,20 +44,34 @@ cases = {
     "miss": "discover-tool --al",
     "hit": "discover-tool --al",
 }
+# Keep the historical comparison usable with snapshots predating Git and favourites.
+startup = os.environ.get("MENU_BENCH_STARTUP") == "1"
+if startup:
+    cases["color"] = "git log --color"
 keys = ui.load_keys(None)
 
 
 def frames(profile, query):
     """Prepare the expected full-screen cells outside the measured helper."""
-    browser = ui.Browser(profile, query)
+    if startup:
+        from git_choices import reviewed_choices
+        browser = ui.Browser(profile, query, choices=reviewed_choices(profile, (), (), query))
+        browser.saved = set()
+    else:
+        browser = ui.Browser(profile, query)
     searching = False
     height, width = 24, 100
     steps = []
 
-    def record(action, key):
+    def record(action, key, panel=None):
         """Append only transitions that produce distinguishable decoded cells."""
         window = CellScreen(height, width)
-        ui.draw(window, browser, keys, searching)
+        if panel is None:
+            ui.draw(window, browser, keys, searching)
+        elif isinstance(panel, ui.FavouritePanel):
+            panel.draw(window, browser, keys)
+        else:
+            ui.draw_choices(window, browser, keys, panel)
         rows = [" " * width for _ in range(height)]
         for (row, column, _), text in window.cells.items():
             rows[row] = rows[row][:column] + text + rows[row][column + len(text) :]
@@ -67,6 +81,13 @@ def frames(profile, query):
         steps.append((action, key, state))
 
     record("open", None)
+    if startup:
+        if query == "--color":
+            entries = tuple(browser.choices.values(browser.current_option()).items())
+            record("chooser", "v", ui.ChoicePanel(entries, flag=query))
+            record("back", "q")
+        record("favourites", "F", ui.FavouritePanel([], {}))
+        record("return", "q")
     searching = True
     record("search", "/")
     browser.set_query("")
@@ -83,6 +104,12 @@ def frames(profile, query):
     record("clear_formatter", "\x15")
     browser.set_query("a")
     record("short_query", "a")
+    if startup:
+        for clear, action in (("clear_a", "units"), ("clear_bps", "units_repeat")):
+            browser.set_query("")
+            record(clear, "\x15")
+            browser.set_query("bps")
+            record(action, "bps")
     browser.set_query("")
     record("clear_short", "\x15")
     searching = False
@@ -155,6 +182,10 @@ def timed(session, steps, idle=False, *, dismissal="q"):
                 raise AssertionError((name, decoded, expected))
         if name == "open":
             (pid,) = Path(f"/proc/{session.pid}/task/{session.pid}/children").read_text().split()
+            if os.getenv("MENU_BENCH_ZSH"):
+                # ZLE command substitution may put a shell between Zsh and Python.
+                while children := Path(f"/proc/{pid}/task/{pid}/children").read_text().split():
+                    pid, = children
             memory["first"] = proc(pid)
             if idle:
                 before_idle = proc(pid)
@@ -172,8 +203,21 @@ def timed(session, steps, idle=False, *, dismissal="q"):
     return result
 
 
+def start_zle(session, root, executable):
+    """Replace the disposable Bash session with ZLE and retain the buffer snapshot protocol."""
+    (session.folder / ".zshrc").write_text(
+        "bindkey -e\nsource " + shlex.quote(str(root / "zsh/interactive-help.zsh")) + "\n"
+        "PROMPT='__HELP_TEST_PROMPT__ '\n"
+        "_snapshot() { printf '%s\\0%s\\0' \"$CURSOR\" \"$BUFFER\" > \"$HOME/snapshot\"; }\n"
+        "zle -N _snapshot\nbindkey '^X^G' _snapshot\n"
+    )
+    session.send("exec " + shlex.quote(str(Path(executable).absolute())) + " -di\n")
+    session.expect(b"__HELP_TEST_PROMPT__")
+
+
 def main():
     """Warm both snapshots and alternate revision order for each selected case."""
+    zsh = os.getenv("MENU_BENCH_ZSH")
     repeats = int(sys.argv[1])
     selected = sys.argv[2:] or list(cases)
     with tempfile.TemporaryDirectory() as directory:
@@ -211,15 +255,17 @@ def main():
             elif name == "custom":
                 expected_profile = profile
             else:
-                filename = "git-worktree-remove" if name == "small" else line.split()[0]
+                filename = {"small": "git-worktree-remove", "color": "git-log"}.get(name, line.split()[0])
                 expected_profile = json.loads((old / "profiles" / f"{filename}.json").read_text())
             # Draw each revision's expected screen with its own presentation code.
             steps = {}
             for variant in ("before", "after"):
                 raw = subprocess.check_output(
-                    [sys.executable, __file__, "--frames", str(report / variant), query],
+                    [sys.executable, "-B", __file__, "--frames", str(report / variant), query],
                     input=json.dumps(expected_profile), text=True)
                 steps[variant] = json.loads(raw)
+            if startup and steps["before"] != steps["after"]:
+                raise AssertionError(f"Startup comparison changed expected frames for {name}")
             with ExitStack() as scope:
                 sessions = {}
                 for variant, root in [("before", old), ("after", report / "after")]:
@@ -230,9 +276,12 @@ def main():
                             CLI_HELP_PYTHON=str(Path(__file__).with_name("instrument.py").resolve()),
                             STAGE1_PHASES=str(report / f"phase-{variant}-{name}.jsonl"),
                         )
+                    env.update(XDG_DATA_HOME=str(local / "data"), ZDOTDIR=str(local))
                     with patch.object(bash, "ROOT", root):
                         session = bash.BashSession(local, extra_environment=env)
                     scope.callback(session.close)
+                    if zsh:
+                        start_zle(session, root, zsh)
                     # Shell function catches an accidental dispatch of the pending command.
                     session.send(
                         line.split()[0]
@@ -256,7 +305,8 @@ def main():
                         if discover:
                             assert probe.exists() == (name == "miss" or i == 0), (name, i, probe.exists())
                         if i:
-                            print(json.dumps(dict(case=name, pair=i, revision=variant, **sample)), flush=True)
+                            print(json.dumps(dict(shell="zsh" if zsh else "bash", case=name, pair=i,
+                                                  revision=variant, **sample)), flush=True)
 
 
 if __name__ == "__main__":

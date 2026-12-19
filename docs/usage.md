@@ -200,7 +200,7 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | `e` | [Jump to an exact result](#jump-to-an-exact-result) after applying the filter |
 | Enter | Open the focused category, insert the selected option or review marked Git switches |
 | `f`, Shift+F | [Toggle a favourite or open this command’s favourites](#personal-favourites) |
-| `r`, `v`, `x`, Shift+X | [Git option controls](#git-option-controls) for related options, layouts, marking and review |
+| `r`, `v`, `x`, Shift+X | [Git option controls](#git-option-controls) for related options, value choices, marking and review |
 | Escape, Ctrl-C, or `q` | Cancel without changing the pending input |
 
 While editing a search, Backspace removes one character and Ctrl-U clears the
@@ -303,6 +303,23 @@ then check the **Insert** preview and press Enter.
 | `oneline`, `short`, `medium`, `full`, `fuller` | The name follows `=`, as in `--pretty=oneline`. The cursor moves past the separator. |
 | `format:`, `tformat:` | The cursor stays immediately after the colon in `--pretty=format:` or `--pretty=tformat:`. Finish the format and any quoting in the shell. |
 
+**Choose a color mode in the development checkout.** Open Alt-H on `git log --color`. Press **v**, move
+with ↑↓ and check **Insert** before pressing Enter. For example, Down once
+selects `--color=auto`. Each choice moves the cursor past the separator.
+Direct Enter on the ordinary row leaves the cursor after `--color=` for
+manual entry. The choice affects Git output only.
+
+| Preview | Terminal | Redirected output |
+| --- | --- | --- |
+| `--color` | Color | Color |
+| `--color=auto` | Color on a capable terminal | Plain |
+| `--color=always` | Color | Color |
+| `--color=never` | Plain | Plain |
+
+A later `--no-color` disables color. A later `--color=always` enables it.
+The chooser preserves other options in place. The [packaged Git checks](../tests/test_git_commit_log_packaged.py)
+compare a terminal and a pipe with the pager disabled.
+
 **Insert several switches.** After `git log `, open Alt-H and focus Options.
 Press **x** on `--oneline`, move down to `--graph` and press **x** again.
 A star marks each choice. **Shift+X** or **Enter** in Options opens the review.
@@ -318,7 +335,7 @@ categories, filters and resizes. Marking a row again after removal appends it.
   on either side of the token being replaced, up to `--`. Other existing
   switches, ambiguous argument boundaries and incomplete separate values
   require individual editing. Start at an empty position to preserve every
-  existing token. Clear all marks before choosing a layout.
+  existing token. Clear all marks before choosing a layout or color mode.
 - In either panel **Esc** or **q** goes back. Leaving review keeps remaining
   marks. **Ctrl-C** cancels the whole menu. Cancelling the browser restores
   the original line and character cursor. Only Enter at the shell prompt runs

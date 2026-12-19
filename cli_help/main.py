@@ -14,7 +14,7 @@ from pathlib import Path
 
 from bash_builtins import BUILTINS
 from core import HelpError, find_context, insert_option, load_profiles
-from discovery import Settings, discover
+from discovery_settings import Settings
 from command_paths import load_driver_registry
 
 
@@ -211,6 +211,7 @@ def main():
             return 0
         settings = Settings.from_environment()
         if args.discover:
+            from discovery import discover
             command, *path = args.discover
             if not path and command in BUILTINS:
                 command, path = "builtin", [command]
@@ -227,9 +228,14 @@ def main():
         if locale.getpreferredencoding(False).lower().replace("-", "") != "utf8":
             raise HelpError("A UTF-8 shell locale is required.")
         line, point = buffer_input()
+
+        def lookup(command, subcommands=(), **invocation):
+            """Load discovery only when resolution needs a probe or cache identity check."""
+            from discovery import discover
+            return discover(command, settings, subcommands=subcommands, driver_registry=drivers, **invocation)
+
         context = find_context(line, point, profiles, shell="zsh" if args.zsh else "bash",
-                               discover=lambda command, subcommands=(), **invocation: discover(command, settings, subcommands=subcommands, driver_registry=drivers, **invocation),
-                               driver_registry=drivers, bundled_commands=bundled_commands)
+                               discover=lookup, driver_registry=drivers, bundled_commands=bundled_commands)
         selected = choose_option(context, keys)
         if selected is None:
             return 0
