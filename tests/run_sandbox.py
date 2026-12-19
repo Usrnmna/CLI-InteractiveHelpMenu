@@ -84,7 +84,7 @@ def snapshot(stream, extra_files):
     stream.seek(0)
 
 
-def snapshot_delta(archive, base, includes):
+def snapshot_delta(archive, base, includes, *, fixture_paths=None):
     """Compare archived bytes and executable bits with a Git tree, independent of index state."""
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=ROOT)
@@ -98,13 +98,19 @@ def snapshot_delta(archive, base, includes):
             remaining[os.fsdecode(name)] = (mode, oid)
     algorithm = git("rev-parse", "--show-object-format").decode().strip()
     identity = hashlib.sha256()
+    fixtures = {}
     changes = {}
     with tarfile.open(fileobj=archive, mode="r:") as contents:
         for member in contents:
             digest = hashlib.new(algorithm, f"blob {member.size}\0".encode())
+            fixture = hashlib.sha256() if fixture_paths and member.name in fixture_paths else None
             with contents.extractfile(member) as data:
                 for chunk in iter(lambda: data.read(1024 * 1024), b""):
                     digest.update(chunk)
+                    if fixture is not None:
+                        fixture.update(chunk)
+            if fixture is not None:
+                fixtures[member.name] = dict(sha256=fixture.hexdigest(), mode=format(member.mode, "03o"))
             blob = digest.hexdigest()
             identity.update(os.fsencode(member.name) + b"\0" + f"{member.mode:o} {blob}\n".encode())
             previous = remaining.pop(member.name, None)
@@ -115,7 +121,10 @@ def snapshot_delta(archive, base, includes):
     others = git("ls-files", "--others", "--exclude-standard", "-z")
     unresolved = sorted({os.fsdecode(n) for n in others.split(b"\0") if n} - set(map(str, includes)))
     archive.seek(0)
-    return dict(base_tree=tree, snapshot=identity.hexdigest(), changes=changes, unresolved=unresolved)
+    result = dict(base_tree=tree, snapshot=identity.hexdigest(), changes=changes, unresolved=unresolved)
+    if fixture_paths is not None:
+        result["fixtures"] = fixtures
+    return result
 
 
 def image_name(target):
@@ -123,7 +132,7 @@ def image_name(target):
     return "localhost/cli-help-noble:" + TARGETS[target].replace(".", "")
 
 
-def sandbox_command(target, stream=None):
+def sandbox_command(target, stream=None, *, image=None):
     """Construct an offline unprivileged process with private writable scratch space."""
     environment = dict(ENVIRONMENT)
     if stream:
@@ -143,7 +152,7 @@ def sandbox_command(target, stream=None):
                    "--userns=keep-id", "--cap-drop=all", "--security-opt=no-new-privileges",
                    "--http-proxy=false", "--read-only", "--read-only-tmpfs=false",
                    "--tmpfs=/tmp:rw,exec,nosuid,nodev,size=1g,mode=1777", "--pids-limit=256",
-                   image_name(target), "/usr/bin/env", "-i"]
+                   image or image_name(target), "/usr/bin/env", "-i"]
         command.extend(f"{key}={value}" for key, value in environment.items())
     return [*command, "/bin/bash", "--noprofile", "--norc", "-c", BOOTSTRAP, "sandbox",
             TARGETS.get(target, "host")]

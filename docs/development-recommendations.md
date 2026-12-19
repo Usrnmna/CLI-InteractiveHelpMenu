@@ -1,18 +1,17 @@
 # Development recommendations for v0.7.0-alpha and beyond
 
-**Start with [S4](#s4-validate-bash-edit-replies).** The default Bash widget accepted three invalid replies in a disposable terminal. Fix that editing risk before building recall on top of it. In parallel, resolve the [R2 source mismatch](#r2-verify-the-release-source) before publishing the local candidate.
+**Next proposal · [U6](#u6-filter-saved-options).** Filter saved options independently of history. [S4, T2 and R2](audit-history.md#s4-t2-and-r2-verification) are implemented in the development checkout. The [source and permission differences](#r2-verify-the-release-source) still need a maintainer decision before publishing the existing candidate.
 
 ## Choose a task
 
-These priorities come from the December 19 review of local commit `a671753`. They are proposals. No new version, history store, binding or architecture change has been selected.
+The December 19 review of `a671753` identified the following priorities. No new version, history store, binding or architecture change has been selected.
 
 | Order | Work | User outcome or decision |
 | --- | --- | --- |
-| 1 | [S4 · Bash reply validation](#s4-validate-bash-edit-replies) | A failed or incomplete helper response leaves the line and cursor alone. |
-| Before publishing | [R2 · Release source check](#r2-verify-the-release-source) | Establish which commit and packages belong together. |
-| Alongside the next full run | [T2 · Repeatable offline evidence](#t2-make-offline-runs-reproducible) | Detect missing fixtures early and retain valid evidence across interruptions. |
-| 2 | [U6 · Filter saved options](#u6-filter-saved-options) and [H1a · Recent options](#h1-option-and-command-line-history) | Find a familiar flag without changing the default search order. U6 can ship independently. |
-| 2, independent | [V5 · Git override hints](#v5-explain-git-color-overrides) | Explain why a later switch could change the effect of an edit. |
+| Next | [U6 · Filter saved options](#u6-filter-saved-options) | Find a familiar flag without changing the main search or save order. |
+| If approved | [H1a · Recent options](#h1a-recent-options) | Decide what counts as use, where to store it and how to clear it before implementation. |
+| Independent | [V5 · Git override hints](#v5-explain-git-color-overrides) | Explain why a later switch could change the effect of an edit. |
+| Before publishing | [R2 · Release source check](#r2-verify-the-release-source) | Reconcile the intended Git tree and packages. |
 | Measure separately | [P3 · FFmpeg first frame](#p3-profile-ffmpeg-text-preparation) | Decide whether faster text preparation warrants a runtime change. |
 | Later decisions | [H1b and H1c](#h1-option-and-command-line-history) | Evaluate frequency suggestions and private command-line recall separately. |
 
@@ -20,7 +19,9 @@ Use the [coordinated verification plan](#group-verification-by-changed-inputs) t
 
 ### Current checkout
 
-The review loaded 76 profiles with 7 default drivers and again with 55 example drivers. The 6,487 rows comprise 6,391 flags and 96 keywords. Strict numerical coverage passed 4,426 required records with 93 warnings and 11 informational diagnostics. The [last full matrix](audit-history.md#final-v4-p2-and-t1-offline-runs) ran 2,207 cases per target with zero failures and 3 / 1 / 1 skips on host, Noble Python 3.10 and Noble Python 3.12 respectively. All eight new tests passed on each target. The December 19 review separately passed 42 focused host cases covering Bash cancellation, Zsh reply validation, Git controls, favourites and impacted selection. The S4 replay below exposed a gap outside those cases.
+The [S4, T2 and R2 matrix](audit-history.md#final-s4-t2-and-r2-offline-runs) is the current local reference. Each target ran 2,221 tests with zero failures. All 14 new cases passed. The host skipped three checks and each Noble interpreter skipped one. The audit summaries matched the ordered outcomes and skip reasons in all three transcripts.
+
+The pre-S4 review loaded 76 profiles with 7 default drivers and again with 55 example drivers. The 6,487 rows comprise 6,391 flags and 96 keywords. Strict numerical coverage passed 4,426 required records with 93 warnings and 11 informational diagnostics. The December 19 review separately passed 42 focused host cases covering Bash cancellation, Zsh reply validation, Git controls, favourites and impacted selection. The S4 replay below exposed a gap outside those cases.
 
 The development checkout adds [Git color choices](#v4-extend-reviewed-values-to-git-log-color), [deferred discovery imports](#p2-measure-startup-before-changing-the-renderer) and [focused fzf selection](#t1-expand-focused-test-selection). The small Git menu opened 35–36 ms sooner. The 91 fzf cases matched full-run outcomes and took 99–169 seconds. These changes postdate the [local v0.7.0-alpha candidate](release-candidate.md#v070-alpha-local-candidate) below. The version string alone cannot identify the tested build.
 
@@ -58,7 +59,7 @@ Identify any decision still needed. Leave unrelated tasks and release actions un
 
 **Shared constraints.** Keep pending text and operands out of discovery requests. Use fixed, permitted help, manual and version probes. Treat failed or timed-out probes as missing evidence. Respect quotes, attached values, required operands, `--` and child-command boundaries. Preserve the original line and character cursor on cancellation or failure. Never execute the pending command from the browser. See [execution boundaries](discovery-and-safety.md) and [argument syntax](argument-syntax.md).
 
-## Next development work
+## Coordinated shell and verification milestone
 
 ### S4 Validate Bash edit replies
 
@@ -76,26 +77,25 @@ To reproduce, use [BashSession](../tests/test_bash_pty.py) in a disposable home.
 
 No pending command executed. These cases used controlled helpers. They do not establish that the ordinary Python helper emits malformed output.
 
-1. Add the failing cases to the real Readline tests. Include empty lines, CR/LF, trailing bytes, oversized and nondecimal cursors, Ctrl-C, a valid multibyte edit and a quoted suffix at a midline cursor.
-2. Preserve the [two-field protocol](../cli_help/main.py). Require a successful helper exit and exactly two terminated fields with no trailing bytes. Validate a bounded decimal character offset against the complete single-line result before assigning either Readline variable. Keep raw NUL-delimited output out of Bash command substitution.
-3. Keep cancellation silent, avoid printing rejected bytes and preserve keymap and resize recovery. Verify success and refusal in Emacs and Vi insertion modes. Compare the installed widget with the checkout. Test the declared Bash 4.4 floor when available and identify any version gap explicitly.
+**Implemented.** The widget checks the producer's exit and requires two complete NUL-terminated fields with no trailing bytes. It validates the entire single-line reply and a bounded decimal character offset before assigning either Readline variable. The [helper protocol](runtime-architecture.md) stays unchanged.
+
+Run [the Readline tests](../tests/test_bash_pty.py) in Emacs and Vi insertion modes and [the installed widget tests](../tests/test_release_terminal.py). Check empty or multiline text, trailing bytes, oversized or nondecimal offsets, interrupts and a valid multibyte edit before a quoted suffix. Compare cancellation, resize recovery and valid edits in both shells. Bash 4.4 remains an untested minimum for this change.
 
 ### R2 Verify the release source
 
 **Observed locally.** Comparing the first build's `BUILD-INFO.json` against Git blobs at `0db6250` matched 1,244 of 1,246 SHA-256 values. The differences were `ROADMAP.md` and this document. Comparing the frozen copies with that commit isolated the H1 proposal added after the freeze. At `a671753`, 28 manifest entries differ and `cli_help/discovery_settings.py` is an additional runtime input. Neither revision matches the first build. This check establishes local source differences only.
 
-1. Review `tests/reports/v070/HANDOFF.md` and the [candidate procedure](release-candidate.md#v070-alpha-local-candidate). The maintainer can retain the exact frozen scope or qualify a new snapshot. Preserve subsequent work. Do not label the existing artifacts as a build of either revision.
-2. Extend [release verification](../tests/test_release_snapshot.py) with a read-only comparison against an intended Git tree. Compare the complete [packaged path set](../scripts/build_release.py), hash committed bytes and compare executable modes with archive members. Report missing, extra, content and mode differences separately. Test changed Markdown, a new module, mode-only drift, a clean match and a working tree that disagrees with the intended commit.
-3. If package inputs change, follow [versioning](versioning.md) and [exact-package verification](#batch-and-release-verification) for the selected snapshot. Record results outside frozen sources. Keep local, hosted and public asset verification distinct. Tagging, publishing and changing release history remain maintainer actions.
+**Implemented.** [Compare a local Git tree with the first build](release-candidate.md#compare-the-release-source-with-git). The checker reports missing and extra paths, content changes and permissions independently for the manifest and archives where applicable. Both archives also have four mode differences caused by the builder's filename rules. [Regression tests](../tests/test_release_source.py) include an exact match, staged changes, a new module, changed Markdown, mode drift and invalid inputs.
+
+**Open decision.** Review `tests/reports/v070/HANDOFF.md`. Reconcile the intended source and mode policy while preserving later work. If package inputs change, follow [versioning](versioning.md) and [exact-package verification](#batch-and-release-verification) for the selected snapshot. Keep results outside frozen sources. Hosted verification, tagging and publishing remain separate.
 
 ### T2 Make offline runs reproducible
 
-The [last full runs](audit-history.md#final-v4-p2-and-t1-offline-runs) took 49–54 minutes per target. T1's manual and automatic selections differed by at most 2.3 seconds. For shared changes, focus on detecting incomplete inputs before launch and recovering interrupted runs.
+**Implemented.** The [prepared offline workflow](development.md#prepared-offline-audits) checks the archived files and fixture modes before a long run, records target identities and summarizes ordered test results, skips, elapsed time and exits. Use `--summary` after an interruption and `--compare` to assess a completed full run against fresh inputs. Restart incomplete or invalidated targets. Review changes to external host packages separately. No per-test reuse or hosted sharding is enabled.
 
-1. Review the [sandbox runner](../tests/run_sandbox.py), [timing events](../tests/timed_unittest.py) and [package setup](test-selection-plan.md#reproduce-the-paired-offline-baseline). Move repeatable checks from the local `tests/reports/vpt/` workflow into maintained tooling. Keep binaries, machine paths and raw reports local.
-2. Add a read-only preflight listing the archived source digest, unresolved inputs, image or host identity, interpreter, shell, fixture digests and modes. Flag missing or mismatched inputs before long runs. Keep offline execution independent of fetching or rebuilding images.
-3. Record ordered IDs, outcomes, skip reasons, duration and final exit per target. Test a stopped target, a missing final event and changed shared files. Restart interrupted targets. Retain completed evidence only under the [existing matching-input rule](../ROADMAP.md#how-to-audit-a-batch).
-4. Compare the summary with ordinary transcripts on the next integrated run. Require identical ordering, counts and reasons, including failures. Leave per-test result reuse and default hosted sharding conditional.
+[Audit regressions](../tests/test_offline_audit.py) cover unresolved inputs, changed fixtures, changed shared files, incomplete streams and failed tests. Compare the summaries with the ordinary transcripts using the [combined verification record](audit-history.md#s4-t2-and-r2-verification).
+
+## Next development work
 
 ### U6 Filter saved options
 
@@ -282,16 +282,16 @@ To repeat, launch `python3 -B` with `cli_help` first on the import path. Bracket
 
 ### Group verification by changed inputs
 
-**Proposed batches.** Run focused checks in [prepared sandboxes](test-selection-plan.md#reproduce-the-paired-offline-baseline) with native Zsh available. Include any new tests in the corresponding selection. These commands exercise current coverage. Add the reproductions above before claiming a fix.
+Run focused checks in [prepared sandboxes](development.md#prepared-offline-audits) with native Zsh available. Include any new tests in the corresponding selection. These commands exercise current coverage. Add the reproductions above before claiming a fix.
 
 | Batch | Focused modules for `bash tests/run.sh --selected` | Exit evidence |
 | --- | --- | --- |
-| A · S4 with T2 and the R2 check if ready | `test_bash_pty test_zsh test_terminal_screen test_timed_unittest test_impacted_suite test_release_snapshot` | Invalid replies leave both editors unchanged. Interrupted runs cannot appear complete. Source drift is reported before packaging. |
+| A · S4, T2 and R2 | `test_bash_pty test_zsh test_terminal_screen test_timed_unittest test_impacted_suite test_release_snapshot test_release_terminal test_release_source test_offline_audit` | Invalid replies leave both editors unchanged. Interrupted runs cannot appear complete. Report first-build drift before publication. |
 | B · U6 with H1a if approved and optional V5 | `test_favourites test_git_choices test_git_commit_log_packaged test_menu_levels test_bash_pty test_zsh test_core` | Preserve edit boundaries, keyboard help, saved data and search order. Check privacy and failure cases separately. |
 
-Run P3 comparisons away from test load. Only a retained change joins an integrated batch, with the [P1 controls](#p1-menu-opening-and-search-latency). Keep H1b and H1c separate. Do not delay S4 for unresolved release or privacy decisions.
+Run P3 comparisons away from test load. Only a retained change joins an integrated batch, with the [P1 controls](#p1-menu-opening-and-search-latency). Keep H1b and H1c separate. U6 can proceed while the release and privacy decisions remain open.
 
-Freeze each ready batch once. Use [one full unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) on `host`, `noble310` and `noble312`. Compare IDs, outcomes and skip reasons against the 2,207-case reference. For a release, attach the verified first build and historical upgrade fixture to that same run. The 91-case fzf selection cannot qualify shared shell or browser changes.
+Freeze each ready batch once. Use [one full unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) on `host`, `noble310` and `noble312`. Compare IDs, outcomes and skip reasons against the most recent [integrated verification](audit-history.md#s4-t2-and-r2-verification). For a release, attach the verified first build and historical upgrade fixture to that same run. The 91-case fzf selection cannot qualify shared shell or browser changes.
 
 **Earlier batches**
 

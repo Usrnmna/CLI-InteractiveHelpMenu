@@ -453,7 +453,7 @@
       "disposition": "source_enumerated",
       "entries": {
         "source||.github/workflows/ci.yml": "706c3b130129f719ddce737ed6c48c488e60a805d6988e93b15a302c883391bb",
-        "source||bash/interactive-help.bash": "576b44458742663e4bcdcfd48cde2cb7b3cedf0f52a00e9d0da1d90eeb25a496",
+        "source||bash/interactive-help.bash": "83305a98b892b1b77afe31e0b469d204446bffe599ed649ac52b276403bc132f",
         "source||cli_help/apt_editions.py": "3acf1afbe5ecee5acfedd8ed5e31c27b49eaffe6c7239ccc149bbe0effdaf07e",
         "source||cli_help/apt_option_help.py": "8f59d0e3aa5d148438b5fe3a58a65c7ecdd93a40d41dc1e34b4b293fa771f0f3",
         "source||cli_help/arguments.py": "59bc894bfc7f1a1619a8a59ec79bc01d6df3f5b477657b85eec4d51f129604e7",

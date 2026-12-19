@@ -30,8 +30,16 @@ sequenceDiagram
 The interactive shell owns the pending line. The key binding starts a fresh
 Python process for each request and passes `CLI_HELP_LINE` and `CLI_HELP_POINT`.
 Curses draws and reads keys through the controlling terminal while the helper
-reserves its original stdout for `cursor\0line\0`. Bash applies an edit only
-when it reads two fields and the cursor is numeric.
+reserves its original stdout for `cursor\0line\0`. Inside Bash's process
+substitution, the widget appends a private success or failure field after the
+helper exits. A missing final NUL merges the status with the line, so the
+widget rejects the incomplete reply. The helper's
+two-field protocol is unchanged. Readline receives an edit only on success
+with exactly two terminated fields, a nonempty line without CR or LF and a
+decimal cursor of one to twelve digits within the line's character length.
+The widget checks the complete reply before changing either variable.
+Empty output cancels silently. [Readline regressions](../tests/test_bash_pty.py)
+
 Zsh uses `BUFFER` and `CURSOR` with multibyte input. The widget waits for a
 successful helper exit, checks the two terminated fields and character bounds,
 then assigns the result directly and asks ZLE to redisplay. It never evaluates

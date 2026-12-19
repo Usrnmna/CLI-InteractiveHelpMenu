@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bash now preserves the pending line and cursor when a helper exits unsuccessfully, truncates an edit, returns extra bytes or supplies an invalid character offset. [Shell edit protocol](docs/runtime-architecture.md)
+- Maintainers can [check offline inputs and compare completed runs](docs/development.md#prepared-offline-audits) and [compare a release with a Git tree](docs/release-candidate.md#compare-the-release-source-with-git) before publishing.
 - In the bundled `git log` menu, press `v` on `--color` to [preview a color mode](docs/usage.md#git-option-controls). Direct Enter still inserts `--color=`.
 - [Static menus](docs/runtime-architecture.md) load discovery code only when resolution requires it. Startup still validates the profile collection and discovery settings.
 - The [local impacted suite](docs/test-selection-plan.md#fzf-selection) covers fzf with a checked Ubuntu client for each target.

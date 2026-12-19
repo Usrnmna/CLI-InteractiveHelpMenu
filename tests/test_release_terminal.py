@@ -71,6 +71,23 @@ class PackagedScreenTests(unittest.TestCase):
         shell.keys("Enter")
         shell.wait_for(lambda state: state.history_markers() == HISTORY)
 
+    def test_installed_bash_rejects_incomplete_or_failed_replies(self):
+        """Exercise the packaged widget with an inert producer at a midline cursor."""
+        shell = self.shell
+        helper = self.folder / "reply fixture"
+        shell.text("export CLI_HELP_PYTHON=" + shlex.quote(str(helper)))
+        shell.keys("Enter")
+        shell.wait_for(lambda state: state.cells[state.y] == PROMPT.rstrip())
+        prefix, suffix = "rsync café --ar", ' "quoted 界"'
+        shell.text(prefix + suffix)
+        shell.keys(*(["Left"] * len(suffix)))
+        for reply in (r"printf '1\0x'", r"printf '99\0x\0'", r"printf '1\0x\0'; exit 1"):
+            helper.write_text("#!/bin/sh\n" + reply + "\n")
+            helper.chmod(0o700)
+            shell.keys("Escape", "h")
+            self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+            self.assertFalse(shell.executed.exists())
+
     def test_installed_parent_route_unicode_midline_resize_and_selection(self):
         self.configure(compose_fixture=True)
         shell = self.shell

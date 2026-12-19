@@ -20,14 +20,23 @@ _cli_help_widget() {
         printf '\ninteractive-help: interpreter_unavailable: Python 3 is unavailable; check CLI_HELP_PYTHON and PATH.\n' >&2
         return 0
     fi
-    mapfile -d '' -t response < <(
-        CLI_HELP_LINE="$READLINE_LINE" CLI_HELP_POINT="$READLINE_POINT" \
+    # mapfile accepts an unterminated final field and cannot see the producer's
+    # exit status. Append a private status field inside the pipe. A missing
+    # final NUL joins the status to the line instead of forming a third field.
+    if mapfile -d '' -t response < <(
+        if CLI_HELP_LINE="$READLINE_LINE" CLI_HELP_POINT="$READLINE_POINT" \
             PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 \
-            "$python_command" "$_CLI_HELP_ROOT/cli_help/main.py" --bash
-    )
-    if (( ${#response[@]} == 2 )) && [[ ${response[0]} =~ ^[0-9]+$ ]]; then
+            "$python_command" "$_CLI_HELP_ROOT/cli_help/main.py" --bash; then
+            printf '0\0'
+        else
+            printf '1\0'
+        fi
+    ) && (( ${#response[@]} == 3 )) && [[ ${response[2]} == 0 &&
+            ${response[0]} =~ ^[0-9]{1,12}$ && -n ${response[1]} &&
+            ${response[1]} != *[$'\r\n']* ]] &&
+            (( 10#${response[0]} <= ${#response[1]} )); then
         READLINE_LINE=${response[1]}
-        READLINE_POINT=${response[0]}
+        READLINE_POINT=$((10#${response[0]}))
     fi
     after_size=$(stty size </dev/tty 2>/dev/null) || after_size=
     if [[ -n $before_size && -n $after_size && $before_size != "$after_size" ]]; then

@@ -4,17 +4,11 @@
 
 The [development recommendations](docs/development-recommendations.md#choose-a-task) give the order of work, reproduction steps, acceptance criteria and test selections for maintainers and agents. The checklist below tracks proposals and dependencies. Completed work and earlier release obligations remain in Phases 1–5.
 
-**Current state.** Local commit `a671753` includes V4, P2 and T1 after the [v0.7.0-alpha candidate](docs/release-candidate.md#v070-alpha-local-candidate). The two snapshots report the same version and contain different code. Bash and split navigation remain the defaults. Linux Zsh is available with `--shell zsh`. The 60–79 column screen sequence still requires `CLI_HELP_NARROW_MENU=1`.
+**Current state.** The development checkout includes S4, T2 and R2 after `316daaf`. It also includes V4, P2 and T1, which postdate the [v0.7.0-alpha candidate](docs/release-candidate.md#v070-alpha-local-candidate). The version string alone cannot identify the tested build. Bash and split navigation remain the defaults. Linux Zsh is available with `--shell zsh`. The 60–79 column screen sequence still requires `CLI_HELP_NARROW_MENU=1`.
 
 ### Recommended next milestones
 
-The December 19 review prioritizes preserving the pending line, then making reviewed options easier to reuse. The following items are proposals. Use [one integrated verification run per ready batch](docs/development-recommendations.md#group-verification-by-changed-inputs). Keep publication and data-retention decisions separate.
-
-#### A · Reliable shell edits and verification
-
-- [ ] **Start with [S4 · Validate Bash edit replies](docs/development-recommendations.md#s4-validate-bash-edit-replies).** In private Readline tests, truncated output, an invalid cursor and a failed helper each replaced the pending line. Require a complete, successful response before editing. Verify cancellation and valid Unicode edits in both shells.
-- [ ] [T2 · Reproducible offline runs](docs/development-recommendations.md#t2-make-offline-runs-reproducible). Check fixtures before launch and summarize per-target outcomes, skips and interruptions. Compare with the next ordinary matrix. Retain only completed results whose inputs still match.
-- [ ] [R2 · Release source check](docs/development-recommendations.md#r2-verify-the-release-source). Compare the intended Git tree with the first build's complete input set and modes. Include the read-only check in batch A if ready. Resolve the [candidate mismatch](#local-v070-alpha-candidate) before publication.
+Start with [U6](docs/development-recommendations.md#u6-filter-saved-options). It can proceed independently of the H1a privacy decision and the [release handoff](#local-v070-alpha-candidate). Use [one integrated verification run per ready batch](docs/development-recommendations.md#group-verification-by-changed-inputs).
 
 #### B · Find and review options
 
@@ -27,6 +21,13 @@ The December 19 review prioritizes preserving the pending line, then making revi
 - [ ] [P3 · Profile FFmpeg text preparation](docs/development-recommendations.md#p3-profile-ffmpeg-text-preparation). Investigate first-frame CPU costs on a quiet host. Check complete text, search and interaction parity before adopting any change. Retain the [performance criteria](#conditional-decisions).
 - [ ] [H1b · Popularity and combinations](docs/development-recommendations.md#h1b-popularity-and-combinations). Evaluate bounded counts only after H1a. Keep usage suggestions separate from verified syntax rules.
 - [ ] [H1c · Command-line recall](docs/development-recommendations.md#h1c-command-line-recall). Compare native history with a separately approved session-only experiment. Resolve exposure, exclusions, erasure, explicit replacement and cancellation before handling real lines.
+
+### A · Reliable shell edits and verification
+
+- [x] [S4 · Validate Bash edit replies](docs/development-recommendations.md#s4-validate-bash-edit-replies). Check helper success, framing, line and character offset before changing either Readline variable. Cover Emacs, Vi insertion and installed Bash.
+- [x] [T2 · Reproducible offline runs](docs/development-recommendations.md#t2-make-offline-runs-reproducible). [Preflight the archived inputs](docs/development.md#prepared-offline-audits), retain per-target summaries and reject interrupted or mismatched evidence.
+- [x] [R2 · Release source check](docs/development-recommendations.md#r2-verify-the-release-source). Compare the Git tree with the manifest and both archives without modifying the first build. The [candidate mismatch](#local-v070-alpha-candidate) remains open.
+- [x] [Combined verification](docs/audit-history.md#s4-t2-and-r2-verification). One full offline run per target passed with 2,221 tests each. All 14 additions passed. The 2,207 earlier results and skip reasons were unchanged. Each summary matched the transcript and each full run matched a fresh preflight.
 
 ### Completed V4, P2 and T1 milestone
 
@@ -41,7 +42,7 @@ The development checkout after `0db6250` passed [one shared offline matrix](docs
 - [x] [U4 · Exact search jump](docs/development-recommendations.md#u4-jump-to-an-exact-search-result). Press `e` after applying a filter. The [literal survey](docs/audit-history.md#exact-search-and-saved-option-feedback) reached all 6,487 requested rows while preserving search order.
 - [x] [U5 · Saved option feedback](docs/development-recommendations.md#u5-make-saved-options-visible). Show saved state and the intended action. The same save or removal in two open shells cannot silently reverse the first change. [Timing comparison](docs/menu-cost-measurements.md#saved-option-feedback)
 - [x] [R1 · Combined local candidate](docs/development-recommendations.md#r1-qualify-the-combined-release). Set `0.7.0-alpha` once for this scope. Share [one offline matrix](#how-to-audit-a-batch) across U4, U5 and the first package set. The local qualification record is `tests/reports/v070/HANDOFF.md`. It holds the actual results and hashes outside packaged inputs. Earlier [E1–E3 results](docs/audit-history.md#final-e1e3-offline-runs) serve as the comparison baseline.
-- [ ] **Maintainer handoff.** The December 19 local comparison found that 1,244 of 1,246 first-build source hashes match `0db6250`. The roadmap and development recommendations include later H1 text. Choose an exact matching source or qualify a new snapshot. [R2 evidence and checks](docs/development-recommendations.md#r2-verify-the-release-source). Confirm hosted CI and any public downloads separately. Commits, pushes, tags and uploads remain maintainer decisions.
+- [ ] **Maintainer handoff.** The December 19 local comparison found that 1,244 of 1,246 first-build source hashes match `0db6250`. The roadmap and development recommendations include later H1 text. Both archives also differ from Git in four executable bits. Reconcile the source and package permissions or qualify a new snapshot. [R2 evidence and checks](docs/development-recommendations.md#r2-verify-the-release-source). Confirm hosted CI and any public downloads separately. Commits, pushes, tags and uploads remain maintainer decisions.
 
 ### Subsequent proposals
 
@@ -151,7 +152,7 @@ The Ubuntu handoff is complete. The Noble package trigger is tracked in Phase 3.
 1. Collect accepted changes with passing host checks. Prepare the target fixture loaders once, include any required new inputs, and verify the combined affected render and fixed-source cases on `host`, `noble310` and `noble312`. Combine cases sharing the same target setup and count an existing focused result when its inputs and covered cases match. Use the local selector for covered families during iteration and include shared consumers for shared changes.
 2. Before freezing a provider or runtime batch, replay the two-edition Ubuntu inventory when its inputs changed, reconcile reviewed numerical facts and fingerprints, validate both collections and pass the strict numerical gate. Check documentation links and refresh affected media against the reviewed behavior. Evidence-only or prose-only closures use the applicable evidence and documentation checks. For published releases, use their existing exact-package results while the tag and artifacts still match.
 3. If the batch is a release candidate, set the version in shipping order and update the changelog before freezing. Freeze the combined source and record the target fixture identities. For a candidate, build twice, compare the outputs, and verify the first build and historical upgrade fixture before attaching them to the final runs. This lets the final matrix also cover the candidate's package tests. Run the applicable installed-prefix checks on the first build. [Versioning](docs/versioning.md#assigning-the-next-number) · [Exact-package verification](docs/release-candidate.md#final-source-and-package-checks)
-4. Run one ordinary unsharded `bash tests/run.sh` offline per target on the frozen inputs. Record the discovered IDs, outcomes, skip reasons, exit code and timing as each target finishes. Close when all targets pass with the expected skips accounted for. On failure, reproduce with a focused check before repeating expensive work. Retain completed target evidence only when source, fixtures and relevant execution inputs still match. A changed shared snapshot needs the affected verification on the corrected inputs. [Command-help audit procedure](docs/development.md#auditing-command-help) · [Offline target setup](docs/test-selection-plan.md#reproduce-the-paired-offline-baseline)
+4. Run one ordinary unsharded `bash tests/run.sh` offline per target on the frozen inputs. Record the discovered IDs, outcomes, skip reasons, exit code and timing as each target finishes. Close when all targets pass with the expected skips accounted for. On failure, reproduce with a focused check before repeating expensive work. Retain completed target evidence only when source, fixtures and relevant execution inputs still match. A changed shared snapshot needs the affected verification on the corrected inputs. [Command-help audit procedure](docs/development.md#auditing-command-help) · [Offline target setup](docs/test-selection-plan.md#reproduce-the-paired-offline-baseline) · [Preflight, run and compare](docs/development.md#prepared-offline-audits)
 
 ## Recording progress and finishing the audit
 

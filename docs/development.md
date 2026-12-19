@@ -63,6 +63,66 @@ packages do not require those test tools:
 bash tests/run.sh
 ```
 
+### Prepared offline audits
+
+Use the [offline audit runner](../tests/offline_audit.py) for a repeatable
+three-target verification. It wraps [the existing sandbox](#isolated-local-debugging)
+and its ordinary unsharded suite. The shorter [impacted selection](test-selection-plan.md#4-add-explicit-selection-for-local-audits)
+remains available for mapped edits.
+
+1. Prepare the host and local Noble images as described below. Stage the
+   reviewed Ubuntu amd64 package inputs and executables at the relative paths
+   in [fixtures.json](../tests/sandbox/fixtures.json). Use the common section
+   plus `host` or `noble`. The latter covers both Noble interpreters. Match
+   SHA-256 and octal modes, including the static Zsh executable. Binaries,
+   package archives and reports stay local under `tests/reports/`.
+2. Supply each new, untracked source with `--include relative/path` in every
+   invocation until tracked. The runner includes the pinned fixtures itself.
+   It compares the archived bytes and modes, flags unresolved sources and
+   probes the OS, shell, interpreter and tools in a disposable sandbox. A
+   failed input check stops before any suite launch. No image is built or
+   pulled. The default check creates no persistent report.
+3. Run from the repository root as an ordinary user. Repeat for `host`,
+   `noble310` and `noble312`. If rootless Podman needs a user service,
+   prefix the Noble command with `systemd-run --user --same-dir --quiet --wait --pipe -p Type=exec`.
+
+```bash
+target=host
+args=(--target "$target")
+python3 -IB tests/offline_audit.py "${args[@]}"
+python3 -IB tests/offline_audit.py "${args[@]}" --run --selected test_offline_audit test_timed_unittest
+python3 -IB tests/offline_audit.py "${args[@]}" --run
+```
+
+Each `--run` preflights its own snapshot and reuses that archive and the
+inspected container image ID. The [fixture loader](../tests/sandbox/fixtures.bash)
+runs only inside the private filesystem. Never source or run it on the host.
+The suite writes [timing events](test-selection-plan.md#2-time-the-actual-full-suite)
+and the host records `events.jsonl` and `summary.json` in a new ignored
+`tests/reports/timing/` directory. Redirect stdout and stderr to a separate
+log to keep the ordinary transcript. Verify the ordered IDs, outcomes,
+fixture results, skip reasons, duration and both exit codes against it.
+
+#### Interrupted or changed runs
+
+Set `events` to the reported `events.jsonl` path. Inspect a stream even when
+an interruption prevented the final summary. Compare a completed full run
+with the same target and includes before retaining it.
+
+```bash
+python3 -IB tests/offline_audit.py --summary "$events"
+python3 -IB tests/offline_audit.py "${args[@]}" --compare "$events"
+```
+
+A partial stream, missing exit, duplicate or unmatched test, fixture-level
+outcome or nonzero suite exit cannot qualify a run. Review ordinary case skips
+against expected coverage even when the command succeeds. Comparison checks
+the target, snapshot digest, fixture set, environment banner and container
+identity. It rejects focused runs. On the host, also account for changes to
+system packages outside the recorded tool versions. Restart interrupted
+targets and repeat affected runs after shared input changes. The runner never
+reuses individual cases or suppresses a requested test run.
+
 ### Isolated local debugging
 
 [The local sandbox runner](../tests/run_sandbox.py) runs the same suite against

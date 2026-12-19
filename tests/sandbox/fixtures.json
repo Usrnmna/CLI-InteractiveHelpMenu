@@ -1,0 +1,52 @@
+{
+  "common": {
+    "tests/reports/yq-revisit/yq-4.44.3": {
+      "mode": "700",
+      "sha256": "a2c097180dd884a8d50c956ee16a9cec070f30a7947cf4ebf87d5f36213e9ed7"
+    },
+    "tests/reports/yq-revisit/yq-4.54.3": {
+      "mode": "700",
+      "sha256": "129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
+    },
+    "tests/reports/zsh-revisit/zsh-static": {
+      "mode": "755",
+      "sha256": "6121c685c48cc14c9052bda1ffc381effb7cb0ae3c50f7a27ffc97d1778c942c"
+    }
+  },
+  "host": {
+    "tests/reports/fzf-revisit/0.67.0-1.deb": {
+      "mode": "664",
+      "sha256": "ce101eefa71b357c777a3fc53fc08ff61133333d8eca58609b42efdd3bb070fc"
+    },
+    "tests/reports/fzf-revisit/10.3.0-2ubuntu1.deb": {
+      "mode": "664",
+      "sha256": "cad0c40ef4b8beb4250fb4d7fa9cbe458f0c9d2994163a5e255e9be016023f2b"
+    },
+    "tests/reports/fzf-revisit/openssh-resolute-server.deb": {
+      "mode": "664",
+      "sha256": "8093b5bbc911802f946069953640796ecc40234cf25aea3892f0b05304908ed4"
+    }
+  },
+  "noble": {
+    "tests/reports/ffmpeg-revisit/noble-runtime.tar.gz": {
+      "mode": "664",
+      "sha256": "3c7b06886e86803d3dd573b98203ca1659e6c863c46fb0af1b3e6feb99214a2f"
+    },
+    "tests/reports/fzf-revisit/0.44.1-1ubuntu0.3.deb": {
+      "mode": "664",
+      "sha256": "345ab0b82c0a2dfc364d1da4404b61c438413fc6881daf8acecd9e3821578258"
+    },
+    "tests/reports/fzf-revisit/9.0.0-1.deb": {
+      "mode": "664",
+      "sha256": "2f4f1bf881e3e967f7ef3da0b757638f4b0db5227f21b2ac0aaa89ae76e6672d"
+    },
+    "tests/reports/fzf-revisit/openssh-noble-debs.tar": {
+      "mode": "664",
+      "sha256": "7f14e7ed575e167508d41b7d9d2f44e325f5c8f53b77b21ef0487c082d5eb299"
+    },
+    "tests/reports/fzf-revisit/openssh-revisit-rsync.tar": {
+      "mode": "664",
+      "sha256": "fdbd116a49c03a52df3ce73ed3d5f55591a8ad03256496091e60bd8b389bdcdb"
+    }
+  }
+}

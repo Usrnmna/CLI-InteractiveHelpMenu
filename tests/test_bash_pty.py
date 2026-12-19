@@ -117,6 +117,46 @@ class BashIntegrationTests(unittest.TestCase):
         self.session = BashSession(self.temp.name, custom, locale_name, extra_environment)
         return self.session
 
+    def check_edit_replies(self, vi=False):
+        """Inject private helper replies without ever submitting the pending line."""
+        helper = Path(self.temp.name, "fixture helper")
+        session = self.start(extra_environment={"CLI_HELP_PYTHON": str(helper)})
+        if vi:
+            session.send("set -o vi; CLI_HELP_KEYMAP=vi-insertion; CLI_HELP_KEY='\\C-x\\C-h'; "
+                         "cli_help_bind; bind -m vi-insert -x '\"\\C-x\\C-g\":_snapshot'\n")
+            session.expect(b"__HELP_TEST_PROMPT__")
+            session.trigger = b"\x18\x08"
+        prefix, suffix = "rsync café --ar", ' "two 界"'
+        line = prefix + suffix
+        for body in (
+            ":", r"printf '1\0x'", r"printf '1\0x\0extra\0'", r"printf '1\0x\0tail'",
+            r"printf '1\0x\0\0'", r"printf '99\0x\0'", r"printf '1\0x\0'; exit 1",
+            r"printf '1\0x\nmore\0'", r"printf '1\0x\rmore\0'", r"printf '0\0\0'",
+            r"printf '0000000000001\0x\0'", r"printf '1+1\0xx\0'", r"printf '2\0界\0'",
+            r"printf '1\0x\0'; kill -INT $$",
+        ):
+            with self.subTest(body=body):
+                helper.write_text("#!/bin/sh\n" + body + "\n")
+                helper.chmod(0o700)
+                session.send(b"\x01\x0b" if not vi else b"\x1b0C")
+                session.send(line)
+                session.send((b"\x1b[D") * len(suffix))
+                self.assertEqual(session.read_buffer(), (line, len(prefix)))
+                session.send(session.trigger)
+                self.assertEqual(session.read_buffer(), (line, len(prefix)))
+                self.assertFalse(session.executed.exists())
+        edited = "rsync café --archive"
+        helper.write_text(f"#!/bin/sh\nprintf '0{len(edited)}\\0{edited}{suffix}\\0'\n")
+        session.send(session.trigger)
+        self.assertEqual(session.read_buffer(), (edited + suffix, len(edited)))
+        self.assertFalse(session.executed.exists())
+
+    def test_complete_edit_replies_emacs(self):
+        self.check_edit_replies()
+
+    def test_complete_edit_replies_vi(self):
+        self.check_edit_replies(vi=True)
+
     def test_select_inserts_without_executing_then_normal_enter_executes(self):
         session = self.start()
         session.open("rsync --ar")

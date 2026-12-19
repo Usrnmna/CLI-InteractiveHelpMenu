@@ -3,6 +3,42 @@
 [Release formats and build procedure](releases.md) · [Development and tests](development.md) ·
 [Installation and recovery](installation.md) · [Documentation index](README.md)
 
+## Compare the release source with Git
+
+Use the [read-only comparison](../scripts/verify_release_source.py) against
+the intended local commit or tree and an existing first-build directory.
+The following example reproduces a **known mismatch**.
+
+```bash
+python3 -IB scripts/verify_release_source.py --ref 0db6250 dist/candidate-v0.7.0-alpha
+```
+
+The checker reads the Git tree independently of staged and working-tree
+edits. It applies the [release input policy](../scripts/build_release.py),
+compares committed SHA-256 values with `BUILD-INFO.json` and checks the
+source members of both archives without extracting or running them.
+`missing` means an expected Git input is absent from the package. `extra`
+means a package path is absent from the selected Git inputs. `content`
+lists byte differences and `mode` compares archive permissions with Git's
+executable bit. Exit 0 means exact agreement, 1 means differences and 2
+indicates invalid or unreadable inputs. The compiled launcher is outside
+the Git source comparison. Continue to perform the [full package checks](#final-source-and-package-checks).
+
+For the local v0.7.0-alpha first build, `0db6250` matches 1,244 of 1,246
+source hashes. The roadmap and development recommendations contain H1 text
+added after freezing. Both archives also have four permission differences.
+The builder normalizes `tests/run.sh` and `update-from-github.sh` to 0755
+while Git records 0644. It stores `tools/menu_benchmark/instrument.py` and
+`tools/menu_benchmark/phase1/helper.py` as 0644 while Git records 0755.
+This is reproducible builder behavior. The comparison reports it even when
+two builds are identical. At `a671753`, 28 contents differ and the archives
+lack the new `cli_help/discovery_settings.py`.
+
+The maintainer must reconcile the intended source and mode policy before
+claiming an exact match. Preserve the first build and later work. Qualify
+any changed package inputs independently. The local comparison makes no
+claim about a hosted tag or download.
+
 ## v0.7.0-alpha local candidate
 
 The working tree based on `e8a7756` combines [exact search and saved-option feedback](release-notes-v0.7.0-alpha.md) with the earlier edit safeguards and Linux Zsh adapter. The version comes from `VERSION`. The base commit alone lacks the candidate changes.

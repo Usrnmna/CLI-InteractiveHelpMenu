@@ -2,6 +2,30 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## S4 T2 and R2 verification
+
+The development checkout based on `316daaf` combines [Bash reply validation](runtime-architecture.md), [prepared offline audits](development.md#prepared-offline-audits) and [release source comparison](release-candidate.md#compare-the-release-source-with-git). The v0.7.0-alpha first build is unchanged.
+
+The new [Readline tests](../tests/test_bash_pty.py) reproduced 18 subtest failures before the fix. Each keymap now preserves the midline cursor and quoted Unicode suffix in all 14 cancellation or rejection cases and accepts a complete, successful edit. The [installed Bash test](../tests/test_release_terminal.py) also rejects truncation, a cursor past the end and a failed producer. The targets used Bash 5.3.9 and 5.2.21 with static Zsh 5.9. Bash 4.4 was unavailable.
+
+All 113 [focused tests](development-recommendations.md#group-verification-by-changed-inputs) passed on each target. A separate failure replay exposed a missing class-level skip in the summary count. After correction, all 20 audit, timing and selection cases passed on each target, including the additional regression. A disposable interrupted suite retained exit 143 and the unfinished ID. Incomplete events and focused runs cannot qualify as full verification. [Release tests](../tests/test_release_source.py) used disposable Git trees. The local comparison returned exit 1 for both `0db6250` and `a671753` with the [documented differences](release-candidate.md#compare-the-release-source-with-git).
+
+Both collections validated 76 profiles with 7 default and 55 example drivers. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. Only the Bash source fingerprint changed in the [review](numerical-inventory/review.json). No numerical option hints changed.
+
+### Final S4, T2 and R2 offline runs
+
+On December 19, each target ran the ordinary unsharded suite once using the [prepared audit runner](development.md#prepared-offline-audits). Snapshot prefixes cover source and target-specific fixture bytes and modes. Elapsed time includes preflight. Both the suite and sandbox returned zero on each target.
+
+| Target | Snapshot prefix | Passed | Skipped | Failed | Wall seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ubuntu 26.04.1, Python 3.14.4 | `fa77b792a3e4` | 2,218 | 3 | 0 | 2,926.36 |
+| Ubuntu 24.04.5, Python 3.10.20 | `13ba342f7f70` | 2,220 | 1 | 0 | 3,248.27 |
+| Ubuntu 24.04.5, Python 3.12.3 | `13ba342f7f70` | 2,220 | 1 | 0 | 2,947.74 |
+
+Each summary matched its independently parsed console transcript. All 2,221 IDs appeared once in the same order across targets. All 14 new cases passed. The 2,207 [previous cases](#final-v4-p2-and-t1-offline-runs) retained their order, outcomes and skip reasons. Linux skipped the Windows probe. The host also lacked a matching rsync 3.5.2 capture and had a different installed APT edition.
+
+Each completed stream matched a fresh `--compare` preflight before the results were recorded. The results apply to those tested snapshots. Local transcripts are under `tests/reports/srt/` and the streams and summaries are under `tests/reports/timing/`. These runs cover the development checkout. Hosted CI and publication remain separate.
+
 ## Git color choices, startup and fzf selection
 
 The [V4, P2 and T1 milestone](development-recommendations.md#group-verification-by-changed-inputs) starts from `0db6250`. It leaves the v0.7.0-alpha packages unchanged. The [Git probes](../tests/test_git_commit_log_packaged.py) use a private one-commit repository with the pager and decoration disabled. Default decoration adds a terminal-only reference name that would confound byte comparisons. On Git 2.43.0 and 2.53.0 the bare flag and `always` colored both streams, `auto` colored only the terminal and `never` colored neither. Later color switches took precedence in every case.
