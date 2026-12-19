@@ -271,6 +271,59 @@ class ShellFavouritesTests(unittest.TestCase):
         self.assertFalse(last.executed.exists())
 
     @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_filtered_favourites_and_recent_git_edits_across_shells(self):
+        """Use both lists across a resize, then inspect the actual private store and both editors."""
+        recent = self.home / ".local/state/cli-interactive-help-user/recent-options.json"
+        suffix = '  --no-color HEAD -- "private-93f8 界"'
+        setup = 'export CLI_HELP_RECENT_OPTIONS=1; git() { printf executed > "$HOME/executed"; }'
+        for zle in (False, True):
+            with self.subTest(zle=zle):
+                shell = self.zle("bindkey -e\n" + setup, extra=("CLI_HELP_NARROW_MENU=1",)) if zle else TmuxShell(self.home)
+                try:
+                    if not zle:
+                        shell.text(setup)
+                        shell.keys("Enter")
+                    prefix = "git log --graph" if zle else "git log --color"
+                    shell.text(prefix + suffix)
+                    shell.keys(*(["Left"] * len(suffix)))
+                    shell.open_menu()
+                    if not zle:
+                        shell.keys("f")
+                        shell.wait_for(lambda state: "Saved favourite." in "".join(state.cells))
+                        self.assertFalse(recent.exists())
+                    for key in (("F", "R") if zle else ("F",)):
+                        shell.keys(key, "/", "c", "o", "l")
+                        shell.wait_for(lambda s: "Search: col" in s.cells[1])
+                        shell.resize(60, 16)
+                        shell.wait_for(lambda s: "--color" in s.cells[2] and "1 total" in s.cells[-3])
+                        shell.keys("Enter", "Enter")
+                        shell.wait_for(lambda s: any("> --color=WHEN" in row for row in s.cells))
+                    if zle:
+                        shell.keys("Right")
+                    shell.wait_for(lambda s: "Later --no-color" in " ".join(s.cells))
+                    shell.keys("v", "Down")
+                    shell.wait_for(lambda s: "Later --no-color takes precedence." in s.cells[-7]
+                                   and "--color=auto" in [cell.strip() for cell in s.cells])
+                    shell.keys("Enter")
+                    shell.wait_for(lambda s: not s.alternate)
+                    self.assertEqual(shell.read_buffer(), ("git log --color=auto" + suffix, 21))
+                    self.assertFalse(shell.executed.exists())
+                    entries = [{"command": ["git", "log"], "flag": "--color"}]
+                    self.assertEqual(json.loads(recent.read_bytes()), entries)
+                    self.assertEqual(json.loads(self.store.read_bytes()), entries)
+                    before = recent.stat().st_ino
+                    shell.keys("C-a", "C-k")
+                    shell.text("git log --graph")
+                    shell.open_menu()
+                    shell.keys("R", "/", "q", "Escape")
+                    shell.wait_for(lambda s: "Recent options" in s.cells[0] and "--color" in s.cells[2])
+                    shell.cancel("C-c")
+                    self.assertEqual(shell.read_buffer(), ("git log --graph", 15))
+                    self.assertEqual(recent.stat().st_ino, before)
+                finally:
+                    shell.close()
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
     def test_installed_zsh_favourites_and_lifecycle(self):
         candidate = os.environ.get("CLI_HELP_TEST_RELEASE_DIR")
         install = ["install.sh"]
@@ -285,6 +338,18 @@ class ShellFavouritesTests(unittest.TestCase):
         shell = self.zle(installed=True)
         self.check_exact_jump(shell)
         self.check_favourite(shell)
+        recent = self.home / ".local/state/cli-interactive-help-user/recent-options.json"
+        self.assertFalse(recent.exists())
+        shell.keys("C-a", "C-k")
+        shell.text("export CLI_HELP_RECENT_OPTIONS=1")
+        shell.keys("Enter")
+        shell.text("rsync --ar")
+        shell.open_menu()
+        shell.keys("Enter")
+        shell.wait_for(lambda state: not state.alternate)
+        self.assertEqual(shell.read_buffer(), ("rsync --archive ", 16))
+        history = recent.read_bytes()
+        self.assertEqual(json.loads(history), [{"command": ["rsync"], "flag": "--archive"}])
         startup = (self.home / ".zshrc").read_bytes()
         saved = self.store.read_bytes()
         prefix = self.home / ".local/share/cli-interactive-help"
@@ -298,7 +363,9 @@ class ShellFavouritesTests(unittest.TestCase):
         self.assertEqual((prefix / adapter).read_bytes(), (incoming / adapter).read_bytes())
         self.assertEqual((self.home / ".zshrc").read_bytes(), startup)
         self.assertEqual(self.store.read_bytes(), saved)
+        self.assertEqual(recent.read_bytes(), history)
         self.script("uninstall.sh")
+        self.assertEqual(recent.read_bytes(), history)
         self.assertNotIn("interactive-help", (self.home / ".zshrc").read_text())
         self.assertFalse((self.home / ".local/share/cli-interactive-help").exists())
         self.assertEqual(self.store.read_bytes(), saved)

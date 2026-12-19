@@ -59,7 +59,7 @@ Both accept `--format text`. These checks cannot establish the installed Zsh
 version, active keymap, widget registration or terminal behavior. A
 `bash_builtin_in_zsh` rejection means the name would use Bash help. Use an
 explicit executable path if the external tool is intended. Diagnostics never
-open or change the favourites file.
+open or change the favourites or [recent options](usage.md#recent-options) files.
 
 The default report identifies Python, Linux, UTF-8, curses, Bash, stty, and optional man
 availability. Bash 4.4 or newer remains required; its version is not established

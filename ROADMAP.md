@@ -4,23 +4,24 @@
 
 The [development recommendations](docs/development-recommendations.md#choose-a-task) give the order of work, reproduction steps, acceptance criteria and test selections for maintainers and agents. The checklist below tracks proposals and dependencies. Completed work and earlier release obligations remain in Phases 1–5.
 
-**Current state.** The development checkout includes S4, T2 and R2 after `316daaf`. It also includes V4, P2 and T1, which postdate the [v0.7.0-alpha candidate](docs/release-candidate.md#v070-alpha-local-candidate). The version string alone cannot identify the tested build. Bash and split navigation remain the defaults. Linux Zsh is available with `--shell zsh`. The 60–79 column screen sequence still requires `CLI_HELP_NARROW_MENU=1`.
+**Current state.** The checkout based on `82263ec` adds U6, V5 and H1a. Bash and split navigation remain the defaults. Linux Zsh is available with `--shell zsh`. The 60–79 column screen sequence requires `CLI_HELP_NARROW_MENU=1`. Recent options require `CLI_HELP_RECENT_OPTIONS=1`. The [v0.7.0-alpha candidate](docs/release-candidate.md#v070-alpha-local-candidate) predates this milestone, S4/T2/R2 and V4/P2/T1.
 
 ### Recommended next milestones
 
-Start with [U6](docs/development-recommendations.md#u6-filter-saved-options). It can proceed independently of the H1a privacy decision and the [release handoff](#local-v070-alpha-candidate). Use [one integrated verification run per ready batch](docs/development-recommendations.md#group-verification-by-changed-inputs).
-
-#### B · Find and review options
-
-- [ ] [U6 · Filter saved options](docs/development-recommendations.md#u6-filter-saved-options). Find, review or remove an entry without disturbing the main filter, save order or pending edit. Preserve stale-entry handling and custom keys.
-- [ ] [H1a · Recent options](docs/development-recommendations.md#h1a-recent-options). Decide what qualifies as an edit and approve opt-in storage, limits and clearing before implementation. Pilot exact bundled option identities only. Keep favourites separate and default search order unchanged.
-- [ ] [V5 · Explain Git color overrides](docs/development-recommendations.md#v5-explain-git-color-overrides). Warn about a later `--no-color` or color mode when the boundary is clear. Preserve the literal preview and leave the command in the user's control. This rule is independent of history.
+Measure [P3](docs/development-recommendations.md#p3-profile-ffmpeg-text-preparation) separately on a quiet host. Evaluate the opt-in recent list before considering any further data collection. The [release handoff](#local-v070-alpha-candidate) remains a separate decision. Use [one integrated verification run per ready batch](docs/development-recommendations.md#group-verification-by-changed-inputs).
 
 #### Separate experiments and decisions
 
 - [ ] [P3 · Profile FFmpeg text preparation](docs/development-recommendations.md#p3-profile-ffmpeg-text-preparation). Investigate first-frame CPU costs on a quiet host. Check complete text, search and interaction parity before adopting any change. Retain the [performance criteria](#conditional-decisions).
 - [ ] [H1b · Popularity and combinations](docs/development-recommendations.md#h1b-popularity-and-combinations). Evaluate bounded counts only after H1a. Keep usage suggestions separate from verified syntax rules.
 - [ ] [H1c · Command-line recall](docs/development-recommendations.md#h1c-command-line-recall). Compare native history with a separately approved session-only experiment. Resolve exposure, exclusions, erasure, explicit replacement and cancellation before handling real lines.
+
+### B · Find and review options
+
+- [x] [U6 · Filter saved options](docs/development-recommendations.md#u6-filter-saved-options). Press **/** inside **F** to filter spellings. Escape restores the prior selection. Removing a stale entry refreshes the list without changing the main search.
+- [x] [V5 · Explain Git color overrides](docs/development-recommendations.md#v5-explain-git-color-overrides). Details and the chooser flag a later known color mode when argument boundaries are clear. Preserve the literal preview and all existing switches.
+- [x] [H1a · Recent options](docs/development-recommendations.md#h1a-recent-options). **R** reviews opt-in, per-command recent identities from successfully emitted single-option edits to bundled profiles. [Limits, exclusions and deletion](docs/usage.md#recent-options) · [Startup check](docs/menu-cost-measurements.md#h1a-opt-in-startup-check)
+- [x] [Combined verification](docs/audit-history.md#final-u6-v5-and-h1a-offline-runs). All 190 focused cases passed on each target. One shared offline matrix ran 2,232 cases per target with zero failures. All 11 new tests passed and all earlier outcomes and skip reasons matched.
 
 ### A · Reliable shell edits and verification
 

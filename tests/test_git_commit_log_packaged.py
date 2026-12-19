@@ -113,6 +113,8 @@ class PackagedGitTests(unittest.TestCase):
             for options, redirected, attached in (
                 ([flag], pipe, tty), (["--no-color", flag], pipe, tty),
                 ([flag, "--no-color"], plain, plain), ([flag, "--color=always"], colored, colored),
+                ([flag, "--no-color", "--color=auto"], plain, colored),
+                ([flag, "--color=always", "--color=never"], plain, plain),
             ):
                 with self.subTest(options=options):
                     self.assertEqual(self.git(*args, *options), redirected)

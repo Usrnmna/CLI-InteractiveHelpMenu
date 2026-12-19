@@ -154,6 +154,40 @@ class FavouriteTests(unittest.TestCase):
         favourites.change(COMMAND, rows[-1], save=False)
         self.assertEqual(favourites.flags(COMMAND), rows[:-1])
 
+    def test_filter_middle_and_escape_in_both_layouts(self):
+        """Reach item 13 by typing two digits and applying the filter."""
+        rows = [f"--item-{i}" for i in range(27)]
+        for flag in rows:
+            favourites.change(COMMAND, flag, save=True)
+        keys = dict(load_keys(), search=[";"], show_favourites=["="])
+        for width, guided in ((60, False), (60, True), (79, True), (80, False)):
+            with self.subTest(width=width, guided=guided), patch.dict(os.environ, CLI_HELP_NARROW_MENU=str(int(guided))):
+                self.frames.clear()
+                result = self.menu("=;13\n;q\x1b\n\n", profile(rows), rows[5], width, keys)
+                self.assertEqual(result["flag"], rows[13])
+                self.assertTrue(any("1 of 1" in frame and "27 total" in frame for frame in self.frames))
+                self.assertTrue(any("No matches" in frame for frame in self.frames))
+                self.assertEqual(self.menu("=;13\n\x1b\n", profile(rows), rows[5], width, keys)["flag"], rows[5])
+        self.assertEqual(favourites.flags(COMMAND), rows)
+
+    def test_filter_removal_stale_and_concurrent_refresh(self):
+        for flag in ("--one", "--two", "--two="):
+            favourites.change(COMMAND, flag, save=True)
+        document = profile(["--one", "--two="])
+        original = favourites.change
+
+        def concurrent(command, flag, *, save):
+            original(COMMAND, "--two-other", save=True)
+            original(COMMAND, "--one", save=False)
+            return original(command, flag, save=save)
+
+        with patch.object(favourites, "change", side_effect=concurrent):
+            result = self.menu("F/two\n\nf\n\n", document)
+        self.assertEqual(result["flag"], "--two=")
+        self.assertIn("Stale entry", "".join(self.frames))
+        self.assertIn("[stale] --two-other", "".join(self.frames))
+        self.assertEqual(favourites.flags(COMMAND), ["--two=", "--two-other"])
+
     def test_no_writes_in_search_preview_or_categories(self):
         self.menu("/fF\x1b\x1b")
         self.menu("fF\x1b", preview=True)

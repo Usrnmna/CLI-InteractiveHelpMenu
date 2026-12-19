@@ -15,6 +15,7 @@ from pathlib import Path
 from bash_builtins import BUILTINS
 from core import HelpError, find_context, insert_option, load_profiles
 from discovery_settings import Settings
+from git_choices import GitEdit
 from command_paths import load_driver_registry
 
 
@@ -53,7 +54,8 @@ def choose_option(context, keys):
             os.dup2(terminal.fileno(), 0)
             os.dup2(terminal.fileno(), 1)
             try:
-                return curses.wrapper(run_browser, context.profile, context.query, keys, choices=context.choices)
+                return curses.wrapper(run_browser, context.profile, context.query, keys, choices=context.choices,
+                                      recent="show_recent" in keys)
             except curses.error as error:
                 raise HelpError(f"The terminal cannot display the browser: {error}") from error
     finally:
@@ -82,6 +84,10 @@ def main():
     mode.add_argument("--bash", action="store_true", help="Read the buffer and character cursor from CLI_HELP_LINE/CLI_HELP_POINT")
     mode.add_argument("--zsh", action="store_true", help="Read a ZLE buffer and character cursor via CLI_HELP_LINE/CLI_HELP_POINT")
     parser.add_argument("--shell", choices=("bash", "zsh"), help="Shell for --doctor or --explain (default: bash)")
+    mode.add_argument("--clear-recent-options", nargs="+", metavar="COMMAND",
+                      help="Forget recent options for an exact command path")
+    mode.add_argument("--clear-all-recent-options", action="store_true",
+                      help="Forget recent options for every command")
     mode.add_argument("--list-commands", action="store_true", help="List available command profiles")
     mode.add_argument("--check", action="store_true", help="Validate profiles and key configuration")
     mode.add_argument("--doctor", action="store_true", help="Passively report runtime requirements and configuration")
@@ -136,6 +142,18 @@ def main():
     if not args.scan_installed and (any((args.scan_path, args.include, args.exclude, args.scan_subcommands, args.strict_scan)) or args.limit is not None):
         parser.error("Scan options require --scan-installed")
     try:
+        if args.clear_recent_options or args.clear_all_recent_options:
+            # Destructive actions require the full spelling, even though argparse
+            # accepts unique prefixes for the existing inspection commands.
+            action = "--clear-recent-options" if args.clear_recent_options else "--clear-all-recent-options"
+            if action not in sys.argv[1:]:
+                parser.error("Spell out the clear command.")
+            from favourites import clear_recent
+            try:
+                clear_recent(args.clear_recent_options)
+            except (OSError, ValueError, RuntimeError) as error:
+                raise HelpError("Cannot clear recent options. Check private storage and retry.") from error
+            return 0
         if args.check_collection or args.recover_collection:
             from collection import inspect_collection, preview_review_backup, restore_review_backup
             mode_name = ("preview_backup" if args.preview_backup else
@@ -236,6 +254,14 @@ def main():
 
         context = find_context(line, point, profiles, shell="zsh" if args.zsh else "bash",
                                discover=lookup, driver_registry=drivers, bundled_commands=bundled_commands)
+        # A custom replacement loses its bundled identity at load time. A
+        # discovery result must never qualify, even with the same command name.
+        command = context.profile["command"]
+        recent = (os.environ.get("CLI_HELP_RECENT_OPTIONS") == "1"
+                  and tuple(command) in bundled_commands and "discovery" not in context.profile
+                  and any(context.profile is profile for profile in profiles))
+        if not recent:
+            keys.pop("show_recent", None)
         selected = choose_option(context, keys)
         if selected is None:
             return 0
@@ -243,6 +269,16 @@ def main():
         response = f"{point}\0{line}\0".encode("utf-8", "surrogateescape")
         sys.stdout.buffer.write(response)
         sys.stdout.buffer.flush()
+        # Emission is observable here. Shell application and execution are not.
+        # Exclude marked batches, even when only one mark remains.
+        if recent and (not isinstance(selected, GitEdit) or selected.value is not None):
+            from favourites import record_recent
+            flag = selected.flags[0] if isinstance(selected, GitEdit) else selected["flag"]
+            try:
+                record_recent(command, flag)
+            except (OSError, ValueError, RuntimeError):
+                # Bash and Zsh both discard the edit on nonzero helper exit.
+                pass
         return 0
     except HelpError as error:
         message = "".join(character if character.isprintable() else " " for character in str(error))

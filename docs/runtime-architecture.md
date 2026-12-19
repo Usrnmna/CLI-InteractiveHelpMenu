@@ -64,6 +64,20 @@ when the requested membership differs, preserving changes from other shells.
 A failed read disables edits until a successful refresh. Cancelling a pending
 shell edit leaves explicit saves intact.
 
+[Recent options](usage.md#recent-options) reuse the private file checks and
+the filterable list UI. The state file is independent of the favourites
+file. The entry point checks opt-in and the resolved profile's bundled
+origin. Opening a list resolves current rows by exact spelling. A jump
+returns to ordinary review and insertion. The browser keeps each list's
+filter and selection separate from the underlying menu.
+
+Only after validating and flushing the two-field response does the helper
+attempt to record a single option. A reviewed Git value records the row
+name only. Marks are excluded. The helper cannot confirm shell application
+or execution. A storage error after emission leaves the helper's success
+status intact. The [Git relationship check](../cli_help/git_choices.py) uses
+the active line's parsed switches independently of either file.
+
 ## 2. Which reference files are read
 
 ```mermaid

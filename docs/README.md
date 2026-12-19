@@ -30,6 +30,7 @@ The [terminal gallery](assets/README.md) shows the candidate checkout. The [Ubun
 | Verify current source provenance, package lifecycles, and installed terminal behavior | [Local release candidate validation](release-candidate.md) |
 | Check GitHub releases, verify downloads, and upgrade with guided conflict review | [Updating from GitHub releases](github-updates.md) |
 | Requirements, loading, navigation, search, and custom shortcuts | [Setup, browser controls, and keybindings](usage.md) |
+| Find saved options or manage opt-in recency in the development checkout | [List filters](usage.md#filter-either-list) · [Recording, retention and clearing](usage.md#recent-options) |
 | Discovery modes, subcommands, cache settings, and insertion limits | [Discovery and execution boundaries](discovery-and-safety.md) |
 | Runtime checks and redacted context explanations in text or JSON | [Passive diagnostics and troubleshooting](diagnostics.md) |
 | Editable option definitions and loadable command adapters | [Help profiles and compatibility drivers](profiles-and-drivers.md) |

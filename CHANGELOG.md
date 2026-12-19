@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Filter [favourites and recent options](docs/usage.md#filter-either-list) by spelling. [Recent options](docs/usage.md#recent-options) are opt-in for bundled commands and support per-command or complete clearing.
+- [Git log color guidance](docs/usage.md#git-option-controls) identifies a later color switch in Details and the chooser when its position and meaning are clear. The insertion preview stays literal.
 - Bash now preserves the pending line and cursor when a helper exits unsuccessfully, truncates an edit, returns extra bytes or supplies an invalid character offset. [Shell edit protocol](docs/runtime-architecture.md)
 - Maintainers can [check offline inputs and compare completed runs](docs/development.md#prepared-offline-audits) and [compare a release with a Git tree](docs/release-candidate.md#compare-the-release-source-with-git) before publishing.
 - In the bundled `git log` menu, press `v` on `--color` to [preview a color mode](docs/usage.md#git-option-controls). Direct Enter still inserts `--color=`.

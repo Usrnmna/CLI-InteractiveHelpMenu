@@ -28,7 +28,7 @@ their execution checks, and the optional regeneration dependencies.
 | [native/cli_help.c](../native/cli_help.c), [scripts/build_release.py](../scripts/build_release.py) | Native convenience launcher and versioned installer/archive/checksum generation |
 | [bash/interactive-help.bash](../bash/interactive-help.bash) | Readline shortcut and buffer update |
 | [zsh/interactive-help.zsh](../zsh/interactive-help.zsh) | ZLE registration, binding restoration and checked buffer updates |
-| [cli_help/favourites.py](../cli_help/favourites.py) | Private per-user command and option identities, bounded reads and atomic updates |
+| [cli_help/favourites.py](../cli_help/favourites.py) | Separate favourites and opt-in recent option identities, bounded reads and atomic updates |
 | [cli_help/core.py](../cli_help/core.py) | Profile validation, literal context parsing, insertion |
 | [cli_help/git_choices.py](../cli_help/git_choices.py) | [Bundled Git controls](usage.md#git-option-controls), relationship hints, reviewed layouts and validation of ordered switch selections |
 | [cli_help/arguments.py](../cli_help/arguments.py) | Explicit value spellings and opt-in short bundle interpretation |
@@ -229,6 +229,16 @@ numbered scrollback, buffers, character offsets and execution markers with the
 default and remapped shortcuts. They share a private favourites file across
 three fresh shells. The [update tests](../tests/test_update.py) simulate a
 Bash-only manifest without the shell field or Zsh and favourites files.
+
+For [U6, V5 and H1a](development-recommendations.md#group-verification-by-changed-inputs),
+include [recent option checks](../tests/test_recent_options.py) with the menu,
+[Git choices](../tests/test_git_choices.py) and packaged Git cases. Verify the
+actual response bytes before checking the file in an isolated state directory.
+Use synthetic operands. Inspect both files and passive diagnostics, including
+after cancellation, a failed flush and a busy lock. Exercise list filters and
+the later color advisory across a resize in both editors. Use the
+[prepared runner](#prepared-offline-audits) with the shared selection before
+one complete run per target.
 
 ## Context, diagnostics, and module freshness regressions
 

@@ -121,6 +121,7 @@ class GitChoicesTests(unittest.TestCase):
                     self.assertEqual(result, (line + suffix, len(line) + 1))
                     self.assertIn("choose color", self.frames[0])
                     self.assertIn("Choose a color mode", self.frames[-1])
+                    self.assertIn("Later --no-color takes precedence", self.frames[-1])
                     self.assertIn(literal, self.frames[-1].splitlines())
                     self.assertNotIn("café", "".join(self.frames))
         self.assertEqual(self.play(ctx, "\n"), (prefix + "=" + suffix, len(prefix) + 1))
@@ -128,6 +129,35 @@ class GitChoicesTests(unittest.TestCase):
         self.assertEqual(self.frames[0], self.frames[-1])
         for keys in ("vjq\x1b", "v\x03", "xq"):
             self.assertEqual(self.play(ctx, keys), (ctx.line, ctx.point))
+
+    def test_later_color_advice_respects_boundaries_and_links(self):
+        prefix = "git log --color"
+        for suffix, later in (
+            (" --no-color HEAD", "--no-color"),
+            (" --color=never --no-color --color=auto", "--color=auto"),
+            (" --no-color --color -- --no-color", "--color"),
+            (" --color=always --color=never", "--color=never"),
+            (" -- --no-color", ""), (" --author=--no-color", ""),
+            (" --unknown --no-color", ""), (" --color=secret", ""),
+            (" --no-color --unknown", ""), (" --color-moved", ""),
+        ):
+            with self.subTest(suffix=suffix):
+                context = self.context(prefix, suffix)
+                hint, link = context.choices.relationship("--color")
+                if later:
+                    self.assertIn(f"Later {later} takes precedence", hint)
+                    self.assertEqual(link, "--no-color" if later == "--no-color" else "")
+                else:
+                    self.assertEqual((hint, link), ("", ""))
+        self.assertEqual(self.context("git log --no-color --color").choices.relationship("--color"), ("", ""))
+        context = self.context(prefix, " --no-color HEAD")
+        self.assertEqual(self.play(context, "r\n")[0], "git log --no-color --no-color HEAD")
+        self.play(context, "lq", 60, True)
+        self.assertIn("Later --no-color", self.frames[-1])
+        self.play(context, "vqq", preview=True)
+        self.assertNotIn("takes precedence", "".join(self.frames))
+        reverse = self.context("git log --no-color", " --color=auto")
+        self.assertEqual(reverse.choices.relationship("--no-color")[1], "--color")
 
     def test_color_revalidates_flag_and_value_at_insertion(self):
         ctx = self.context("git log --color")

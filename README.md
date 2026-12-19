@@ -56,7 +56,9 @@ Linux, Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with standard-library `curse
 
 In this checkout, [midline edits](docs/usage.md#editing-before-existing-arguments) protect `--` when another word follows and refuse changes that would leave a required value behind. To add an option before `--`, place the cursor between two spaces before the marker.
 
-[Git option controls](docs/usage.md#git-option-controls) can take you to a prerequisite with **r**. In `git log`, press **v** on `--pretty` for a layout or, in the development checkout, on `--color` for a color mode. Press **x** to mark supported switches. Press **Shift+X** to review the exact text and **Enter** to apply it once.
+In the development checkout, press **/** inside **F** to filter saved spellings. To remember the last 20 distinct options per bundled command, set `export CLI_HELP_RECENT_OPTIONS=1` and press **R**. [Recent options](docs/usage.md#recent-options) are off by default. They store command paths and option spellings locally, separate from favourites.
+
+[Git option controls](docs/usage.md#git-option-controls) can take you to a prerequisite with **r**. In `git log`, press **v** on `--pretty` for a layout or, in the development checkout, on `--color` for a color mode. The chooser flags later color overrides. Press **x** to mark supported switches. Press **Shift+X** to review the exact text and **Enter** to apply it once.
 
 ### Read the value before you insert it
 
@@ -147,7 +149,7 @@ Import a manual or scan installed commands. Review the generated options in a gu
 
 ## Updates and removal
 
-Run `bash update.sh` from a new source directory to update an installation. Edited files and settings are preserved, and conflicts retain incoming copies and a backup. Use `bash update-from-github.sh --check --prerelease` to check published alpha releases. Run `bash uninstall.sh` to remove the default installation while retaining favourites, edited files and custom collections. [GitHub updates](docs/github-updates.md) · [Conflict review](docs/update-review.md) · [Installation and removal](docs/installation.md)
+Run `bash update.sh` from a new source directory to update an installation. Edited files and settings are preserved, and conflicts retain incoming copies and a backup. Use `bash update-from-github.sh --check --prerelease` to check published alpha releases. Run `bash uninstall.sh` to remove the default installation while retaining favourites, recent options, edited files and custom collections. [GitHub updates](docs/github-updates.md) · [Conflict review](docs/update-review.md) · [Installation and removal](docs/installation.md)
 
 ## Further documentation
 

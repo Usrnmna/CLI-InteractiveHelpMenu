@@ -25,6 +25,7 @@
     "mark_option": ["x"],
     "review_marks": ["X"],
     "toggle_favourite": ["f"],
-    "show_favourites": ["F"]
+    "show_favourites": ["F"],
+    "show_recent": ["R"]
   }
 }

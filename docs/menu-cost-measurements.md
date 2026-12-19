@@ -4,6 +4,25 @@
 
 On November 24, 2026, the matched warm FFmpeg opening measured 518 ms before the redesign and 548 ms with the three-level menu. Eager prose preparation accounted for most of the constructor CPU. Four processes improved opening latency in a separate controlled experiment but more than doubled peak proportional memory. The first follow-up tested serial prose reuse. [Experiment results](serial-prose-reuse-experiment.md) [Five decisions and acceptance checks](#decisions)
 
+## H1a opt-in startup check
+
+On Ubuntu 26.04.1 with Python 3.14.4, each shell opened Alt-H on
+`git log --color` at 100×24 with recording disabled and enabled. Each
+condition used a private home, disabled discovery and one warm-up. The
+enabled store contained 1,000 synthetic identities. The 40 measured pairs
+alternated order. Timing ran from sending Alt-H to matching every expected
+terminal cell, including the enabled shortcut. Each cancellation restored
+the line and cursor without executing it.
+
+| Shell | Disabled median / p95 (ms) | Enabled median / p95 (ms) |
+| --- | ---: | ---: |
+| Bash 5.3.9 | 182.2 / 187.0 | 182.4 / 188.3 |
+| Static Zsh 5.9 | 177.3 / 182.3 | 176.9 / 181.4 |
+
+Median differences were below 0.5 ms on this host. The initial menu does
+not read the recent list. This check excludes opening **R** and writing a
+successful edit. [Controls and retention](usage.md#recent-options)
+
 ## P2 Discovery imports
 
 The [entry point](../cli_help/main.py) now validates [discovery settings](../cli_help/discovery_settings.py) before resolving a menu and loads the discovery implementation on demand. A guarded static match still requires identity verification. The [startup tests](../tests/test_discovery.py) exercise invalid policy, an unrelated malformed override, a missing profile and a guarded match.

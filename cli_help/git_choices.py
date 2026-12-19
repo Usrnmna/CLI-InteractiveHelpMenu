@@ -26,6 +26,7 @@ COLOR = {
     "always": "Force color even when redirected",
     "never": "Suppress color",
 }
+COLOR_SWITCHES = {"--no-color", "--color", *("--color=" + mode for mode in COLOR if mode)}
 REVIEWED_VALUES = {"--pretty": ("FORMAT", PRETTY), "--color": ("WHEN", COLOR)}
 
 # Only reviewed, operand-free effects can participate in a batch. Keep
@@ -58,6 +59,7 @@ class GitChoices:
     after: tuple[str, ...]
     uncertain: bool
     protected_token: bool
+    later_color: str = ""
 
     def check_marks(self, rows, flags):
         """Reject a whole batch on ambiguous boundaries, repeats or conflicting effects."""
@@ -135,6 +137,10 @@ class GitChoices:
             # reset or an operand, so limit uncertain cases to general guidance.
             if self.uncertain:
                 existing = ()
+            if (flag in ("--color", "--no-color") and self.later_color
+                    and not self.uncertain and not self.protected_token):
+                target = self.later_color.partition("=")[0]
+                return f"Later {self.later_color} takes precedence.", target if target != flag else ""
             walk = [f for f in existing if f in ("--no-walk", "--do-walk")]
             later = [f for f in self.after if f in ("--no-walk", "--do-walk")]
             if flag in ("--reverse", "-g", "--walk-reflogs"):
@@ -170,6 +176,7 @@ class GitChoices:
 def _switches(words, options):
     """Read declared Git options until --, skipping their operands and flagging ambiguity."""
     flags = []
+    color = ""
     remaining = 0
     for word in words:
         if remaining:
@@ -186,16 +193,19 @@ def _switches(words, options):
         try:
             parsed = option_tokens(word, options)
         except HelpError:
-            return tuple(flags), True
+            return tuple(flags), True, ""
         if not parsed:
-            return tuple(flags), True
+            return tuple(flags), True, ""
         for name, option, attached in parsed:
             if attached and not option.get("argument"):
-                return tuple(flags), True
+                return tuple(flags), True, ""
+            # Keep only reviewed literal modes. Never echo an arbitrary payload.
+            if name in ("--color", "--no-color"):
+                color = word if word in COLOR_SWITCHES else ""
             flags.append(name)
             if option.get("argument") and not option.get("argument_optional"):
                 remaining = option.get("argument_count", 1) - int(attached)
-    return tuple(flags), bool(remaining)
+    return tuple(flags), bool(remaining), color
 
 
 def reviewed_choices(profile, before, after, query=""):
@@ -204,8 +214,8 @@ def reviewed_choices(profile, before, after, query=""):
     if command not in (WORKTREES, LOG) or "discovery" in profile:
         return None
     options = {row["flag"].rstrip("="): row for category in profile["categories"] for row in category["options"]}
-    left, left_unknown = _switches(before, options)
-    right, right_unknown = _switches(after, options)
+    left, left_unknown, _ = _switches(before, options)
+    right, right_unknown, later_color = _switches(after, options)
     # Replacing a value-taking flag could orphan its following operand.
     protected = query == "--" or bool(required_separate_count(options.get(query, {})))
-    return GitChoices(command, left, right, left_unknown or right_unknown, protected)
+    return GitChoices(command, left, right, left_unknown or right_unknown, protected, later_color)

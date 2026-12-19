@@ -2,6 +2,44 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## U6 V5 and H1a verification
+
+The checkout based on `82263ec` combines [filterable favourites](usage.md#filter-either-list), [later Git color advice](usage.md#git-option-controls) and [opt-in recent options](usage.md#recent-options). It leaves the existing candidate and release version unchanged.
+
+All 190 [focused cases](development-recommendations.md#group-verification-by-changed-inputs) passed without skips on each target. The prepared clients included Git 2.53.0 and 2.43.0. The [terminal and pipe probes](../tests/test_git_commit_log_packaged.py) confirmed that the final switch takes precedence, including a reset followed by auto and always followed by never. Both collections validated 76 profiles with 7 default and 55 example drivers.
+
+Before implementation, [list](../tests/test_favourites.py) and [color](../tests/test_git_choices.py) regressions reproduced nine failing subcases. Filtering the 27-entry list now reaches item 13 with four keys instead of thirteen Down presses. The list tests cover 60×16 split and guided screens, 79 and 80 columns, remapped search, stale removal, concurrent changes and Escape restoration.
+
+The [shell round trip](../tests/test_zsh.py) saves a favourite in Bash, filters it before a resize, reviews the later `--no-color` and emits `--color=auto`. A second session uses Zsh and the narrow preview to revisit both lists. Both sessions preserve the quoted Unicode operand and character cursor. Neither executes the command. Only the exact `git log` and `--color` identity appears in each file. The installed Zsh check retains both files through update and removal.
+
+[State regressions](../tests/test_recent_options.py) cover opt-out, overrides, discovery, marked batches, failed emission, limits, interleaved sessions, file errors and explicit clearing. [Paired opening measurements](menu-cost-measurements.md#h1a-opt-in-startup-check) ran separately with 1,000 synthetic entries. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. The four refreshed [source fingerprints](numerical-inventory/review.json) changed no numerical option hints.
+
+### Final U6, V5 and H1a offline runs
+
+On December 19, 2026, the [prepared audit runner](development.md#prepared-offline-audits)
+ran one unsharded suite per target in parallel. The snapshot prefixes cover
+the source and target fixtures, including modes. Times include preflight.
+The suite and sandbox both returned zero on all targets.
+
+| Target | Snapshot prefix | Passed | Skipped | Failed | Wall seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ubuntu 26.04.1, Python 3.14.4 | `9bce447ef263` | 2,229 | 3 | 0 | 2,939.80 |
+| Ubuntu 24.04.5, Python 3.10.20 | `9653b2598d3f` | 2,231 | 1 | 0 | 3,261.70 |
+| Ubuntu 24.04.5, Python 3.12.3 | `9653b2598d3f` | 2,231 | 1 | 0 | 2,961.55 |
+
+All 2,232 IDs appeared once in the same order on all targets. The 11 new
+tests passed everywhere. All [2,221 earlier cases](#final-s4-t2-and-r2-offline-runs)
+retained their relative order, outcomes and skip reasons. All targets skipped
+the Windows-specific probe. The host also lacked a matching rsync 3.5.2
+capture and had a different installed APT edition.
+
+Each summary matched the independently parsed transcript. A fresh preflight
+matched each completed run before recording these results. Local transcripts
+are under `tests/reports/uvh/` and the corresponding summaries and streams
+are under `tests/reports/timing/`. These checks cover the development checkout.
+Hosted CI and the [candidate handoff](../ROADMAP.md#local-v070-alpha-candidate)
+remain separate.
+
 ## S4 T2 and R2 verification
 
 The development checkout based on `316daaf` combines [Bash reply validation](runtime-architecture.md), [prepared offline audits](development.md#prepared-offline-audits) and [release source comparison](release-candidate.md#compare-the-release-source-with-git). The v0.7.0-alpha first build is unchanged.

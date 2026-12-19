@@ -1,17 +1,14 @@
 # Development recommendations for v0.7.0-alpha and beyond
 
-**Next proposal · [U6](#u6-filter-saved-options).** Filter saved options independently of history. [S4, T2 and R2](audit-history.md#s4-t2-and-r2-verification) are implemented in the development checkout. The [source and permission differences](#r2-verify-the-release-source) still need a maintainer decision before publishing the existing candidate.
+**U6, V5 and H1a are implemented in the development checkout.** [Filter saved options](#u6-filter-saved-options), review [opt-in recent options](#h1a-recent-options) and check [Git color overrides](#v5-explain-git-color-overrides). These changes postdate the v0.7.0-alpha candidate. [Combined verification](audit-history.md#u6-v5-and-h1a-verification)
 
 ## Choose a task
 
-The December 19 review of `a671753` identified the following priorities. No new version, history store, binding or architecture change has been selected.
+The next independent experiment is [P3](#p3-profile-ffmpeg-text-preparation). Evaluate the recent list before deciding whether to collect any additional data. The existing [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains open.
 
 | Order | Work | User outcome or decision |
 | --- | --- | --- |
-| Next | [U6 · Filter saved options](#u6-filter-saved-options) | Find a familiar flag without changing the main search or save order. |
-| If approved | [H1a · Recent options](#h1a-recent-options) | Decide what counts as use, where to store it and how to clear it before implementation. |
-| Independent | [V5 · Git override hints](#v5-explain-git-color-overrides) | Explain why a later switch could change the effect of an edit. |
-| Before publishing | [R2 · Release source check](#r2-verify-the-release-source) | Reconcile the intended Git tree and packages. |
+| Before publishing | [R2 · Release source check](#r2-verify-the-release-source) | Reconcile the source and permissions of the first build. |
 | Measure separately | [P3 · FFmpeg first frame](#p3-profile-ffmpeg-text-preparation) | Decide whether faster text preparation warrants a runtime change. |
 | Later decisions | [H1b and H1c](#h1-option-and-command-line-history) | Evaluate frequency suggestions and private command-line recall separately. |
 
@@ -19,7 +16,9 @@ Use the [coordinated verification plan](#group-verification-by-changed-inputs) t
 
 ### Current checkout
 
-The [S4, T2 and R2 matrix](audit-history.md#final-s4-t2-and-r2-offline-runs) is the current local reference. Each target ran 2,221 tests with zero failures. All 14 new cases passed. The host skipped three checks and each Noble interpreter skipped one. The audit summaries matched the ordered outcomes and skip reasons in all three transcripts.
+The [U6, V5 and H1a matrix](audit-history.md#final-u6-v5-and-h1a-offline-runs) is the local reference for the next batch. All 190 focused checks passed on each target. Each full suite ran 2,232 tests with zero failures. All 11 new cases passed. The previous outcomes and skip reasons were unchanged.
+
+The [S4, T2 and R2 matrix](audit-history.md#final-s4-t2-and-r2-offline-runs) provided the 2,221-case baseline. The host skipped three checks and each Noble interpreter skipped one.
 
 The pre-S4 review loaded 76 profiles with 7 default drivers and again with 55 example drivers. The 6,487 rows comprise 6,391 flags and 96 keywords. Strict numerical coverage passed 4,426 required records with 93 warnings and 11 informational diagnostics. The December 19 review separately passed 42 focused host cases covering Bash cancellation, Zsh reply validation, Git controls, favourites and impacted selection. The S4 replay below exposed a gap outside those cases.
 
@@ -95,27 +94,25 @@ Run [the Readline tests](../tests/test_bash_pty.py) in Emacs and Vi insertion mo
 
 [Audit regressions](../tests/test_offline_audit.py) cover unresolved inputs, changed fixtures, changed shared files, incomplete streams and failed tests. Compare the summaries with the ordinary transcripts using the [combined verification record](audit-history.md#s4-t2-and-r2-verification).
 
-## Next development work
+## Coordinated option review milestone
 
 ### U6 Filter saved options
 
-The [favourites panel](../cli_help/ui.py) supports movement, paging, removal and exact jumps. A long list still requires scanning. Start with a filter inside this panel, independent of history.
+**Implemented.** In [either list](usage.md#filter-either-list), the configured search action filters literal spellings, including stale ones. Selection follows the exact identity when visible. Save order, favourite file format and main search order stay unchanged. Removal refreshes from the locked update.
 
-1. Reuse the configured search action. Filter literal spellings, including stale entries. Preserve save order and track selection by command and exact spelling across filtering and removal. Display visible and total counts and a clear no-match state.
-2. Escape from filter entry restores the previous list and selection. Closing the panel restores the underlying menu. Accepting an available result jumps to its current row for review. A stale entry stays removable and cannot insert anything.
-3. Extend [the long-list case](../tests/test_favourites.py) with a middle match, a stale match, removal under a filter, a concurrent change, remapped keys and a resize. Compare keys needed to find the same middle item. Exercise 60×16 split and guided screens, 79 and 80 columns, and both editors. Keep the main search order and saved file format unchanged.
+For a manual check, open **F**, apply a filter, select a match and begin a second search. Press Escape to restore the prior filter and item. Press Escape again to restore the underlying menu. Check no matches, stale removal, remapped keys and F1 during typing. The [long-list regression](../tests/test_favourites.py) uses 27 entries. From the first row, `/13` and Enter find item 13 in four keystrokes versus thirteen Down presses. The final review jump is common to both paths.
 
 ### H1 Option and command-line history
 
-**Reopened for planning.** Start with recent option names only. The [favourites contract](usage.md#personal-favourites) promises explicit saves and stores no history. Keep that behavior by default. Decide consent, retention, storage location, exclusions and deletion before adding recording. The following boundaries are proposals.
+The accepted scope covers option recency alone. Frequency, suggestions and command-line recall remain separate proposals. Explicit favourites stay independent.
 
 #### H1a Recent options
 
-- Offer a separate opt-in recent list per exact command path. Trial 20 distinct spellings per command with a global size bound. Move a repeat to the top without duplication. Keep pinned favourites, category order and ordinary search ranking unchanged.
-- Define what counts. A first pilot could count a successfully emitted, validated single-option edit from a bundled profile. [The helper](../cli_help/main.py) cannot observe eventual execution or prove the shell applied the edit. If only editor-applied edits should count, decide how the shell confirms them before implementation. Exclude previews, failures before emission, cancellations, merely viewing or saving, and batches from the pilot.
-- Retain only the resolved command path and literal option identity in recency order. For `--color=auto`, retain `--color` only. Exclude operands, values, shell text, paths from user input, filters, timestamps and attached payloads. Resolve against the current profile on recall and jump for review without inserting. Keep missing rows inert.
-- Evaluate the [private storage safeguards](../cli_help/favourites.py) for a separate store. Specify clear-command, clear-all, disable and uninstall behavior. A busy, corrupt, oversized or inaccessible store must leave browsing and insertion usable. Avoid reads and writes when disabled.
-- Prove the round trip in two disposable Bash and Zsh sessions with repeated choices, duplicate spellings under different subcommands, profile replacement, concurrent updates and a unique dummy operand. Inspect stored data and diagnostics for the dummy text. Verify no files on opt-out, no change on cancellation and no effect on favourites when clearing history.
+**Implemented, off by default.** [Recording and clearing](usage.md#recent-options) use a separate private state file shared by Bash and Zsh. A successful response flush for a single bundled choice moves its exact command and option identity to the front. This establishes emission only. The [entry point](../cli_help/main.py) excludes custom and discovered profiles, previews, failed emissions and marked batches. A Git value choice stores only its row spelling.
+
+- Keep 20 distinct spellings per command, 1,000 overall and a 1 MiB file limit. Retain the file on disable, update and uninstall. Explicit deletion works while disabled.
+- Use [disposable state tests](../tests/test_recent_options.py) to check private modes, deduplication, scope, concurrent changes, clearing, faults and the absence of operands, filters and values. Automatic access must remain disabled unless explicitly enabled.
+- In [real Bash and Zsh](../tests/test_zsh.py), review a saved and a recent option across a resize. Verify current definitions, the quoted suffix, character cursor, cancellation and no execution. Compare the [paired startup check](menu-cost-measurements.md#h1a-opt-in-startup-check) separately from loaded test runs.
 
 #### H1b Popularity and combinations
 
@@ -129,13 +126,11 @@ Require a preview and explicit replacement of the pending buffer, followed by or
 
 ### V5 Explain Git color overrides
 
-In `git log --color --no-color HEAD`, place the cursor just after `--color`. At `a671753`, [the Git resolver](../cli_help/git_choices.py) records the later `--no-color` but returns no relationship hint for `--color`. The [V4 probes](../tests/test_git_commit_log_packaged.py) demonstrate the effect of later overrides.
+**Implemented.** In `git log --color --no-color HEAD`, place the cursor just after `--color`. [Details and the chooser](usage.md#git-option-controls) identify the later `--no-color`. With a different related row, **r** follows it for review. The advisory does not change the literal preview, remove a switch or rely on recent options.
 
-1. Show a short advisory in Details and the chooser when a later known color option overrides the proposed spelling. Link to the related row where available. Preserve direct insertion and the exact preview.
-2. Compare earlier and later switches, repeated resets, operands resembling flags, unknown arguments and words following `--`. Avoid definitive advice when order or ownership is uncertain. Preserve custom profile and preview restrictions.
-3. Verify both packaged Git versions and both editors. Use this source-backed example to evaluate option-order advice independently of H1. No history is needed for this rule.
+Verify the last recognized color mode, earlier switches, repeated resets, flag-like operands, unknown words and the `--` boundary. Keep [resolver and screen tests](../tests/test_git_choices.py) separate from the [terminal and pipe probes](../tests/test_git_commit_log_packaged.py). Exercise direct insertion and the chooser in both shells.
 
-### P3 Profile FFmpeg text preparation
+## P3 Profile FFmpeg text preparation
 
 The [P2 comparison](menu-cost-measurements.md#p2-discovery-imports) measured 125.9 ms median FFmpeg browser construction and about 0.81 ms for a repeated filtered draw. A fresh local count at `a671753` found 6,160 calls to `concise_description` for 1,759 rows, with 5,620 distinct input strings. The [earlier exact-string cache](serial-prose-reuse-experiment.md) missed the performance goal. Call counts alone predict no speedup.
 
@@ -287,11 +282,11 @@ Run focused checks in [prepared sandboxes](development.md#prepared-offline-audit
 | Batch | Focused modules for `bash tests/run.sh --selected` | Exit evidence |
 | --- | --- | --- |
 | A · S4, T2 and R2 | `test_bash_pty test_zsh test_terminal_screen test_timed_unittest test_impacted_suite test_release_snapshot test_release_terminal test_release_source test_offline_audit` | Invalid replies leave both editors unchanged. Interrupted runs cannot appear complete. Report first-build drift before publication. |
-| B · U6 with H1a if approved and optional V5 | `test_favourites test_git_choices test_git_commit_log_packaged test_menu_levels test_bash_pty test_zsh test_core` | Preserve edit boundaries, keyboard help, saved data and search order. Check privacy and failure cases separately. |
+| B · U6, V5 and H1a | `test_favourites test_recent_options test_git_choices test_git_commit_log_packaged test_menu_levels test_bash_pty test_zsh test_core test_discovery.StartupTests test_expansion_development` | Preserve edit boundaries, keyboard help, saved data and search order. Check privacy and failure cases separately. |
 
-Run P3 comparisons away from test load. Only a retained change joins an integrated batch, with the [P1 controls](#p1-menu-opening-and-search-latency). Keep H1b and H1c separate. U6 can proceed while the release and privacy decisions remain open.
+Run P3 comparisons away from test load. Only a retained change joins an integrated batch, with the [P1 controls](#p1-menu-opening-and-search-latency). H1b and H1c each require separate approval before collecting additional data.
 
-Freeze each ready batch once. Use [one full unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) on `host`, `noble310` and `noble312`. Compare IDs, outcomes and skip reasons against the most recent [integrated verification](audit-history.md#s4-t2-and-r2-verification). For a release, attach the verified first build and historical upgrade fixture to that same run. The 91-case fzf selection cannot qualify shared shell or browser changes.
+Freeze each ready batch once. Use [one full unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) on `host`, `noble310` and `noble312`. Compare IDs, outcomes and skip reasons against the most recent [integrated verification](audit-history.md#u6-v5-and-h1a-verification). For a release, attach the verified first build and historical upgrade fixture to that same run. The 91-case fzf selection cannot qualify shared shell or browser changes.
 
 **Earlier batches**
 

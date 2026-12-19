@@ -200,6 +200,7 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | `e` | [Jump to an exact result](#jump-to-an-exact-result) after applying the filter |
 | Enter | Open the focused category, insert the selected option or review marked Git switches |
 | `f`, Shift+F | [Toggle a favourite or open this command’s favourites](#personal-favourites) |
+| Shift+R | Review [recent options](#recent-options) for this bundled command when enabled in the development checkout |
 | `r`, `v`, `x`, Shift+X | [Git option controls](#git-option-controls) for related options, value choices, marking and review |
 | Escape, Ctrl-C, or `q` | Cancel without changing the pending input |
 
@@ -273,9 +274,69 @@ failed read the first `f` retries the read without writing.
 
 The actions are `toggle_favourite` and `show_favourites` in the [key configuration](#configurable-keybindings). An older binding that already uses either default wins. Reassign the affected action to a free key. Search treats printable shortcuts as text. Review previews and passive diagnostics do not read or change favourites.
 
-Bash and Zsh share `${XDG_DATA_HOME:-$HOME/.local/share}/cli-interactive-help-user/favourites.json`. Only a resolved profile command path and exact flag or keyword are saved. No pending line, operand, argument value, filter, history or description is recorded. The list resolves against the current profile every time it opens. A spelling that still exists uses the current definition. Inspect it before insertion if a profile has changed.
+Bash and Zsh share `${XDG_DATA_HOME:-$HOME/.local/share}/cli-interactive-help-user/favourites.json`. Only a resolved profile command path and exact flag or keyword are saved. The favourites file contains no pending line, operand, argument value, filter, history or description. The list resolves against the current profile every time it opens. A spelling that still exists uses the current definition. Inspect it before insertion if a profile has changed.
 
 Opening the list creates nothing. The first save creates a private directory (0700) and file (0600). A busy, inaccessible, shared, oversized (over 1 MiB) or invalid store can prevent changes. Check ownership, permissions and the absolute data directory, then retry. Other menu actions remain usable. Updates and removal retain this file. To clear all commands, move the file out of the directory while menus are closed.
+
+### Filter either list
+
+In the development checkout, open **F** or **R** and press **/**. Type part
+of a spelling, such as `arch` for `--archive`. The list matches literal text
+without regard to case, including stale spellings. It keeps the original order
+and shows the position, match count and total. **F1** opens the list's
+keyboard reference. During typing, printable shortcuts are text.
+
+- **Enter** applies the list filter. **Esc** while typing restores the prior
+  list and selection. **Backspace** deletes a character. **Ctrl-U** clears
+  the filter. Outside typing, use the configured clear-search action.
+- **f** removes the selected entry from this list only. **Enter** on an
+  available spelling jumps to the current menu row for review. It clears the
+  main filter. A stale row stays removable and cannot insert text.
+- **Esc** outside typing closes the list and preserves the previous menu,
+  including its filter. **Ctrl-C** cancels the whole menu.
+
+### Recent options
+
+**Off by default.** In the development checkout, enable recording for a
+Bash or Zsh session with `export CLI_HELP_RECENT_OPTIONS=1`. Type
+`git log --color`, press Alt-H, then **v**, **↓**, **Enter** to choose
+`--color=auto`. Clear the line without submitting it. Open Alt-H on
+`git log ` and press **R**. The list shows `--color` first. Press **Enter**
+to review it. The previous value is never filled in.
+
+The helper records a validated single-option edit after writing and flushing
+the reply. This does not establish that the shell applied the edit or ran
+the command. Opening, filtering, saving a favourite, cancelling, failed
+emission and marked batches create no history. Custom profiles, discovery
+results and review previews are excluded. Main search ranking stays unchanged.
+
+Bash and Zsh share the private file
+`${XDG_STATE_HOME:-$HOME/.local/state}/cli-interactive-help-user/recent-options.json`.
+It contains only resolved bundled command paths and exact option spellings
+in newest-first order. These identities can reveal usage patterns. No shell
+lines, operands, argument values, queries, timestamps or counts are saved.
+A repeat moves to the top. The oldest entries drop off beyond 20 per command
+or 1,000 overall. The file is limited to 1 MiB. Use an absolute state
+directory. The application creates its directory with mode 0700 and file
+with mode 0600. Busy, invalid or inaccessible storage may skip recording
+or prevent list access. Normal editing remains available.
+
+Run `unset CLI_HELP_RECENT_OPTIONS` to stop automatic reads and writes in
+that shell. Disabling, updating or uninstalling retains the file. Close
+other menus before clearing to avoid a new edit repopulating the list.
+The following explicit commands work with recording disabled. Choose the
+scope needed. Neither affects favourites.
+
+```bash
+# Remove only the exact git log command path
+python3 cli_help/main.py --clear-recent-options git log
+# Remove all recent options
+python3 cli_help/main.py --clear-all-recent-options
+```
+
+These examples run from the checkout root. With a matching native launcher,
+replace `python3 cli_help/main.py` with its path. Clear-all can also remove
+a corrupt private file. Check ownership, links and permissions if it fails.
 
 ## Git option controls
 
@@ -317,6 +378,12 @@ manual entry. The choice affects Git output only.
 | `--color=never` | Plain | Plain |
 
 A later `--no-color` disables color. A later `--color=always` enables it.
+In the development checkout, place the cursor just after `--color` in
+`git log --color --no-color HEAD`. Details and the chooser show
+**Later --no-color takes precedence.** Use **r** in the menu to inspect a
+linked row when available. The advisory follows the last recognized color
+switch after the edit, skips declared operands and stops at `--`. Unclear
+boundaries suppress the advice. No other switch is removed or reordered.
 The chooser preserves other options in place. The [packaged Git checks](../tests/test_git_commit_log_packaged.py)
 compare a terminal and a pipe with the pager disabled.
 
@@ -552,7 +619,9 @@ unavailable while typing. The same page and movement bindings work in the
 guide and the browser.
 
 The exact jump uses `jump_exact` (`e`). Favourites use `toggle_favourite` (`f`)
-and `show_favourites` (`F`). An existing assignment takes priority over any
+and `show_favourites` (`F`). The development checkout adds `show_recent` (`R`).
+Both lists reuse `search`, `clear_search`, `accept` and `toggle_favourite`
+for filtering, jumping and removing from the open list. An existing assignment takes priority over any
 of these new defaults.
 
 The Git actions are `related_option` (`r`), `choose_value` (`v`),
