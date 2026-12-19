@@ -4,7 +4,29 @@
 
 The [development recommendations](docs/development-recommendations.md#choose-a-task) give the order of work, reproduction steps, acceptance criteria and test selections for maintainers and agents. The checklist below tracks proposals and dependencies. Completed work and earlier release obligations remain in Phases 1–5.
 
-**Current state.** The [v0.7.0-alpha local candidate](docs/release-candidate.md#v070-alpha-local-candidate) combines S1–S3, U1–U5, P1, V1–V3, L1–L4 and E1–E3. Bash and split navigation remain the defaults. Linux Zsh is available with `--shell zsh`. The 60–79 column screen sequence still requires `CLI_HELP_NARROW_MENU=1`.
+**Current state.** Local commit `a671753` includes V4, P2 and T1 after the [v0.7.0-alpha candidate](docs/release-candidate.md#v070-alpha-local-candidate). The two snapshots report the same version and contain different code. Bash and split navigation remain the defaults. Linux Zsh is available with `--shell zsh`. The 60–79 column screen sequence still requires `CLI_HELP_NARROW_MENU=1`.
+
+### Recommended next milestones
+
+The December 19 review prioritizes preserving the pending line, then making reviewed options easier to reuse. The following items are proposals. Use [one integrated verification run per ready batch](docs/development-recommendations.md#group-verification-by-changed-inputs). Keep publication and data-retention decisions separate.
+
+#### A · Reliable shell edits and verification
+
+- [ ] **Start with [S4 · Validate Bash edit replies](docs/development-recommendations.md#s4-validate-bash-edit-replies).** In private Readline tests, truncated output, an invalid cursor and a failed helper each replaced the pending line. Require a complete, successful response before editing. Verify cancellation and valid Unicode edits in both shells.
+- [ ] [T2 · Reproducible offline runs](docs/development-recommendations.md#t2-make-offline-runs-reproducible). Check fixtures before launch and summarize per-target outcomes, skips and interruptions. Compare with the next ordinary matrix. Retain only completed results whose inputs still match.
+- [ ] [R2 · Release source check](docs/development-recommendations.md#r2-verify-the-release-source). Compare the intended Git tree with the first build's complete input set and modes. Include the read-only check in batch A if ready. Resolve the [candidate mismatch](#local-v070-alpha-candidate) before publication.
+
+#### B · Find and review options
+
+- [ ] [U6 · Filter saved options](docs/development-recommendations.md#u6-filter-saved-options). Find, review or remove an entry without disturbing the main filter, save order or pending edit. Preserve stale-entry handling and custom keys.
+- [ ] [H1a · Recent options](docs/development-recommendations.md#h1a-recent-options). Decide what qualifies as an edit and approve opt-in storage, limits and clearing before implementation. Pilot exact bundled option identities only. Keep favourites separate and default search order unchanged.
+- [ ] [V5 · Explain Git color overrides](docs/development-recommendations.md#v5-explain-git-color-overrides). Warn about a later `--no-color` or color mode when the boundary is clear. Preserve the literal preview and leave the command in the user's control. This rule is independent of history.
+
+#### Separate experiments and decisions
+
+- [ ] [P3 · Profile FFmpeg text preparation](docs/development-recommendations.md#p3-profile-ffmpeg-text-preparation). Investigate first-frame CPU costs on a quiet host. Check complete text, search and interaction parity before adopting any change. Retain the [performance criteria](#conditional-decisions).
+- [ ] [H1b · Popularity and combinations](docs/development-recommendations.md#h1b-popularity-and-combinations). Evaluate bounded counts only after H1a. Keep usage suggestions separate from verified syntax rules.
+- [ ] [H1c · Command-line recall](docs/development-recommendations.md#h1c-command-line-recall). Compare native history with a separately approved session-only experiment. Resolve exposure, exclusions, erasure, explicit replacement and cancellation before handling real lines.
 
 ### Completed V4, P2 and T1 milestone
 
@@ -19,11 +41,9 @@ The development checkout after `0db6250` passed [one shared offline matrix](docs
 - [x] [U4 · Exact search jump](docs/development-recommendations.md#u4-jump-to-an-exact-search-result). Press `e` after applying a filter. The [literal survey](docs/audit-history.md#exact-search-and-saved-option-feedback) reached all 6,487 requested rows while preserving search order.
 - [x] [U5 · Saved option feedback](docs/development-recommendations.md#u5-make-saved-options-visible). Show saved state and the intended action. The same save or removal in two open shells cannot silently reverse the first change. [Timing comparison](docs/menu-cost-measurements.md#saved-option-feedback)
 - [x] [R1 · Combined local candidate](docs/development-recommendations.md#r1-qualify-the-combined-release). Set `0.7.0-alpha` once for this scope. Share [one offline matrix](#how-to-audit-a-batch) across U4, U5 and the first package set. The local qualification record is `tests/reports/v070/HANDOFF.md`. It holds the actual results and hashes outside packaged inputs. Earlier [E1–E3 results](docs/audit-history.md#final-e1e3-offline-runs) serve as the comparison baseline.
-- [ ] **Maintainer handoff.** Verify the planned commit against the first build manifest and review the local record before publication. Confirm hosted CI and any public downloads separately. Commits, pushes, tags and uploads remain maintainer decisions.
+- [ ] **Maintainer handoff.** The December 19 local comparison found that 1,244 of 1,246 first-build source hashes match `0db6250`. The roadmap and development recommendations include later H1 text. Choose an exact matching source or qualify a new snapshot. [R2 evidence and checks](docs/development-recommendations.md#r2-verify-the-release-source). Confirm hosted CI and any public downloads separately. Commits, pushes, tags and uploads remain maintainer decisions.
 
 ### Subsequent proposals
-
-- [ ] **Deferred.** [H1 · Option and command-line history](docs/development-recommendations.md#h1-option-and-command-line-history). Recall recent selections and command lines for reuse. Explore popularity rankings, suggestions for commonly combined options and lint checks for option order.
 
 Provider work remains [evidence-dependent](#unresolved-provider-findings). Keep the existing [performance and CI conditions](#conditional-decisions) and the [historical release follow-ups](#phase-1--close-release-follow-ups) visible independently. The following phases retain the previous decisions, evidence and verification procedure.
 
@@ -108,7 +128,7 @@ The Ubuntu handoff is complete. The Noble package trigger is tracked in Phase 3.
 
 | Trigger | Steps and completion criterion |
 | --- | --- |
-| A new trace shows material menu or discovery costs after P1 | Isolate the costly operation and repeat the [P1 comparisons](docs/menu-cost-measurements.md#how-to-reproduce-p1). Verify search, selection, resize, cancellation and insertion. For discovery, compare actual probes, matching, stale and mismatched identities and required fallback behavior. Selective loading, a persistent index or additional processes require explicit architecture approval. [Performance plan](docs/ffmpeg-menu-performance-plan.md#deferred-follow-up-on-prose-and-redraws) · [Measurement criteria](docs/menu-cost-measurements.md#measurement-plan) |
+| A new trace shows material menu or discovery costs after P2 | Isolate the costly operation and repeat the [P1 comparisons](docs/menu-cost-measurements.md#how-to-reproduce-p1). Verify search, selection, resize, cancellation and insertion. For discovery, compare actual probes, matching, stale and mismatched identities and required fallback behavior. Selective loading, a persistent index or additional processes require explicit architecture approval. [Performance plan](docs/ffmpeg-menu-performance-plan.md#deferred-follow-up-on-prose-and-redraws) · [Measurement criteria](docs/menu-cost-measurements.md#measurement-plan) |
 | Focused test selection still leaves substantial cost | Time the focused edit loop with its current selector and fixtures. If a bounded group still warrants reuse, pilot opt-in reuse on one pinned target. Verify new or changed source paths and modes, tests, binaries, fixtures, target and environment, plus failed or interrupted runs. Compare executed, reused, failed and skipped counts and reasons against an ordinary full run on the same inputs. Record parity and savings before proposing CI selection. [Result reuse](docs/test-selection-plan.md#5-reuse-green-results-only-after-selection-works) |
 | The maintainer requests another hosted sharding pair and matching runner images are available per target | Reuse the manual workflow. Run the timed control and three-shard pilot on the same commit with matching image and interpreter revisions for every target. Require equal test IDs, outcomes and skip reasons, successful required jobs, and recorded wall time, queue time and runner-minutes. The previous pair matched 2,066 IDs and outcomes per target, and its required image comparison failed. Keep ordinary unsharded CI until a valid pair succeeds and the maintainer separately approves a default change. [Recorded comparison](docs/audit-history.md#hosted-sharding-comparison-at-v050-alpha) · [Manual workflow](docs/development.md#manual-three-shard-pilot) |
 

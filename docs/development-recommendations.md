@@ -1,23 +1,28 @@
 # Development recommendations for v0.7.0-alpha and beyond
 
-The [verified post-candidate milestone](audit-history.md#final-v4-p2-and-t1-offline-runs) combines [V4](#v4-extend-reviewed-values-to-git-log-color), [P2](#p2-measure-startup-before-changing-the-renderer) and [T1](#t1-expand-focused-test-selection) on one checkout. [H1](#h1-option-and-command-line-history) is deferred. No release number is assigned to these changes.
-
-**[U4](#u4-jump-to-an-exact-search-result), [U5](#u5-make-saved-options-visible) and [R1](#r1-qualify-the-combined-release) share one local candidate.** The candidate includes all changes from S1 through E3. Start with the [candidate record](release-candidate.md#v070-alpha-local-candidate) for the exact build and handoff procedure. Hosted checks and publication remain separate.
+**Start with [S4](#s4-validate-bash-edit-replies).** The default Bash widget accepted three invalid replies in a disposable terminal. Fix that editing risk before building recall on top of it. In parallel, resolve the [R2 source mismatch](#r2-verify-the-release-source) before publishing the local candidate.
 
 ## Choose a task
 
-| Status | Work | Decision or completion evidence |
-| --- | --- | --- |
-| Verified | [V4 · A second reviewed value chooser](#v4-extend-reviewed-values-to-git-log-color) | [Four Git color spellings](usage.md#git-option-controls) with terminal, pipe and override checks |
-| Verified with V4 | [P2 · Measure startup](#p2-measure-startup-before-changing-the-renderer) and [T1 · Shorter feedback cycles](#t1-expand-focused-test-selection) | [Median Git opening time](menu-cost-measurements.md#p2-discovery-imports) fell by 35–36 ms. [Focused fzf runs](test-selection-plan.md#fzf-selection) took 99–169 seconds |
-| Deferred | [H1 · Option and command-line history](#h1-option-and-command-line-history) | Define privacy controls for recall and distinguish usage-based suggestions from syntax checks |
-| When evidence becomes available | [Provider gaps](#command-coverage), [other shells](#later-improvements) and [release follow-ups](#release-follow-ups) | Use the existing reopening conditions. Keep independent historical issues visible |
+These priorities come from the December 19 review of local commit `a671753`. They are proposals. No new version, history store, binding or architecture change has been selected.
 
-The [roadmap](../ROADMAP.md#remaining-work) tracks the maintainer handoff and open proposals. For controls already available, use the [usage guide](usage.md).
+| Order | Work | User outcome or decision |
+| --- | --- | --- |
+| 1 | [S4 · Bash reply validation](#s4-validate-bash-edit-replies) | A failed or incomplete helper response leaves the line and cursor alone. |
+| Before publishing | [R2 · Release source check](#r2-verify-the-release-source) | Establish which commit and packages belong together. |
+| Alongside the next full run | [T2 · Repeatable offline evidence](#t2-make-offline-runs-reproducible) | Detect missing fixtures early and retain valid evidence across interruptions. |
+| 2 | [U6 · Filter saved options](#u6-filter-saved-options) and [H1a · Recent options](#h1-option-and-command-line-history) | Find a familiar flag without changing the default search order. U6 can ship independently. |
+| 2, independent | [V5 · Git override hints](#v5-explain-git-color-overrides) | Explain why a later switch could change the effect of an edit. |
+| Measure separately | [P3 · FFmpeg first frame](#p3-profile-ffmpeg-text-preparation) | Decide whether faster text preparation warrants a runtime change. |
+| Later decisions | [H1b and H1c](#h1-option-and-command-line-history) | Evaluate frequency suggestions and private command-line recall separately. |
+
+Use the [coordinated verification plan](#group-verification-by-changed-inputs) to combine compatible work. [Provider gaps](#command-coverage), [other shells](#later-improvements) and [older releases](#release-follow-ups) retain their existing conditions.
 
 ### Current checkout
 
-The December 17 review at `5efbcf6` identified the two unsafe edits below. The E1–E3 implementation starts from `49be24c`. The [December 18 offline runs](audit-history.md#final-e1e3-offline-runs) passed all 14 new tests. Each target discovered 2,190 cases with the same skips as L2 and L4. The [v0.7.0-alpha candidate](release-notes-v0.7.0-alpha.md) starts from `e8a7756`. Qualification uses its own frozen source and package inputs.
+The review loaded 76 profiles with 7 default drivers and again with 55 example drivers. The 6,487 rows comprise 6,391 flags and 96 keywords. Strict numerical coverage passed 4,426 required records with 93 warnings and 11 informational diagnostics. The [last full matrix](audit-history.md#final-v4-p2-and-t1-offline-runs) ran 2,207 cases per target with zero failures and 3 / 1 / 1 skips on host, Noble Python 3.10 and Noble Python 3.12 respectively. All eight new tests passed on each target. The December 19 review separately passed 42 focused host cases covering Bash cancellation, Zsh reply validation, Git controls, favourites and impacted selection. The S4 replay below exposed a gap outside those cases.
+
+The development checkout adds [Git color choices](#v4-extend-reviewed-values-to-git-log-color), [deferred discovery imports](#p2-measure-startup-before-changing-the-renderer) and [focused fzf selection](#t1-expand-focused-test-selection). The small Git menu opened 35–36 ms sooner. The 91 fzf cases matched full-run outcomes and took 99–169 seconds. These changes postdate the [local v0.7.0-alpha candidate](release-candidate.md#v070-alpha-local-candidate) below. The version string alone cannot identify the tested build.
 
 | Included in the local candidate | Outcome |
 | --- | --- |
@@ -52,6 +57,91 @@ Identify any decision still needed. Leave unrelated tasks and release actions un
 ```
 
 **Shared constraints.** Keep pending text and operands out of discovery requests. Use fixed, permitted help, manual and version probes. Treat failed or timed-out probes as missing evidence. Respect quotes, attached values, required operands, `--` and child-command boundaries. Preserve the original line and character cursor on cancellation or failure. Never execute the pending command from the browser. See [execution boundaries](discovery-and-safety.md) and [argument syntax](argument-syntax.md).
+
+## Next development work
+
+### S4 Validate Bash edit replies
+
+**Observed at `a671753`.** The [Bash widget](../bash/interactive-help.bash) checks the number of fields read by `mapfile` and the cursor's digits. An unterminated final field can still count as a field. Process substitution also separates the producer's exit status from the reader's. The [Zsh widget](../zsh/interactive-help.zsh) checks termination, status and bounds. Its [bad-response regression](../tests/test_zsh.py) passed during this review.
+
+To reproduce, use [BashSession](../tests/test_bash_pty.py) in a disposable home. Set `CLI_HELP_PYTHON` to a private executable script with a `#!/bin/sh` header and one body below. Type `rsync --ar`, check point 10, trigger Alt-H and read the buffer without submitting it. Use a fresh session per body.
+
+| Helper body | Observed on Bash 5.3.9 | Required result |
+| --- | --- | --- |
+| `printf '1\0x\0'` | `x`, point 1 | Same valid edit |
+| `printf '1\0x'` | `x`, point 1 | Original line, point 10 |
+| `printf '99\0x\0'` | `x`, point 1 | Original line, point 10 |
+| `printf '1\0x\0'; exit 1` | `x`, point 1 | Original line, point 10 |
+| `printf '1\0x\0extra\0'` or no output | Original line, point 10 | Unchanged |
+
+No pending command executed. These cases used controlled helpers. They do not establish that the ordinary Python helper emits malformed output.
+
+1. Add the failing cases to the real Readline tests. Include empty lines, CR/LF, trailing bytes, oversized and nondecimal cursors, Ctrl-C, a valid multibyte edit and a quoted suffix at a midline cursor.
+2. Preserve the [two-field protocol](../cli_help/main.py). Require a successful helper exit and exactly two terminated fields with no trailing bytes. Validate a bounded decimal character offset against the complete single-line result before assigning either Readline variable. Keep raw NUL-delimited output out of Bash command substitution.
+3. Keep cancellation silent, avoid printing rejected bytes and preserve keymap and resize recovery. Verify success and refusal in Emacs and Vi insertion modes. Compare the installed widget with the checkout. Test the declared Bash 4.4 floor when available and identify any version gap explicitly.
+
+### R2 Verify the release source
+
+**Observed locally.** Comparing the first build's `BUILD-INFO.json` against Git blobs at `0db6250` matched 1,244 of 1,246 SHA-256 values. The differences were `ROADMAP.md` and this document. Comparing the frozen copies with that commit isolated the H1 proposal added after the freeze. At `a671753`, 28 manifest entries differ and `cli_help/discovery_settings.py` is an additional runtime input. Neither revision matches the first build. This check establishes local source differences only.
+
+1. Review `tests/reports/v070/HANDOFF.md` and the [candidate procedure](release-candidate.md#v070-alpha-local-candidate). The maintainer can retain the exact frozen scope or qualify a new snapshot. Preserve subsequent work. Do not label the existing artifacts as a build of either revision.
+2. Extend [release verification](../tests/test_release_snapshot.py) with a read-only comparison against an intended Git tree. Compare the complete [packaged path set](../scripts/build_release.py), hash committed bytes and compare executable modes with archive members. Report missing, extra, content and mode differences separately. Test changed Markdown, a new module, mode-only drift, a clean match and a working tree that disagrees with the intended commit.
+3. If package inputs change, follow [versioning](versioning.md) and [exact-package verification](#batch-and-release-verification) for the selected snapshot. Record results outside frozen sources. Keep local, hosted and public asset verification distinct. Tagging, publishing and changing release history remain maintainer actions.
+
+### T2 Make offline runs reproducible
+
+The [last full runs](audit-history.md#final-v4-p2-and-t1-offline-runs) took 49–54 minutes per target. T1's manual and automatic selections differed by at most 2.3 seconds. For shared changes, focus on detecting incomplete inputs before launch and recovering interrupted runs.
+
+1. Review the [sandbox runner](../tests/run_sandbox.py), [timing events](../tests/timed_unittest.py) and [package setup](test-selection-plan.md#reproduce-the-paired-offline-baseline). Move repeatable checks from the local `tests/reports/vpt/` workflow into maintained tooling. Keep binaries, machine paths and raw reports local.
+2. Add a read-only preflight listing the archived source digest, unresolved inputs, image or host identity, interpreter, shell, fixture digests and modes. Flag missing or mismatched inputs before long runs. Keep offline execution independent of fetching or rebuilding images.
+3. Record ordered IDs, outcomes, skip reasons, duration and final exit per target. Test a stopped target, a missing final event and changed shared files. Restart interrupted targets. Retain completed evidence only under the [existing matching-input rule](../ROADMAP.md#how-to-audit-a-batch).
+4. Compare the summary with ordinary transcripts on the next integrated run. Require identical ordering, counts and reasons, including failures. Leave per-test result reuse and default hosted sharding conditional.
+
+### U6 Filter saved options
+
+The [favourites panel](../cli_help/ui.py) supports movement, paging, removal and exact jumps. A long list still requires scanning. Start with a filter inside this panel, independent of history.
+
+1. Reuse the configured search action. Filter literal spellings, including stale entries. Preserve save order and track selection by command and exact spelling across filtering and removal. Display visible and total counts and a clear no-match state.
+2. Escape from filter entry restores the previous list and selection. Closing the panel restores the underlying menu. Accepting an available result jumps to its current row for review. A stale entry stays removable and cannot insert anything.
+3. Extend [the long-list case](../tests/test_favourites.py) with a middle match, a stale match, removal under a filter, a concurrent change, remapped keys and a resize. Compare keys needed to find the same middle item. Exercise 60×16 split and guided screens, 79 and 80 columns, and both editors. Keep the main search order and saved file format unchanged.
+
+### H1 Option and command-line history
+
+**Reopened for planning.** Start with recent option names only. The [favourites contract](usage.md#personal-favourites) promises explicit saves and stores no history. Keep that behavior by default. Decide consent, retention, storage location, exclusions and deletion before adding recording. The following boundaries are proposals.
+
+#### H1a Recent options
+
+- Offer a separate opt-in recent list per exact command path. Trial 20 distinct spellings per command with a global size bound. Move a repeat to the top without duplication. Keep pinned favourites, category order and ordinary search ranking unchanged.
+- Define what counts. A first pilot could count a successfully emitted, validated single-option edit from a bundled profile. [The helper](../cli_help/main.py) cannot observe eventual execution or prove the shell applied the edit. If only editor-applied edits should count, decide how the shell confirms them before implementation. Exclude previews, failures before emission, cancellations, merely viewing or saving, and batches from the pilot.
+- Retain only the resolved command path and literal option identity in recency order. For `--color=auto`, retain `--color` only. Exclude operands, values, shell text, paths from user input, filters, timestamps and attached payloads. Resolve against the current profile on recall and jump for review without inserting. Keep missing rows inert.
+- Evaluate the [private storage safeguards](../cli_help/favourites.py) for a separate store. Specify clear-command, clear-all, disable and uninstall behavior. A busy, corrupt, oversized or inaccessible store must leave browsing and insertion usable. Avoid reads and writes when disabled.
+- Prove the round trip in two disposable Bash and Zsh sessions with repeated choices, duplicate spellings under different subcommands, profile replacement, concurrent updates and a unique dummy operand. Inspect stored data and diagnostics for the dummy text. Verify no files on opt-out, no change on cancellation and no effect on favourites when clearing history.
+
+#### H1b Popularity and combinations
+
+After H1a proves useful, decide whether to retain bounded counts. Offer frequency sorting inside recall with a deterministic tie-break. A recency list cannot establish which switches were used together. If approved, start combination counts with explicitly confirmed, reviewed multi-switch edits. Count spellings only, expire old data and explain each suggestion. Test ties, resets, exclusions, aliases and conflicts. Never auto-apply, reorder the pending command or infer syntax from frequency.
+
+#### H1c Command-line recall
+
+Evaluate native Bash and Zsh history navigation first. Full lines can include secrets even when a command looks harmless. A separate decision must cover the source, session scope, exclusions, preview exposure, retention and erasure. Prefer an explicit shell-owned, session-only experiment with synthetic lines and no second persistent history file. Do not import history files or pass recalled commands to probes.
+
+Require a preview and explicit replacement of the pending buffer, followed by ordinary shell editing. Cancel must restore the original line and character cursor. Test multiline and control-character rejection, quoted Unicode, a populated buffer and an execution sentinel in both shells. If safe review and exclusion cannot be demonstrated, retain native recall and defer integration.
+
+### V5 Explain Git color overrides
+
+In `git log --color --no-color HEAD`, place the cursor just after `--color`. At `a671753`, [the Git resolver](../cli_help/git_choices.py) records the later `--no-color` but returns no relationship hint for `--color`. The [V4 probes](../tests/test_git_commit_log_packaged.py) demonstrate the effect of later overrides.
+
+1. Show a short advisory in Details and the chooser when a later known color option overrides the proposed spelling. Link to the related row where available. Preserve direct insertion and the exact preview.
+2. Compare earlier and later switches, repeated resets, operands resembling flags, unknown arguments and words following `--`. Avoid definitive advice when order or ownership is uncertain. Preserve custom profile and preview restrictions.
+3. Verify both packaged Git versions and both editors. Use this source-backed example to evaluate option-order advice independently of H1. No history is needed for this rule.
+
+### P3 Profile FFmpeg text preparation
+
+The [P2 comparison](menu-cost-measurements.md#p2-discovery-imports) measured 125.9 ms median FFmpeg browser construction and about 0.81 ms for a repeated filtered draw. A fresh local count at `a671753` found 6,160 calls to `concise_description` for 1,759 rows, with 5,620 distinct input strings. The [earlier exact-string cache](serial-prose-reuse-experiment.md) missed the performance goal. Call counts alone predict no speedup.
+
+1. Load the bundled FFmpeg profile, wrap [concise_description](../cli_help/presentation.py) with a counter keyed by its argument and construct one [Browser](../cli_help/ui.py). Measure the uninstrumented baseline separately. Compare repeated paragraph normalization inside `description_blocks` with time in [value formatting](../cli_help/value_semantics.py).
+2. Trial one local change at a time, starting with avoiding redundant cleanup of already normalized paragraphs. Compare concise text, full Details, searchable evidence, warnings and ordered matches on every row. Include wrapped examples, code blocks, conflicting evidence and decimal units. Discard variants that change results or shift work to the first query.
+3. Use the [P2 harness](menu-cost-measurements.md#repeat-the-startup-comparison) for 40 alternating pairs in each shell on a quiet host. Retain the [P1 decision rule](#p1-menu-opening-and-search-latency) of 30% median improvement for a large-menu claim, improved p95, and existing control and memory limits. Record a deferral if the benefit falls short. Keep selective loading, persistent indexes and extra workers out of this experiment.
 
 ## Edit safeguards
 
@@ -190,17 +280,20 @@ To repeat, launch `python3 -B` with `cli_help` first on the import path. Bracket
 2. Add report-only mapping checks with `test_impacted_suite`. Compare IDs with the manually reviewed set. Test missing and mismatched fixtures, shared files, deleted paths, unknown paths and untracked sources. Keep full fallback when coverage is uncertain. A missing fixture still leaves a coverage gap even after fallback.
 3. Pilot opt-in execution after the mapping passes. Measure elapsed developer time against the manual selection and ordinary full run. Require all expected cases and explicit skips, then compare the next full matrix on identical inputs. Keep [result reuse and hosted sharding](#shorten-the-development-test-cycle) conditional.
 
-### H1 Option and command-line history
-
-**Deferred.** This proposal is outside the V4, P2 and T1 milestone.
-
-Let users recall recently chosen options and previous command lines for review and editing without executing them. Keep recent choices separate from manually saved favourites. Count confirmed selections per command or subcommand so users can sort by recency or popularity and get recommendations for options frequently chosen together.
-
-Use reviewed command rules to flag misplaced or conflicting options. Frequent use can inform suggestions but cannot establish valid syntax. For example, an option suggested from history must still respect the command's `--` boundary.
-
-Explore opt-in local history with separate controls for command lines, which may contain secrets. Define exclusions, retention and clearing before storing any lines. Verify that cancelling recall preserves the original line and cursor, and that disabling history preserves the existing menu order.
-
 ### Group verification by changed inputs
+
+**Proposed batches.** Run focused checks in [prepared sandboxes](test-selection-plan.md#reproduce-the-paired-offline-baseline) with native Zsh available. Include any new tests in the corresponding selection. These commands exercise current coverage. Add the reproductions above before claiming a fix.
+
+| Batch | Focused modules for `bash tests/run.sh --selected` | Exit evidence |
+| --- | --- | --- |
+| A · S4 with T2 and the R2 check if ready | `test_bash_pty test_zsh test_terminal_screen test_timed_unittest test_impacted_suite test_release_snapshot` | Invalid replies leave both editors unchanged. Interrupted runs cannot appear complete. Source drift is reported before packaging. |
+| B · U6 with H1a if approved and optional V5 | `test_favourites test_git_choices test_git_commit_log_packaged test_menu_levels test_bash_pty test_zsh test_core` | Preserve edit boundaries, keyboard help, saved data and search order. Check privacy and failure cases separately. |
+
+Run P3 comparisons away from test load. Only a retained change joins an integrated batch, with the [P1 controls](#p1-menu-opening-and-search-latency). Keep H1b and H1c separate. Do not delay S4 for unresolved release or privacy decisions.
+
+Freeze each ready batch once. Use [one full unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) on `host`, `noble310` and `noble312`. Compare IDs, outcomes and skip reasons against the 2,207-case reference. For a release, attach the verified first build and historical upgrade fixture to that same run. The 91-case fzf selection cannot qualify shared shell or browser changes.
+
+**Earlier batches**
 
 | Batch | During iteration | Final evidence |
 | --- | --- | --- |
@@ -486,12 +579,12 @@ Identify the edition, image, executable path, provider and revision. Retain the 
 
 ### Keep responsibilities clear
 
-Use [runtime data flow](runtime-architecture.md) to locate the code responsible for a change. The following file sizes describe the December 17 working tree and help locate substantial components. They are not targets for splitting files.
+Use [runtime data flow](runtime-architecture.md) to locate the code responsible for a change. The following file sizes describe `a671753` and help locate substantial components. They are not targets for splitting files.
 
 | Component | Focus when touching this code |
 | --- | --- |
-| [discovery.py](../cli_help/discovery.py) · 1,747 lines | Keep source recognition, association, merging and caching distinguishable. Follow existing provider-specific readers when a format has its own grammar. Verify generic fallbacks against neighboring tools. |
-| [ui.py](../cli_help/ui.py) · 1,804 lines | Keep selection and search state in the browser. Share navigation decisions where both layouts behave alike. Check compact and split rendering separately. |
+| [discovery.py](../cli_help/discovery.py) · 1,720 lines | Keep source recognition, association, merging and caching distinguishable. Follow existing provider-specific readers when a format has its own grammar. Verify generic fallbacks against neighboring tools. |
+| [ui.py](../cli_help/ui.py) · 1,872 lines | Keep selection and search state in the browser. Share navigation decisions where both layouts behave alike. Check compact and split rendering separately. |
 | [value_semantics.py](../cli_help/value_semantics.py) · 966 lines | Retain one source of numerical validation and formatting. Exercise display, search, import and review paths when a rule changes. |
 
 Prefer small changes alongside the relevant feature. Preserve unrelated behavior and existing public interfaces. Review any proposed change to module ownership or architecture separately.
@@ -508,7 +601,7 @@ The [L2 and L4 baseline](audit-history.md#final-l2-and-l4-offline-runs) took rou
 
 ## Release follow-ups
 
-Recheck live state before acting. These items came from the [release follow-up record](../ROADMAP.md#remaining-work). Neither item requires changing the working program.
+Recheck live state before acting. These items came from the [release follow-up record](../ROADMAP.md#remaining-work). These historical checks are independent of the [v0.7.0-alpha source comparison](#r2-verify-the-release-source).
 
 - **v0.5.0-alpha.** The recorded public assets matched the superseded build. Compare all eleven downloads and the release body with the [corrected first build](release-candidate.md#files-for-the-existing-github-prerelease) for `9274a1a`. If the mismatch remains, the maintainer can replace the nine differing assets and apply the prepared body while retaining the tag and prerelease setting. Verify every download afterward or record an explicit deferral.
 - **v0.6.0-alpha and documentation CI.** The roadmap records verified downloads for `7b2b9c5` and a failed tag documentation job. Inspect the hosted run containing the [authenticated fallback](../scripts/retry_documentation_links.py). Distinguish an ordinary green link check from a run that exercised the fallback. Confirm exact revisions and cited line ranges. Keep unresolved targets failing. Record the run, commit, outcome and any remaining gap without exposing tokens.
