@@ -8,13 +8,15 @@ The [development recommendations](docs/development-recommendations.md#choose-a-t
 
 ### Recommended next milestones
 
-Evaluate the opt-in recent list against favourites and ordinary search before considering further data collection. The [release handoff](#local-v070-alpha-candidate) remains a separate decision. Use [one integrated verification run per ready batch](docs/development-recommendations.md#group-verification-by-changed-inputs).
+Improve the prompts for recent options and favourites first. Keep the current opt-in model and defer frequency collection pending evidence of a benefit over existing routes. The [release handoff](#local-v070-alpha-candidate) remains a separate decision. Use [one integrated verification run per ready batch](docs/development-recommendations.md#group-verification-by-changed-inputs).
 
 #### Separate experiments and decisions
 
 - [x] [P3 · Profile FFmpeg text preparation](docs/development-recommendations.md#p3-profile-ffmpeg-text-preparation). The [paired comparison](docs/menu-cost-measurements.md#p3-ffmpeg-paragraph-cleanup) reduced median construction CPU by 16.3% and median opening time by 6.4–7.5%. All six FFmpeg p95 times fell. Defer the runtime change under the 30% rule. Retain the profiler and terminal benchmark fixes. [Verification](docs/audit-history.md#p3-verification)
 - [x] [P4 · Applying a unit filter](docs/development-recommendations.md#p4-applying-a-unit-filter). The exact-jump lookup now filters only categories with candidate spellings. Median Enter latency fell 89–95% for three FFmpeg unit queries in Bash and Zsh. Opening selection and match order stayed unchanged. The [offline matrix](docs/audit-history.md#final-p4-offline-runs) ran 2,235 tests per target with zero failures. [Measurements](docs/menu-cost-measurements.md#p4-applying-unit-filters) · [Verification](docs/audit-history.md#p4-verification)
-- [ ] [H1b · Popularity and combinations](docs/development-recommendations.md#h1b-popularity-and-combinations). Evaluate bounded counts only after H1a. Keep usage suggestions separate from verified syntax rules.
+- [x] [H1a · Usability review](docs/recent-option-usability.md). The newest choice and first favourite each took three keys. Direct navigation, stable favourites and main search each won in other cases. [Scripted checks and limitations](docs/audit-history.md#h1a-usability-review)
+- [ ] [U7 · Clarify recent options and favourites](docs/development-recommendations.md#u7-clarify-recent-options-and-favourites). Explain empty lists, spelling-only filters, removal and saving after a jump. Check with readers using disposable examples. Preserve the existing keys and stores.
+- [ ] [H1b · Popularity and combinations](docs/development-recommendations.md#h1b-popularity-and-combinations). Defer collection. Compare a synthetic frequency view against the best existing routes including the cost of switching. Decide on bounded counts and multi-switch suggestions separately.
 - [ ] [H1c · Command-line recall](docs/development-recommendations.md#h1c-command-line-recall). Compare native history with a separately approved session-only experiment. Resolve exposure, exclusions, erasure, explicit replacement and cancellation before handling real lines.
 
 ### B · Find and review options

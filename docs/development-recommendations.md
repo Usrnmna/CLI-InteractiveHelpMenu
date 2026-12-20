@@ -4,13 +4,14 @@
 
 ## Choose a task
 
-Evaluate whether [recent options](#h1a-recent-options) help users return to a flag more quickly before deciding whether to collect any additional data. The existing [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains open.
+The [H1a review](recent-option-usability.md) found a three-key path back to the newest choice and several places where the interface leaves the next action unclear. Improve those prompts before considering new data collection. The existing [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains open.
 
 | Order | Work | User outcome or decision |
 | --- | --- | --- |
 | Before publishing | [R2 · Release source check](#r2-verify-the-release-source) | Reconcile the source and permissions of the first build. |
-| Evaluate current behavior | [H1a · Recent options](#h1a-recent-options) | Compare keystrokes and findability with favourites and ordinary search using disposable state. |
-| Later decisions | [H1b and H1c](#h1-option-and-command-line-history) | Evaluate frequency suggestions and private command-line recall separately. |
+| Next interaction change | [U7 · Clarify recent options and favourites](#u7-clarify-recent-options-and-favourites) | Help users find, keep and remove options using existing controls. |
+| Evidence before collection | [H1b · Popularity and combinations](#h1b-popularity-and-combinations) | Test whether a frequency view saves work beyond recents, favourites and search. |
+| Separate later decision | [H1c · Command-line recall](#h1c-command-line-recall) | Evaluate native shell history first. |
 
 Use the [coordinated verification plan](#group-verification-by-changed-inputs) to combine compatible work. [Provider gaps](#command-coverage), [other shells](#later-improvements) and [older releases](#release-follow-ups) retain their existing conditions.
 
@@ -102,6 +103,15 @@ Run [the Readline tests](../tests/test_bash_pty.py) in Emacs and Vi insertion mo
 
 For a manual check, open **F**, apply a filter, select a match and begin a second search. Press Escape to restore the prior filter and item. Press Escape again to restore the underlying menu. Check no matches, stale removal, remapped keys and F1 during typing. The [long-list regression](../tests/test_favourites.py) uses 27 entries. From the first row, `/13` and Enter find item 13 in four keystrokes versus thirteen Down presses. The final review jump is common to both paths.
 
+### U7 Clarify recent options and favourites
+
+**Recommended next, unimplemented.** The [screen review](recent-option-usability.md#what-the-screen-reveals) found missing guidance in [the shared list panel and keyboard guide](../cli_help/ui.py). Keep the current two-step review, bindings, independent stores, list order and opt-in boundary.
+
+1. Give an empty recent list a short explanation of how an entry gets there. When a filter misses, explain that it matches spellings and point to main search for descriptions and units. Suppress jump and remove hints without a row. Keep removal on stale rows.
+2. Make the existing **?** and **F1** help visible where they work. Explain that **f** inside a list removes the entry from that list. On a live recent row, describe Enter to review and **f** on an unsaved option to keep it. Use configured labels, give recovery actions priority at 60 columns and keep printable keys literal during filtering.
+3. Repeat the [scripted routes](recent-option-usability.md#repeating-the-comparison). Cover remaps, 60/79/80-column transitions, both layouts, disabled recording, inaccessible stores, stale rows, active filters, Git marks and cancel. Require the same returned spellings, no extra actions on successful paths and no new reads or writes. Use the [shared shell selection](#group-verification-by-changed-inputs) and one integrated matrix for a retained runtime change.
+4. Compare the current and proposed prompts with first-time readers using disposable state. Alternate which version appears first. Ask readers to repeat an edit, keep a recent option as a favourite, remove only the recent copy and find a flag by unit. Give no shortcut hints. Record task success, wrong-list removals, help requests and actions to recovery in aggregate. Check that readers can distinguish saving from editing before advancing.
+
 ### H1 Option and command-line history
 
 The accepted scope covers option recency alone. Frequency, suggestions and command-line recall remain separate proposals. Explicit favourites stay independent.
@@ -114,9 +124,16 @@ The accepted scope covers option recency alone. Frequency, suggestions and comma
 - Use [disposable state tests](../tests/test_recent_options.py) to check private modes, deduplication, scope, concurrent changes, clearing, faults and the absence of operands, filters and values. Automatic access must remain disabled unless explicitly enabled.
 - In [real Bash and Zsh](../tests/test_zsh.py), review a saved and a recent option across a resize. Verify current definitions, the quoted suffix, character cursor, cancellation and no execution. Compare the [paired startup check](menu-cost-measurements.md#h1a-opt-in-startup-check) separately from loaded test runs.
 
+The [scripted evaluation](recent-option-usability.md#picking-a-route) supports keeping H1a optional. Repeating the latest choice needs no advance save. A curated favourite can remain easy to reach after unrelated edits or eviction. Search remains important when only the meaning is known. [Verification and limits](audit-history.md#h1a-usability-review)
+
 #### H1b Popularity and combinations
 
-After H1a proves useful, decide whether to retain bounded counts. Offer frequency sorting inside recall with a deterministic tie-break. A recency list cannot establish which switches were used together. If approved, start combination counts with explicitly confirmed, reviewed multi-switch edits. Count spellings only, expire old data and explain each suggestion. Test ties, resets, exclusions, aliases and conflicts. Never auto-apply, reorder the pending command or infer syntax from frequency.
+**Defer additional collection.** A [synthetic frequency sort](recent-option-usability.md#would-frequency-help) put more targets first in some sequences. Switching on every visit took more actions than recency alone in all five sequences. The H1a file contains distinct identities, so it cannot recover earlier frequencies or co-occurrence.
+
+1. **Test a mock view first.** Use synthetic identities only. Keep newest-first on open and offer a temporary frequency view inside recall. Break ties by recency. Compare the same tasks with a short curated list, normal navigation, main search and list filtering. Include repeated choices separated by unrelated work, changing tasks, rare flags, ties and eviction. Include the costs of switching, misses, returning to recency and saving favourites. Check whether users can explain why a suggestion appeared.
+2. **Decide whether it earns a place.** A proposed threshold is at least one fewer median action per successful return than the best existing route in two distinct repeat-use scenarios, with no increase in failed tasks or wrong edits when the task changes. Check with readers as well as scripted routes. If the gain depends on knowing the ranking in advance, keep the present lists.
+3. **Seek a separate decision before recording counts.** Specify an independent opt-in, eligible edits, caps, ageing, disclosure, per-command and global erasure, removal of a single identity and behavior on disable or downgrade. Prefer counting only successful single bundled emissions by exact command and spelling. Retain all [H1a exclusions](usage.md#recent-options). Never backfill from shell history or reinterpret old recency as usage counts. Test concurrent updates, resets, aliases, failures and privacy before a runtime trial. Leave main search, favourites and the pending command unchanged.
+4. **Keep combinations separate.** Adjacency across edits does not establish joint use. Any later, separately approved experiment should start with explicitly confirmed, reviewed multi-switch edits only. Count spellings, expire data, explain suggestions and check prerequisites, aliases and conflicts with existing syntax rules. Never infer validity from popularity, auto-apply a suggestion or reorder a line.
 
 #### H1c Command-line recall
 
@@ -296,7 +313,7 @@ Run focused checks in [prepared sandboxes](development.md#prepared-offline-audit
 | Batch | Focused modules for `bash tests/run.sh --selected` | Exit evidence |
 | --- | --- | --- |
 | A · S4, T2 and R2 | `test_bash_pty test_zsh test_terminal_screen test_timed_unittest test_impacted_suite test_release_snapshot test_release_terminal test_release_source test_offline_audit` | Invalid replies leave both editors unchanged. Interrupted runs cannot appear complete. Report first-build drift before publication. |
-| B · U6, V5 and H1a | `test_favourites test_recent_options test_git_choices test_git_commit_log_packaged test_menu_levels test_bash_pty test_zsh test_core test_discovery.StartupTests test_expansion_development` | Preserve edit boundaries, keyboard help, saved data and search order. Check privacy and failure cases separately. |
+| B · U6, V5, H1a and proposed U7 | `test_favourites test_recent_options test_git_choices test_git_commit_log_packaged test_menu_levels test_bash_pty test_zsh test_core test_discovery.StartupTests test_expansion_development` | Preserve edit boundaries, keyboard help, saved data and search order. Check privacy and failure cases separately. Repeat the [list comparison](recent-option-usability.md#repeating-the-comparison) for U7. |
 | P4 · Applied filters | `test_menu_levels test_numerical_presentation test_presentation_descriptions test_core test_ffmpeg_manual_inventory test_bash_pty test_zsh test_favourites test_recent_options` | Verify all-row parity, alias work, navigation, cancellation and literal insertion. Run the [paired filter procedure](menu-cost-measurements.md#repeat-p4) in both shells. |
 
 For the unit matcher alone, run `test_menu_levels.MenuLevelTests test_numerical_presentation test_presentation_descriptions test_core.BrowserTests`.

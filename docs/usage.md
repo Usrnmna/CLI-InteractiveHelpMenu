@@ -262,6 +262,15 @@ Color terminals use separate accents for option names, headings and shortcuts
 when their palette supports enough contrasting pairs. `NO_COLOR=1` preserves
 the layout, markers and emphasis in monochrome.
 
+### Choosing a way back to an option
+
+| What you remember | Where to start |
+| --- | --- |
+| A choice just made for this command | With [recent options](#recent-options) enabled, press **R**, then Enter to review the newest item. |
+| A spelling you want to keep handy | Save it with **f** on the option. Open [favourites](#personal-favourites) with **F**. Other edits leave the save order intact. |
+| A unit or part of a description | Use **/** in the main menu. For example, `bps` finds FFmpeg’s `-b:v`. A [list filter](#filter-either-list) only matches the spelling. |
+| Part of the flag already on the command line | Check the initial highlight after Alt-H. If another row matched first during search, check for [**e exact**](#jump-to-an-exact-result). |
+
 ### Personal favourites
 
 Above the footer, **Unsaved · f save** or **Saved · f remove** describes the
@@ -300,6 +309,10 @@ keyboard reference. During typing, printable shortcuts are text.
 - **Esc** outside typing closes the list and preserves the previous menu,
   including its filter. **Ctrl-C** cancels the whole menu.
 
+If a list search misses, press Esc while typing to restore the list, then
+Esc again to return to the menu. After applying a list filter, one Esc
+returns to the menu. Use **?** in the list or **F1** while typing for help.
+
 ### Recent options
 
 **Off by default.** In the development checkout, enable recording for a
@@ -308,6 +321,15 @@ Bash or Zsh session with `export CLI_HELP_RECENT_OPTIONS=1`. Type
 `--color=auto`. Clear the line without submitting it. Open Alt-H on
 `git log ` and press **R**. The list shows `--color` first. Press **Enter**
 to review it. The previous value is never filled in.
+
+**To keep a recent choice**, select it in **R**, press Enter to return to
+the option and check the status above the footer. If it says **Unsaved**,
+press **f** to save it. Escape cancels the edit and keeps the favourite.
+Pressing **f** while still inside **R** removes the recent entry instead.
+
+If the list is empty, check that recording was enabled when the choice
+was made and that the command path matches. Saving a favourite alone
+leaves the recent list unchanged.
 
 The helper records a validated single-option edit after writing and flushing
 the reply. This does not establish that the shell applied the edit or ran

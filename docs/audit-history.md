@@ -2,6 +2,14 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## H1a usability review
+
+The [route comparison](recent-option-usability.md) used the development checkout at `36fee4d` and disposable homes. The [browser loop](../tests/test_functional_matrix.py) returned the expected spelling on all 180 scripted selections across five screen configurations. Separate checks covered list visibility, help, empty and stale entries, scope of removal, saving after a jump, disabled recency and restoring a previous filter. The [frequency calculation](recent-option-usability.md#would-frequency-help) used synthetic letters only.
+
+In private tmux sessions, Bash and Zsh each returned `rsync --checksum 'quoted path'` through search, recents and favourites at 100×24 and 60×16. All 12 edits placed the cursor just before the opening quote at character offset 17. Neither execution marker appeared. Removing the recent row then cancelling preserved the favourite and the original pending edit.
+
+All 69 focused host tests passed without skips. The selection was `test_recent_options`, `test_favourites`, `test_menu_levels` and [the shared Bash and Zsh resize case](../tests/test_zsh.py). All 24 documentation link tests also passed. The review changed documentation only. The [P4 matrix](#final-p4-offline-runs) remains the runtime baseline. No participant study or live usage sampling took place.
+
 ## P4 verification
 
 The [applied-filter comparison](menu-cost-measurements.md#p4-applying-unit-filters) used `63c8f64` as the runtime baseline. On the unchanged browser, [the new regression](../tests/test_menu_levels.py) detected extra prose alias work on all three unit searches. The regression sets a complete query in one step. The benchmark types it character by character, so it can have more rows cached before Enter.
