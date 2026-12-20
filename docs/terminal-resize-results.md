@@ -80,7 +80,7 @@ After a shrink to 60×16, Esc and Ctrl-C each restored the original Unicode comm
 
 **Review:** Should the next development batch investigate recovery from the duplicate tail, given that plain Bash can reproduce it at the top of the screen?
 
-[Phase plan and maintainer decision record](terminal-resize-review.md#phase-3--review-the-frames-and-choose-development-work)
+[Resize review and maintainer decisions](terminal-resize-review.md#phase-3--review-the-frames-and-choose-development-work)
 
 ## B and F follow-up
 

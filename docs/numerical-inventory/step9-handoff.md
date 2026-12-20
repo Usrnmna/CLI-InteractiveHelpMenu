@@ -17,7 +17,7 @@ Step 9 reviewed artifact ownership after [integrated numerical verification](ste
 
 ## Numerical implementation and audit mapping
 
-Findings F1–F4 concerned rates, scales, time expressions and counted or composite values. F5–F7 concerned keeping those facts through parsing, display and authoring, and detecting future omissions. The [phase summary](README.md#prioritized-implementation-work) links each implementation and its limits. Per-entry sources distinguish releases such as rsync 3.4.1, OpenSSH 9.9p2, FFmpeg 7.1, Go 1.24.0, fzf 0.60.3 and chip-specific esptool declarations.
+Findings F1–F4 concerned rates, scales, time expressions and counted or composite values. F5–F7 concerned keeping those facts through parsing, display and authoring, and detecting future omissions. The [phase summary](README.md#numerical-development-history) links each implementation and its limits. Per-entry sources distinguish releases such as rsync 3.4.1, OpenSSH 9.9p2, FFmpeg 7.1, Go 1.24.0, fzf 0.60.3 and chip-specific esptool declarations.
 
 ## Current inventory and enforcement
 

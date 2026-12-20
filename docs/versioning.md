@@ -13,27 +13,16 @@ For a plan transition, record the outgoing and incoming goals, what users gain f
 
 The patch-9 carry applies even when the same plan continues. If several rules call for a minor bump in the same release, advance the minor number once.
 
-The v0.7.0-alpha candidate moves from navigating help in Bash to reviewing and reusing edits across Bash and Linux Zsh. Users can save exact options, jump to a literal search result and review ordered Git edits before insertion. These workflows and the protections for existing arguments share one minor increment.
-
-The navigation candidate used `0.6.0-alpha` in VERSION and `v0.6.0-alpha` for its artifacts. The preceding 0.5 release expanded Ubuntu command coverage. The 0.6 release adds a distinct way to navigate and read that help across terminal sizes, including a three-screen workflow, a keyboard scrolling preview and preservation of the reading position during resize. The APT guidance and scenario gallery ship with the same batch. [Five recorded workflows](menu-demo-storyboards.md) · [Resize verification](terminal-resize-review.md#phase-4--verify-the-accepted-changes-together)
-
 ## Proposed targets
 
 A proposed release must change the working program. Eligible changes include a Bash keybinding fix, an improvement to menu performance, and corrections to the option descriptions or literal spellings that the menu displays or inserts. README edits, audit reports, demonstration media, CI changes and test-runner improvements are maintenance. They can accompany a program change and carry no version increment on their own.
 
-The `0.3` series expanded the command help users can find and insert. The first `0.4` batch improves how users open and read that help. It combines per-open reuse of shared value formatting with selectable levels of explanation. The performance-only candidate remained unpublished, so both changes share the first number in the new series, `v0.4.0-alpha`. Skipping unchanged idle frames and shortening serial validation deliver the next step together under `v0.4.1-alpha`. [Verified 0.4 patch](../CHANGELOG.md#version-041---alpha) · [Menu performance plan](ffmpeg-menu-performance-plan.md)
-
-The maintainer selected v0.5.0-alpha for a distinct goal. The 0.4 series improved menu reading and responsiveness. The new series gives Ubuntu users edition-aware package and builtin help and a reference for commands on minimal images. Future performance targets receive numbers in shipping order if their measurements justify inclusion. [Roadmap tasks and dependencies](../ROADMAP.md#remaining-work)
+See the [release series and rationale](completed-development.md#release-and-ci-evidence) and [outstanding candidate decisions](../ROADMAP.md#release-follow-ups). The [current proposals](development-recommendations.md#choose-a-task) have no version assignment. The performance examples below depend on new measurements.
 
 | Proposed release | Change to the working program | Evidence for inclusion |
 | --- | --- | --- |
-| v0.7.0-alpha (local candidate) | Find, save and review options across Bash and Zsh. | [Candidate](release-candidate.md#v070-alpha-local-candidate) · [Release notes](release-notes-v0.7.0-alpha.md) |
-| v0.6.0-alpha (previous) | Navigate help and read option details across terminal sizes. | [Candidate](release-candidate.md#v060-alpha-local-candidate) · [Release notes](release-notes-v0.6.0-alpha.md) |
-| v0.5.0-alpha (previous) | Browse Ubuntu package-manager verbs, builtin topics and applicable shipped and optional command help. | [Accepted handoff](audit-history.md#ubuntu-coverage-handoff-acceptance) · [Exact-package verification](release-candidate.md#v050-alpha-local-candidate) |
 | Unassigned | Make searches and selection changes redraw faster in large menus. | If repeated matching or text wrapping accounts for the delay, measure time from a keypress to the updated screen before and after the change. Confirm that editing a query refreshes the matches, changing selection shows the correct Details, and resizing rewraps the text. [Redraw experiments](ffmpeg-menu-performance-plan.md#deferred-follow-up-on-prose-and-redraws) |
 | Unassigned | Open menus faster for commands whose installed identity must be checked before showing help. | If traces identify redundant discovery work, compare first display time and probe counts on the same fixtures. Verify matching and mismatched executable identities, stale entries and failed probes still produce the expected help or fallback. [Discovery investigation](runtime-architecture.md#optimization-candidates) |
-
-The loading improvement retains serial, full-collection validation. Changes to the loading architecture require a separate decision. Test selection, benchmarks and release checks can proceed in roadmap order independently of the release sequence. [Conditional decisions](../ROADMAP.md#conditional-decisions)
 
 ### Assigning the next number
 

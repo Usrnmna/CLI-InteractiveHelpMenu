@@ -153,4 +153,4 @@ Run `bash update.sh` from a new source directory to update an installation. Edit
 
 ## Further documentation
 
-[All guides](docs/README.md) · [Passive diagnostics](docs/diagnostics.md) · [Profiles and drivers](docs/profiles-and-drivers.md) · [Architecture and validation](docs/development.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+[All guides](docs/README.md) · [Passive diagnostics](docs/diagnostics.md) · [Profiles and drivers](docs/profiles-and-drivers.md) · [Architecture and validation](docs/development.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Development recommendations](docs/development-recommendations.md) · [Completed work](docs/completed-development.md)

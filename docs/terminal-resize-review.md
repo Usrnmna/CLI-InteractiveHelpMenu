@@ -1,6 +1,6 @@
 # Terminal resize tests and visual review
 
-The maintainer accepted the earlier compact header and six resize cases in Phases 1–4. The [original snapshot gallery](terminal-resize-results.md) records that review. The following U3 comparison covers the development checkout.
+The maintainer accepted the earlier compact header and six resize cases in Phases 1–4. The [original snapshot gallery](terminal-resize-results.md) records that review. The U3 comparison below records the later default decision. See [completed development](completed-development.md) for related milestones.
 
 ## U3 narrow navigation comparison
 
@@ -74,7 +74,7 @@ The focused group passed 23 checks each on Resolute (Python 3.14) and Noble (Pyt
 
 The following sequences ran in private tmux sessions with Bash. The [capture results](terminal-resize-results.md) include the observed behavior, controls and visual decisions. The procedure can be replayed as follows. Drive the actual key bindings. Record the pre-resize state, first settled destination frame, and return frame when it provides a distinct observation. Reuse earlier frames for shared starting states. Use the default split layout as a control for the 79-column transition, where the narrow layout is opt-in.
 
-| Case | Actions and dimensions | Automated checks | Frames and human decision |
+| Case | Actions and dimensions | Automated checks | Original review criteria |
 | --- | --- | --- | --- |
 | A · Active search | At 80×24 open `apt install --pur▏ 'graphviz'`. Start a search for `asterisk`. Resize to 79×24 partway through typing and finish the query. Exercise Enter to apply and Esc to abandon in separate passes. | Enter applies the entire query and leaves `--purge` reachable. Esc in search restores the previous filter. Cancelling the menu preserves the quoted operand and caret. | Compare the partial query before and after the width change, then the applied match. Is the difference between editing and applied search visible? |
 | B · Paged Details | Select rsync `--bwlimit=RATE` in Expanded, partway down its units. Shrink 160×40 → 60×16, page through the last explanation, then grow to 160×40. Include a height-only 80×24 → 80×16 pass. | Preserve the option and level. Compare the reachable text to a newly opened menu at the destination geometry. Check the first and final explanations, unit/meaning pairs and column order. Record the first visible phrase across the resize. Line numbers can change when text wraps. | Capture the reading position before, after and at the final explanation. Decide whether the page should keep the same phrase visible after reflow. |
@@ -87,18 +87,14 @@ Existing tests already cover minimum-size recovery, a wrapped pending line, cust
 
 ## Phase 3 · Review the frames and choose development work
 
-For each case, place adjacent full-pane PNGs in a review sheet, at their native aspect ratios. Retain raw cells and dimensions alongside the capture log. Include the case ID, checkout revision and local changes, OS, Bash/tmux versions, command, cursor, layout setting, color mode, keystroke or resize, selected option, filter, level and scroll position. Capture animated transitions with timestamps. Use a single monochrome comparison where color is doing the work of distinguishing focus or sections. Compare stable frames for correctness and use a short burst recording when investigating transient redraws.
+The review used full-pane captures at native aspect ratios. The [capture record](assets/resize-review/phase2/terminal-cells.json) preserves the terminal evidence. Settled Bash/tmux frames establish rendered cells only. Physical dragging, transient flicker and cursor motion remain outside that evidence.
 
-Record automated outcomes separately from what the reviewer can see. A tmux capture establishes rendered cells. A terminal-emulator drag and visual check can establish whether intermediate flicker or cursor motion is distracting in that emulator. Include its name and version with that observation.
-
-| Review point | Evidence | Maintainer response | Next action |
+| Review point | Evidence | Maintainer response | Outcome |
 | --- | --- | --- | --- |
 | Command identity at minimum width | Phase 1 before/after pair above | Keep the compact header | Complete. |
 | A, C, D and E | [Original gallery](terminal-resize-results.md) | Keep the search, summary, list and size-warning behavior | Complete. All 36 replayed frames matched the original terminal cells. |
 | B · Paged Details | [Reading position and grouped rules](terminal-resize-results.md#b-and-f-follow-up) | Keep Details open at the same phrase and group equivalent value rules across command pages | Complete. The maintainer accepted B as shown. |
 | F · Wrapped Bash prompt | [Redraw controls and recovery](terminal-resize-results.md#f-recovery) | Accept the documented Ctrl-L recovery at the Bash prompt | Closed. |
-
-For feedback, record the frame number, what became hard to find, and the desired outcome. Mark the case **keep**, **revise** or **defer**. Put accepted changes and their exact comparison frames in the roadmap. Keep open preferences separate from reproduced defects. Record any architecture decision for explicit approval.
 
 ## Phase 4 · Verify the accepted changes together
 

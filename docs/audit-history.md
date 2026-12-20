@@ -1,12 +1,14 @@
 # Development and audit history
 
-The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
+[Completed development](completed-development.md) · [Reproduction procedures](milestone-checks.md) · [Open roadmap](../ROADMAP.md)
+
+These records describe specific revisions, fixtures and environments. The newest local audits appear first. Earlier results establish the scope checked at the time.
 
 ## U7 list guidance
 
 The [H1a routes](recent-option-usability.md#repeating-the-comparison) ran against `2aa6566` and the development checkout in disposable homes. All 180 selections per version returned identical spellings in the same number of actions, with the same store reads and no writes before emission. Each version covered 36 selections at five screen configurations. In private Bash and Zsh sessions all 12 rsync edits through search, recent options and favourites preserved the quoted suffix and expected cursor. Neither shell executed the command.
 
-All 197 [focused tests](development-recommendations.md#group-verification-by-changed-inputs) passed without skips on each of the three offline targets. [Regression tests](../tests/test_recent_options.py) cover empty and missing rows, stale removal, optional and remapped bindings, Git marks, storage failures and the distinction between saving and removing. The [terminal test](../tests/test_zsh.py) types a literal question mark in a list filter, opens F1, resizes across 79, 60 and 80 columns, recovers the match and checks the Git edit and both stores. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. The only [fingerprint change](numerical-inventory/review.json) was `cli_help/ui.py`, with unchanged empty candidate hints.
+All 197 [focused tests](milestone-checks.md#group-verification-by-changed-inputs) passed without skips on each of the three offline targets. [Regression tests](../tests/test_recent_options.py) cover empty and missing rows, stale removal, optional and remapped bindings, Git marks, storage failures and the distinction between saving and removing. The [terminal test](../tests/test_zsh.py) types a literal question mark in a list filter, opens F1, resizes across 79, 60 and 80 columns, recovers the match and checks the Git edit and both stores. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. The only [fingerprint change](numerical-inventory/review.json) was `cli_help/ui.py`, with unchanged empty candidate hints.
 
 U7 closed on the recorded engineering evidence. First-time reader testing was excluded from scope. The checks establish available actions and resulting edits. Human comprehension was not assessed.
 
@@ -36,9 +38,9 @@ All 69 focused host tests passed without skips. The selection was `test_recent_o
 
 The [applied-filter comparison](menu-cost-measurements.md#p4-applying-unit-filters) used `63c8f64` as the runtime baseline. On the unchanged browser, [the new regression](../tests/test_menu_levels.py) detected extra prose alias work on all three unit searches. The regression sets a complete query in one step. The benchmark types it character by character, so it can have more rows cached before Enter.
 
-The initial [focused selection](development-recommendations.md#group-verification-by-changed-inputs) passed 205 tests on each target. The category sweep then exposed work deferred to later navigation. After adding the unit text checks, all 96 tests in the second selection passed on each target. These selections overlap. The second also covers a reproduced lookup error for long s and dotted or dotless I. The Unicode pattern already recognized those unit words, but lowercasing them could produce a missing dictionary key.
+The initial [focused selection](milestone-checks.md#group-verification-by-changed-inputs) passed 205 tests on each target. The category sweep then exposed work deferred to later navigation. After adding the unit text checks, all 96 tests in the second selection passed on each target. These selections overlap. The second also covers a reproduced lookup error for long s and dotted or dotless I. The Unicode pattern already recognized those unit words, but lowercasing them could produce a missing dictionary key.
 
-- A comparison of [all bundled spellings](development-recommendations.md#u4-jump-to-an-exact-search-result) matched all 6,487 literal queries, 328 additional queries with a trailing `=` removed and 380 unit, prefix and missing-query cases. Each literal jump reached the intended row. The opening resolver, first applied match, exact destination and filtered positions agreed across snapshots.
+- A comparison of [all bundled spellings](milestone-checks.md#u4-jump-to-an-exact-search-result) matched all 6,487 literal queries, 328 additional queries with a trailing `=` removed and 380 unit, prefix and missing-query cases. Each literal jump reached the intended row. The opening resolver, first applied match, exact destination and filtered positions agreed across snapshots.
 - All 6,487 per-row prose alias sets and 876 additional word, phrase, symbol and boundary examples agreed. The [model](../tools/menu_benchmark/parity.py) and [screen](../tools/menu_benchmark/prose/screens.py) captures were byte-identical to the [P3 baseline](#p3-verification), covering 6,501 rows, 640 filter transitions and 24,605 screen records.
 - With the cursor at character 10 of `ffmpeg -ma "output file.mkv"`, both Bash and Zsh applied `bps` after clearing the initial query. Cancellation restored the line and cursor. Accepting the match produced `ffmpeg -b:v "output file.mkv"` at character 12 without execution. Both snapshots agreed.
 - Both configurations validated 76 profiles with 7 default and 55 example drivers. Strict numerical coverage passed 4,426 required records with 93 warnings and 11 informational diagnostics. Only the two modified runtime files needed [new fingerprints](numerical-inventory/review.json). Neither changed the numerical candidate hints.
@@ -74,7 +76,7 @@ The trial missed the 30% opening goal. No runtime, profile or installation chang
 
 The checkout based on `82263ec` combines [filterable favourites](usage.md#filter-either-list), [later Git color advice](usage.md#git-option-controls) and [opt-in recent options](usage.md#recent-options). It leaves the existing candidate and release version unchanged.
 
-All 190 [focused cases](development-recommendations.md#group-verification-by-changed-inputs) passed without skips on each target. The prepared clients included Git 2.53.0 and 2.43.0. The [terminal and pipe probes](../tests/test_git_commit_log_packaged.py) confirmed that the final switch takes precedence, including a reset followed by auto and always followed by never. Both collections validated 76 profiles with 7 default and 55 example drivers.
+All 190 [focused cases](milestone-checks.md#group-verification-by-changed-inputs) passed without skips on each target. The prepared clients included Git 2.53.0 and 2.43.0. The [terminal and pipe probes](../tests/test_git_commit_log_packaged.py) confirmed that the final switch takes precedence, including a reset followed by auto and always followed by never. Both collections validated 76 profiles with 7 default and 55 example drivers.
 
 Before implementation, [list](../tests/test_favourites.py) and [color](../tests/test_git_choices.py) regressions reproduced nine failing subcases. Filtering the 27-entry list now reaches item 13 with four keys instead of thirteen Down presses. The list tests cover 60×16 split and guided screens, 79 and 80 columns, remapped search, stale removal, concurrent changes and Escape restoration.
 
@@ -114,7 +116,7 @@ The development checkout based on `316daaf` combines [Bash reply validation](run
 
 The new [Readline tests](../tests/test_bash_pty.py) reproduced 18 subtest failures before the fix. Each keymap now preserves the midline cursor and quoted Unicode suffix in all 14 cancellation or rejection cases and accepts a complete, successful edit. The [installed Bash test](../tests/test_release_terminal.py) also rejects truncation, a cursor past the end and a failed producer. The targets used Bash 5.3.9 and 5.2.21 with static Zsh 5.9. Bash 4.4 was unavailable.
 
-All 113 [focused tests](development-recommendations.md#group-verification-by-changed-inputs) passed on each target. A separate failure replay exposed a missing class-level skip in the summary count. After correction, all 20 audit, timing and selection cases passed on each target, including the additional regression. A disposable interrupted suite retained exit 143 and the unfinished ID. Incomplete events and focused runs cannot qualify as full verification. [Release tests](../tests/test_release_source.py) used disposable Git trees. The local comparison returned exit 1 for both `0db6250` and `a671753` with the [documented differences](release-candidate.md#compare-the-release-source-with-git).
+All 113 [focused tests](milestone-checks.md#group-verification-by-changed-inputs) passed on each target. A separate failure replay exposed a missing class-level skip in the summary count. After correction, all 20 audit, timing and selection cases passed on each target, including the additional regression. A disposable interrupted suite retained exit 143 and the unfinished ID. Incomplete events and focused runs cannot qualify as full verification. [Release tests](../tests/test_release_source.py) used disposable Git trees. The local comparison returned exit 1 for both `0db6250` and `a671753` with the [documented differences](release-candidate.md#compare-the-release-source-with-git).
 
 Both collections validated 76 profiles with 7 default and 55 example drivers. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. Only the Bash source fingerprint changed in the [review](numerical-inventory/review.json). No numerical option hints changed.
 
@@ -134,13 +136,13 @@ Each completed stream matched a fresh `--compare` preflight before the results w
 
 ## Git color choices, startup and fzf selection
 
-The [V4, P2 and T1 milestone](development-recommendations.md#group-verification-by-changed-inputs) starts from `0db6250`. It leaves the v0.7.0-alpha packages unchanged. The [Git probes](../tests/test_git_commit_log_packaged.py) use a private one-commit repository with the pager and decoration disabled. Default decoration adds a terminal-only reference name that would confound byte comparisons. On Git 2.43.0 and 2.53.0 the bare flag and `always` colored both streams, `auto` colored only the terminal and `never` colored neither. Later color switches took precedence in every case.
+The [V4, P2 and T1 milestone](milestone-checks.md#group-verification-by-changed-inputs) starts from `0db6250`. It leaves the v0.7.0-alpha packages unchanged. The [Git probes](../tests/test_git_commit_log_packaged.py) use a private one-commit repository with the pager and decoration disabled. Default decoration adds a terminal-only reference name that would confound byte comparisons. On Git 2.43.0 and 2.53.0 the bare flag and `always` colored both streams, `auto` colored only the terminal and `never` colored neither. Later color switches took precedence in every case.
 
 The [startup comparison](menu-cost-measurements.md#p2-discovery-imports) runs separately from the test workloads. The [fzf pilot](test-selection-plan.md#fzf-selection) checks a bounded profile change. Shared runtime and verification changes still require the ordinary full matrix.
 
 ### Final V4, P2 and T1 offline runs
 
-The [focused set](development-recommendations.md#group-verification-by-changed-inputs) passed all 138 tests on each target. Separately, all 14 shell cases passed with dynamically linked Zsh 5.9 on the host. Bash Readline and Zsh ZLE both inserted the four reviewed spellings before quoted Unicode operands and restored the original line and cursor on cancellation. The tests checked that the pending command never ran.
+The [focused set](milestone-checks.md#group-verification-by-changed-inputs) passed all 138 tests on each target. Separately, all 14 shell cases passed with dynamically linked Zsh 5.9 on the host. Bash Readline and Zsh ZLE both inserted the four reviewed spellings before quoted Unicode operands and restored the original line and cursor on cancellation. The tests checked that the pending command never ran.
 
 The December 18–19 local verification used the prepared offline packages, static Zsh 5.9 and one unsharded run per target. Each target used identical snapshot bytes and modes for the manual fzf selection, selector explanation, opt-in execution and full run. Snapshot digest prefixes include the target-specific fixtures. The results below were recorded after the runs.
 
@@ -156,7 +158,7 @@ Both collections validated 76 profiles with 7 default and 55 example drivers. St
 
 ## Exact search and saved option feedback
 
-The v0.7.0-alpha milestone starts from `e8a7756`. It includes [U4, U5 and R1](development-recommendations.md#group-verification-by-changed-inputs). The [literal search replay](development-recommendations.md#u4-jump-to-an-exact-search-result) loaded 76 profiles as data. In 1,593 of 6,487 cases the first highlighted spelling differed from the requested one, across 73 command paths. The explicit jump crossed categories in 498 cases. All 6,487 ended on the requested row. First-match ranking stayed unchanged.
+The v0.7.0-alpha milestone starts from `e8a7756`. It includes [U4, U5 and R1](milestone-checks.md#group-verification-by-changed-inputs). The [literal search replay](milestone-checks.md#u4-jump-to-an-exact-search-result) loaded 76 profiles as data. In 1,593 of 6,487 cases the first highlighted spelling differed from the requested one, across 73 command paths. The explicit jump crossed categories in 498 cases. All 6,487 ended on the requested row. First-match ranking stayed unchanged.
 
 In private Bash and Zsh terminals, applying `/--force` from `rsync ` highlighted `--delete-missing-args`. Pressing `e` or Down took one key in this example. Both paths inserted the same spelling with the cursor after the separator before a quoted Unicode operand. Escape after a jump preserved the line and cursor. No target executed. A first test cleanup deleted the existing separator. Moving left over the separator before deleting the inserted flag restored the original fixture for the second path.
 
@@ -166,11 +168,11 @@ The two reviewed runtime fingerprints changed for navigation and persistence. Ne
 
 ### Focused verification
 
-The [shared selection](development-recommendations.md#group-verification-by-changed-inputs) ran the same 237 IDs in order on all three targets with static Zsh 5.9. Each passed 236 and skipped the Windows-only probe. Host, Noble Python 3.10 and Noble Python 3.12 took 315.231, 323.180 and 312.611 seconds respectively. The [candidate record](release-candidate.md#v070-alpha-local-candidate) identifies the separate local handoff for the full offline matrix and installed packages.
+The [shared selection](milestone-checks.md#group-verification-by-changed-inputs) ran the same 237 IDs in order on all three targets with static Zsh 5.9. Each passed 236 and skipped the Windows-only probe. Host, Noble Python 3.10 and Noble Python 3.12 took 315.231, 323.180 and 312.611 seconds respectively. The [candidate record](release-candidate.md#v070-alpha-local-candidate) identifies the separate local handoff for the full offline matrix and installed packages.
 
 ## Edit safeguards and shell integration
 
-The [E1–E3 milestone](development-recommendations.md#edit-safeguards) starts from `49be24c`. Before the changes, private Bash and Zsh sessions reproduced both the delimiter replacement and the stranded Git count. The pending lines were inspected without submitting them. The [shell regressions](../tests/test_zsh.py) use inert commands and execution markers, check the unchanged character cursor and numbered scrollback on refusal, and retain the ordinary prefix completion as a control.
+The [E1–E3 milestone](milestone-checks.md#edit-safeguards) starts from `49be24c`. Before the changes, private Bash and Zsh sessions reproduced both the delimiter replacement and the stranded Git count. The pending lines were inspected without submitting them. The [shell regressions](../tests/test_zsh.py) use inert commands and execution markers, check the unchanged character cursor and numbered scrollback on refusal, and retain the ordinary prefix completion as a control.
 
 A model survey used the supplied driver collection, all 76 bundled profiles and an inert identity callback. For each shell mode it placed the cursor at all three positions on `--` before a tab and a quoted Unicode word, yielding 228 refusals before lookup. For every other row, it used the bare name followed by whitespace and a quoted value. All 3,567 required separate forms preserved the line on same-row acceptance and refused a different row. The other 2,918 rows claimed no separate value. These checks exercise declared syntax only. The two literal 7-Zip delimiters are covered by the marker checks.
 
@@ -180,11 +182,11 @@ The first focused pass exposed four cases on each target. The FFmpeg check now d
 
 The [numerical review](numerical-inventory/review.json) retained all 4,426 required records, 93 warnings and 11 informational messages. The 21 edited profile rows changed only quoting guidance. Candidate hints remained unchanged. Both configurations validated 76 profiles with seven or 55 drivers.
 
-The corrected [initial selection](development-recommendations.md#combined-edit-verification) passed the same 299 unique tests in the same order with no skips on all three targets. Host, Noble Python 3.10 and Noble Python 3.12 reported 309.388, 327.933 and 309.532 seconds respectively. This selection included the affected profile inventories and terminal rendering checks. Ignored local evidence is under `tests/reports/e123-JbPNGhx6/`, with the final focused logs in `render/`.
+The corrected [initial selection](milestone-checks.md#combined-edit-verification) passed the same 299 unique tests in the same order with no skips on all three targets. Host, Noble Python 3.10 and Noble Python 3.12 reported 309.388, 327.933 and 309.532 seconds respectively. This selection included the affected profile inventories and terminal rendering checks. Ignored local evidence is under `tests/reports/e123-JbPNGhx6/`, with the final focused logs in `render/`.
 
 The first full run found two tests that used `--` before a quoted value as an editable placeholder. All 115 subcase errors per target came from those fixtures. [PlatformIO](../tests/test_operations_manual_inventories.py) now checks refusal in eight combinations of executable, route and global selector, then inserts at an empty position. The [workflow corpus](../tests/test_workflow_baseline.py) checks refusal separately and exercises 107 literal insertions with the cursor inside `--part`. The runtime and fixture manifests stayed fixed. A retry started with only the first test corrected was stopped and excluded from the results.
 
-The additional 19 tests across both modules passed on all three targets with identical ordered IDs and no skips (`workflow/`). Together the two [focused groups](development-recommendations.md#combined-edit-verification) covered 318 distinct cases per target.
+The additional 19 tests across both modules passed on all three targets with identical ordered IDs and no skips (`workflow/`). Together the two [focused groups](milestone-checks.md#combined-edit-verification) covered 318 distinct cases per target.
 
 ### Final E1–E3 offline runs
 
@@ -202,11 +204,11 @@ The 1,257 checkout files matched by path, mode and content before and after the 
 
 ## Favourites and Linux Zsh
 
-The [combined L2 and L4 milestone](development-recommendations.md#favourites-and-linux-zsh) starts from `1d52d20`. [Favourites tests](../tests/test_favourites.py) checked explicit persistence, changed ordering, missing flags, remaps, search, review previews and storage failures. [Shell tests](../tests/test_zsh.py) used private tmux servers to verify the Readline and ZLE buffers after selecting `rsync --archive` before a quoted operand. The Zsh checks also covered Emacs and Vi insertion bindings, Ctrl-C, resize through 59×15, numbered history, invalid responses and startup registration in temporary homes.
+The [combined L2 and L4 milestone](milestone-checks.md#favourites-and-linux-zsh) starts from `1d52d20`. [Favourites tests](../tests/test_favourites.py) checked explicit persistence, changed ordering, missing flags, remaps, search, review previews and storage failures. [Shell tests](../tests/test_zsh.py) used private tmux servers to verify the Readline and ZLE buffers after selecting `rsync --archive` before a quoted operand. The Zsh checks also covered Emacs and Vi insertion bindings, Ctrl-C, resize through 59×15, numbered history, invalid responses and startup registration in temporary homes.
 
 The offline targets used the same Ubuntu `zsh-static` 5.9-8ubuntu3 executable (SHA-256 prefix `6121c685c48c`) via `ZSH_TEST_BINARY`. The seven shell tests also passed on the host with the standard dynamically linked Zsh package of that version. Its modules were loaded from a temporary package extraction. Neither run qualified third-party shell frameworks or other platforms.
 
-The [focused suite](development-recommendations.md#combined-shell-verification) passed all 181 tests with the same ordered IDs and no skips on each target. Host, Noble Python 3.10 and Noble Python 3.12 reported 154.006, 165.629 and 156.367 seconds respectively. The initial lifecycle check exercised an unchanged update. The final suite also replaces the widget and checks the startup file and saved data byte for byte. Ignored evidence is under `tests/reports/l24-BkqH78kb/`.
+The [focused suite](milestone-checks.md#combined-shell-verification) passed all 181 tests with the same ordered IDs and no skips on each target. Host, Noble Python 3.10 and Noble Python 3.12 reported 154.006, 165.629 and 156.367 seconds respectively. The initial lifecycle check exercised an unchanged update. The final suite also replaces the widget and checks the startup file and saved data byte for byte. Ignored evidence is under `tests/reports/l24-BkqH78kb/`.
 
 The [numerical review](numerical-inventory/review.json) covers the ZLE adapter and favourites module alongside the changed runtime, inventory script and CI configuration. Strict validation retained 4,426 of 4,426 required records, 93 warnings and 11 informational messages. Both configurations passed with 76 profiles and either seven or 55 drivers.
 
@@ -226,11 +228,11 @@ The 1,257 checkout files matched by path, mode and content before and after test
 
 ## Diagnostics and collection management
 
-The [L1 and L3 milestone](development-recommendations.md#diagnostics-and-collection-management) uses `0ab07b0` as its baseline. Eleven synthetic doctor and explain cases produced byte-identical default and explicit JSON compared with the previous default. Text mode preserved their exit statuses. The [diagnostic tests](../tests/test_context_diagnostics.py) cover errors, optional tools, redaction and control characters. [Cache checks](../tests/test_module_freshness.py) cover expiry and unverified identity. A [private Bash binding](../tests/test_workflow_review_terminal.py) preserved terminal cells, a quoted Unicode suffix, cursor and history without executing the pending line.
+The [L1 and L3 milestone](milestone-checks.md#diagnostics-and-collection-management) uses `0ab07b0` as its baseline. Eleven synthetic doctor and explain cases produced byte-identical default and explicit JSON compared with the previous default. Text mode preserved their exit statuses. The [diagnostic tests](../tests/test_context_diagnostics.py) cover errors, optional tools, redaction and control characters. [Cache checks](../tests/test_module_freshness.py) cover expiry and unverified identity. A [private Bash binding](../tests/test_workflow_review_terminal.py) preserved terminal cells, a quoted Unicode suffix, cursor and history without executing the pending line.
 
 [Disposable collections](../tests/test_collection.py) compared proposed overrides with selected sources and exercised stale reviews, missing directories, locked collections, preview refusal and changes between preview and restore. Explicit restoration preserved the selected bytes. The [numerical review](numerical-inventory/review.json) refreshed source fingerprints for `collection.py`, `diagnostics.py` and `main.py`. Strict validation retained 4,426 of 4,426 required records, 93 warnings and 11 informational messages. Configuration checks passed with 76 profiles, seven default drivers and 55 with examples.
 
-The [shared focused selection](development-recommendations.md#shared-verification) passed all 173 unique tests in the same order without skips on every target. Test times were 33.940 seconds on the host, 39.466 on Noble Python 3.10 and 34.803 on Noble Python 3.12. Local logs are under `tests/reports/l1-CznlABzV/`.
+The [shared focused selection](milestone-checks.md#shared-verification) passed all 173 unique tests in the same order without skips on every target. Test times were 33.940 seconds on the host, 39.466 on Noble Python 3.10 and 34.803 on Noble Python 3.12. Local logs are under `tests/reports/l1-CznlABzV/`.
 
 ### Final L1 and L3 offline runs
 
@@ -248,7 +250,7 @@ Before and after the matrix, the 1,253 checkout files matched by path, mode and 
 
 ## Coordinated Git milestone
 
-The [V1–V3 batch](development-recommendations.md#coordinated-git-milestone) is based on `a733b29`. The two bundled command paths share the existing [context and edit boundary](runtime-architecture.md#1-one-alt-h-request). No edits to declarations, argument grammar, Bash response fields, Ubuntu inventories or discovery inputs were needed. Custom replacements and inspection previews retain ordinary navigation.
+The [V1–V3 batch](milestone-checks.md#coordinated-git-milestone) is based on `a733b29`. The two bundled command paths share the existing [context and edit boundary](runtime-architecture.md#1-one-alt-h-request). No edits to declarations, argument grammar, Bash response fields, Ubuntu inventories or discovery inputs were needed. Custom replacements and inspection previews retain ordinary navigation.
 
 | Capability | Evidence and limits |
 | --- | --- |
@@ -260,11 +262,11 @@ The [resolver and menu tests](../tests/test_git_choices.py) check switch boundar
 
 The [numerical source review](numerical-inventory/review.json) added `git_choices.py` and reconciled the fingerprints for the loader, entry point, UI and inventory script. The strict check retained 4,426 complete records out of 4,426 required, 93 warnings and 11 informational messages. Both collections passed with 76 profiles, seven default drivers and 55 with the examples.
 
-The [shared focused selection](development-recommendations.md#consolidated-verification) discovered the same 242 unique IDs in order on each target. Each passed 241 with only the Windows probe skipped. Host, Noble Python 3.10 and Noble Python 3.12 took 354.538, 367.217 and 351.391 test seconds respectively. These runs used the initial relationship rendering. The 15 targeted reruns above used the corrected rendering.
+The [shared focused selection](milestone-checks.md#consolidated-verification) discovered the same 242 unique IDs in order on each target. Each passed 241 with only the Windows probe skipped. Host, Noble Python 3.10 and Noble Python 3.12 took 354.538, 367.217 and 351.391 test seconds respectively. These runs used the initial relationship rendering. The 15 targeted reruns above used the corrected rendering.
 
 ### Final V1–V3 offline runs
 
-The [consolidated strategy](development-recommendations.md#consolidated-verification) used one ordinary unsharded `bash tests/run.sh` per target. The three offline runs proceeded concurrently. The longest reported test time was 52 minutes 48 seconds. Full verification required three target runs, saving six compared with separate matrices for each feature. Setup, focused checks and the targeted rendering reruns are separate from the times below.
+The [consolidated strategy](milestone-checks.md#consolidated-verification) used one ordinary unsharded `bash tests/run.sh` per target. The three offline runs proceeded concurrently. The longest reported test time was 52 minutes 48 seconds. Full verification required three target runs, saving six compared with separate matrices for each feature. Setup, focused checks and the targeted rendering reruns are separate from the times below.
 
 | Target | Ubuntu | Python | Git | Passed | Failures or errors | Skipped | Test seconds | Exit |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -404,7 +406,7 @@ Each target ran the same 2,103 unique test IDs. Removing the six new passing AWS
 
 At `34e268a`, a private Bash/tmux session opened bundled rsync with the cursor between two spaces before a quoted operand. After `/zz` and Escape, Comparison replaced Transfer. The split view highlighted `--checksum` in place of `--archive`. This occurred at 60×16, 79×24, 80×24 and 100×24 with the narrow preview disabled and enabled. Summary motion was disabled for cell comparisons.
 
-With [S2](development-recommendations.md#s2-search-cancellation), the opening and search frames matched the baseline in all eight cases. The first Escape restored every opening cell. The second restored the pending command and character cursor without executing the command. The local captures are in `tests/reports/s2-c6tnVkP6/`.
+With [S2](milestone-checks.md#s2-search-cancellation), the opening and search frames matched the baseline in all eight cases. The first Escape restored every opening cell. The second restored the pending command and character cursor without executing the command. The local captures are in `tests/reports/s2-c6tnVkP6/`.
 
 Five focused [menu](../tests/test_menu_levels.py) and [terminal](../tests/test_terminal_screen.py) regressions passed on each of the three local targets. They cover the S1 highlight, a remapped search key, clearing and replacing an applied filter, no results, category focus after growing from 79 to 80 columns, the final page and Ctrl-C. In Expanded, cancelling after shrinking through 80 and 79 columns to 60×16 matched an uninterrupted resize from 160×40. The same bandwidth phrase remained visible, Space paged forward and Enter inserted `=` before a quoted Unicode operand.
 
@@ -426,9 +428,9 @@ All three logs contained the same 2,097 unique test IDs in the same order. Remov
 
 ## S1 initial option selection
 
-The change based on `9a12029` affects the opening highlight in [Browser](../cli_help/ui.py). The [selection survey](development-recommendations.md#reproduce-the-selection-survey) found 0 differences across 2,746 literal and 321 equals-form names after the change, down from 537 and 71 respectively. The numerical inventory identified a single stale source fingerprint for `cli_help/ui.py`. Review confirmed the selector reads existing filtered rows without changing numerical facts, formatting or search. Only that fingerprint changed.
+The change based on `9a12029` affects the opening highlight in [Browser](../cli_help/ui.py). The [selection survey](milestone-checks.md#reproduce-the-selection-survey) found 0 differences across 2,746 literal and 321 equals-form names after the change, down from 537 and 71 respectively. The numerical inventory identified a single stale source fingerprint for `cli_help/ui.py`. Review confirmed the selector reads existing filtered rows without changing numerical facts, formatting or search. Only that fingerprint changed.
 
-Before and after the change, private Bash/tmux sessions displayed all four [S1 examples](development-recommendations.md#s1-initial-option-selection) at 80×24, 79×24, 60×16 and 100×24 with the narrow preview disabled and enabled. All 32 updated frames showed the intended option. Cancellation preserved the line, quoted Unicode suffix and cursor. The new terminal regression also accepts `--bwlimit=` after reopening at minimum size and checks that the pending command never ran.
+Before and after the change, private Bash/tmux sessions displayed all four [S1 examples](milestone-checks.md#s1-initial-option-selection) at 80×24, 79×24, 60×16 and 100×24 with the narrow preview disabled and enabled. All 32 updated frames showed the intended option. Cancellation preserved the line, quoted Unicode suffix and cursor. The new terminal regression also accepts `--bwlimit=` after reopening at minimum size and checks that the pending command never ran.
 
 Focused checks ran on Ubuntu 26.04.1 with Python 3.14.4 and Ubuntu 24.04.5 with Python 3.10.20 and 3.12.3. Each target passed 113 tests with one Windows-only skip. The selection covered core edits, menu rendering, the new terminal regression, numerical presentation and the functional matrix.
 
@@ -693,6 +695,65 @@ Both 0.4 candidates checked 1,003 packaged inputs against their frozen Git sourc
 | v0.4.1-alpha | `cced50757a53612860d34bbcd77b0f2e0d99d0f0`. Idle redraw suppression and faster serial profile validation were included together in the local patch candidate. Each target recorded 1,890 passes and one Windows-only skip. Installed-menu and historical-upgrade checks passed on all three targets. [Patch verification](release-candidate.md#v041-alpha-local-candidate) · [Combined performance verification](menu-cost-measurements.md#combined-offline-verification) |
 
 Publication was skipped for both candidates. If publication resumes with authorization, confirm hosted Linux and documentation checks on the verified commit, create the matching annotated tag, publish the prerelease from a draft and compare the downloads byte for byte with the tested files. [CI scope](development.md#continuous-integration) · [Publication procedure](releases.md#release-provenance-and-publication)
+
+## Published v0.6.0-alpha and documentation CI
+
+- The published v0.6.0-alpha prerelease tag resolves to `7b2b9c5`, which matches all 1,228 packaged source hashes in `dist/candidate-v0.6.0-alpha/BUILD-INFO.json`. The release body matches the prepared notes, and all eleven public downloads are byte-identical to the first build. The roadmap is itself packaged, so later roadmap edits belong to a later source snapshot. [Published prerelease](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha) · [Local verification record](release-candidate.md#v060-alpha-local-candidate)
+- At `7b2b9c5` all three Linux test jobs passed (Python 3.10, 3.12 and 3.14). The tag workflow finished with a failure because the documentation job stopped before its retry. Lychee reported 27 GitHub HTTP 503s, 90 timeouts and 20 cached errors for URLs also listed as timeouts. The separate `main` workflow passed all three Linux jobs and documentation links at the same commit. [Tag workflow](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/actions/runs/46092894464) · [Main workflow](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/actions/runs/46092727284)
+  - The revised retry rule accepts the tagged report. The Podman and OpenSSH guides cite verified upstream files at the original revisions. A local recheck of the 99 distinct affected URLs passed 91 after the bounded retry. Eight Ubuntu Noble manual pages still timed out locally. On `afcd4ee`, the hosted retry ran and recorded zero timeouts. Across 3,314 link occurrences, 39 initial GitHub HTTP 503s fell to nine after retry. The anonymous Contents API returned HTTP 403 rate-limit errors for all six plain file links. Three line references required successful page checks. A subsequent authenticated API check confirmed all nine targets, including the cited lines. The hosted documentation job exited with status 2. [Documentation job](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/actions/runs/46098927992/job/140836677232)
+  - CI now supplies its read-only token to the Contents API after repeated GitHub source-page 503s. A local replay of the two hosted reports verified all nine remaining URLs at their linked revisions, including three line references across eight distinct files. The replay used live public API responses. See the [hosted follow-up](../ROADMAP.md#earlier-releases-and-ci).
+  - The retry tests capture simulated GitHub Actions annotations. All 22 retry tests passed locally with zero annotations in the test output. A separate invocation of the documentation checker with a failing report emitted a warning and an error, wrote a failed job summary and exited with status 1.
+
+## Earlier validation and documentation refresh
+
+Earlier functional validation used Ubuntu 24.04 under WSL with Bash 5.2.21 and
+Python 3.12.3. The suite covered real Bash pseudoterminal interactions,
+discovery, drivers, manual import, bulk scans, review forms, installation,
+updates, conflict review, native release packaging, and verified release updates.
+Deterministic mutation and merge cases were included. Bash syntax, static profiles,
+keybindings, and the supplied third-party driver collection were also validated.
+
+The [expanded compatibility matrix](compatibility.md#recorded-validation) records
+the dated live results and remaining limits. Docker CLI and Compose help were
+checked using extracted Ubuntu packages. The tests required no running Docker
+daemon. A real Bash test also verified AWS suffix-help routing, cancellation,
+and insertion with instrumented executables that record any action dispatch.
+The [Ubuntu and Python test results](compatibility.md#ubuntu-and-python-test-results)
+record the local and hosted full-suite outcomes for each matrix entry.
+
+The configuration and documentation refresh on 2026-10-23 ran the complete
+Linux suite through `tests/functional_review.py --suite documentation-refresh`.
+Of 438 tests, 437 passed and one Windows-only probe test was skipped. All eight
+preflights passed, and release-input fingerprints remained stable throughout
+the run. The environment used Python 3.12.3, Bash 5.2.21, tmux 3.4, and GCC 13.3.0.
+The runtime and fixtures matched that suite. Separate media, link and package checks
+covered the final documentation and capture-tool inputs.
+
+The same refresh checked 55 Bash examples for syntax, parsed three JSON examples,
+exercised manual import and configuration in a temporary home, and verified
+24 ignore-rule cases. All 19 maintained Markdown documents and six Mermaid
+diagrams rendered locally. All four terminal assets were regenerated. Unchanged
+views retain identical bytes. This local verification does not establish a
+GitHub-hosted run or a fresh live third-party compatibility result. Local reports
+are retained under `tests/reports/documentation-refresh-2026-10-23/` and media
+provenance under `tests/reports/readme-media/`. Neither is a source-package input.
+
+Live rendering also succeeded for an installed `git-commit` page and the local
+roff fixture in both plain and gzip-compressed form.
+
+A bounded live scan inventoried 1,040 `/usr/bin` executable names and selected
+seven executables, `cp`, `ffmpeg`, `gcc`, `git`, `npm`, `pip`, and `sed`. Five profile/driver
+pairs were generated. GCC exceeded the source limit and npm supplied no usable
+option declarations. Four generated profiles were marked for review, including
+wrapped-prose false positives. This establishes report classification and
+loadable output for those installed manuals. Coverage was limited to the selected programs.
+A separate bounded scan generated Git root, `add`, and `am` profiles. All eight
+generated profiles across both scans loaded and passed literal insertion checks
+without invoking target commands or additional help discovery.
+
+A read-only smoke check also opened the existing live report containing 1,040
+records, listed its six unresolved entries, and validated all five generated
+profile/driver drafts without modifying the collection.
 
 ## Reading the evidence
 

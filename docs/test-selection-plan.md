@@ -1,16 +1,12 @@
-# Plan for shorter local test runs
+# Local test selection and timing evidence
 
-Use repeatable focused commands and the timed full-suite baseline to identify expensive checks. Then reduce measured duplicate work and validate test selection against the full suite. The local impact map covers iproute2, yq and [fzf](#fzf-selection). [Test duration history](audit-history.md#test-duration-and-repository-workflow) · [Offline runner](../tests/run_sandbox.py) · [Full suite](../tests/run.sh)
+Use the [sandbox runner](development.md#isolated-local-debugging) to inspect or execute [impacted tests](#4-add-explicit-selection-for-local-audits) for iproute2, yq and [fzf](#fzf-selection). Use full discovery for uncertain scope. Final audits still require the [ordinary offline suite](../ROADMAP.md#how-to-audit-a-batch).
 
-## Phase status and gates
+[Result reuse](#5-reuse-green-results-only-after-selection-works) remains a proposal. Reopen it only if timing shows a material cost after selection. See [conditional decisions](../ROADMAP.md#conditional-decisions) for local and hosted criteria.
 
-| Phase | Local workflow | Completion criterion |
-| --- | --- | --- |
-| 1 · Focused edit loop | Available now | Run the named family and shared checks during editing. Full offline verification remains the batch gate. |
-| 2 · Timing | Complete | Paired timed and ordinary runs match in discovery order, outcomes, fixture results and exit status on all three targets. |
-| 3 · Reduce duplicate work | Complete | Measure candidates independently, compare sharded and unsharded coverage, then verify retained changes against Phase 2 on the complete offline matrix. |
-| 4 · Local selection | Complete | Report-only selection and opt-in execution passed both pilot checkpoints and the combined offline matrix. [Results](#phase-4-pilot-evidence) |
-| 5 · Result reuse | Conditional on validated selection and remaining cost | Demonstrate complete invalidation and equivalent outcomes for one bounded group before offering opt-in reuse. |
+## Measurement history
+
+The first four phases established the [focused workflow](#1-shorten-the-edit-loop-with-the-current-runner), [paired timing baseline](#paired-baseline-results), [verified reductions in repeated work](#full-offline-verification) and [selector evidence](#phase-4-pilot-evidence). See [completed development](completed-development.md) for the broader history.
 
 ## Baseline
 

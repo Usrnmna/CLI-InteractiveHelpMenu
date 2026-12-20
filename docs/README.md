@@ -97,7 +97,9 @@ Start with the [project roadmap](../ROADMAP.md#remaining-work) for remaining tas
 
 | Contributor question | Guide |
 | --- | --- |
-| How can maintainers and agents reproduce review findings and evaluate proposed changes? | [Development recommendations and verification steps](development-recommendations.md) |
+| Which changes need a decision? | [Current recommendations and security defaults](development-recommendations.md) |
+| What was completed and how was it verified? | [Phase and milestone summaries](completed-development.md) · [Reproduction procedures](milestone-checks.md) · [Audit results](audit-history.md) |
+| How can a change be tested locally? | [Development guide and verification recipes](development.md#verification-recipes) |
 | What happens between Alt-H and the return to the shell? | [Runtime data flow](runtime-architecture.md) |
 | What enters a sandbox, source archive or Git diff? | [Repository configuration](development.md#repository-configuration) and [source package contents](releases.md#build-from-source) |
 | How should a family audit be verified? | [Batch procedure](development.md#auditing-command-help) and [fixture provenance](../tests/fixtures/help/README.md) |

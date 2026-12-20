@@ -1,6 +1,6 @@
 # Numerical description implementation inventory
 
-The inventory reconciles bundled options, discovery fixtures and route declarations with their source-specific reviews. For everyday use of numerical help, see [browser controls](../usage.md#browser-controls). For the wider project, see the [command-help audit history](../audit-history.md).
+The inventory reconciles bundled options, discovery fixtures and route declarations with their source-specific reviews. For everyday use of numerical help, see [browser controls](../usage.md#browser-controls). For the wider project, see the [completed development index](../completed-development.md) and [audit history](../audit-history.md).
 
 ## Current enumeration and counting rules
 
@@ -19,7 +19,7 @@ The inventory reconciles bundled options, discovery fixtures and route declarati
 
 These populations overlap. A declared route establishes how help is requested. A fixture establishes what its captured or synthetic text contains. Neither establishes every option available in an installed edition. The 942 original authored records are the baseline for the manual revisits. [Bundled expansion by family](../audit-history.md#bundled-menu-progress)
 
-## Prioritized implementation work
+## Numerical development history
 
 | Development phase | Finding and outcome | Detailed evidence |
 | --- | --- | --- |

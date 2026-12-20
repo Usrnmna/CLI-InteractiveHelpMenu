@@ -1,6 +1,6 @@
 # Source architecture, validation, and compatibility evidence
 
-[Project overview](../README.md) · [Documentation index](README.md)
+[Project overview](../README.md) · [Documentation index](README.md) · [Current proposals](development-recommendations.md) · [Completed development](completed-development.md)
 
 Commands in this guide are run from the repository root unless stated otherwise.
 
@@ -48,12 +48,24 @@ their execution checks, and the optional regeneration dependencies.
 | [cli_help/ui.py](../cli_help/ui.py), [cli_help/menu_units.py](../cli_help/menu_units.py) | Three-level curses browser, category labels and full titles, unit-aware search, navigation and key bindings |
 | [cli_help/value_semantics.py](../cli_help/value_semantics.py), [cli_help/presentation.py](../cli_help/presentation.py) | Shared numerical contract validation, pure explanation formatting and accessible list/details/search text |
 | [cli_help/authoring.py](../cli_help/authoring.py) | Numerical metadata preservation and review of potentially stale declarations across authoring workflows |
-| [cli_help/main.py](../cli_help/main.py) | Terminal attachment and Bash response protocol |
+| [cli_help/main.py](../cli_help/main.py) | Terminal attachment and Bash and Zsh response protocol |
 | [profiles/](../profiles/) | Editable command documentation |
 | [config/keys.example.json](../config/keys.example.json) | Complete browser key configuration example |
 | [config/drivers.example/](../config/drivers.example/) | Loadable third-party compatibility drivers |
-| [tests/](../tests/) | Core contracts and actual Bash pseudoterminal interactions |
+| [tests/](../tests/) | Core contracts and Bash and Zsh pseudoterminal interactions |
 | [tools/capture_readme_media.py](../tools/capture_readme_media.py) | Actual PTY captures, public terminal media, and local capture provenance |
+
+### Maintenance boundaries
+
+| Component | Focus when touching this code |
+| --- | --- |
+| [discovery.py](../cli_help/discovery.py) | Keep source recognition, association, merging and caching distinguishable. Follow existing provider-specific readers when a format has its own grammar. Verify generic fallbacks against neighboring tools. |
+| [ui.py](../cli_help/ui.py) | Keep selection and search state in the browser. Share navigation decisions where both layouts behave alike. Check compact and split rendering separately. |
+| [value_semantics.py](../cli_help/value_semantics.py) | Retain one source of numerical validation and formatting. Exercise display, search, import and review paths when a rule changes. |
+
+Prefer small changes alongside the relevant feature. Preserve unrelated behavior and existing public interfaces. Review any proposed change to module ownership or architecture separately.
+
+### Validation environment
 
 Run validation from Linux x86_64 or WSL with Bash, Python 3.10 or newer, GCC,
 Git, Zsh 5.9+ and tmux installed. GCC, Git, and tmux are test dependencies; installed runtime
@@ -214,8 +226,7 @@ customized Readline configuration, command version, or help format.
 
 ## Favourites and shell integration
 
-The [coordinated L2 and L4 checks](development-recommendations.md#favourites-and-linux-zsh)
-combine [storage and menu tests](../tests/test_favourites.py) with
+Verify favourites using [storage and menu tests](../tests/test_favourites.py) with
 [native ZLE and Bash tests](../tests/test_zsh.py). Zsh tests select `ZSH_TEST_BINARY`
 or find `zsh` or `zsh-static` on PATH. Use an absolute path to a trusted Zsh 5.9+
 binary for isolated verification. Existing test images may need rebuilding or
@@ -224,14 +235,13 @@ unverified. New sandbox images and Linux CI install both. Private tmux sessions
 capture the actual editor buffer and character cursor, including cancellation
 and insertion after resize. The test installer uses a temporary home.
 
-The [E1–E3 checks](development-recommendations.md#edit-safeguards) also compare
+Editor regression checks also compare
 numbered scrollback, buffers, character offsets and execution markers with the
 default and remapped shortcuts. They share a private favourites file across
 three fresh shells. The [update tests](../tests/test_update.py) simulate a
 Bash-only manifest without the shell field or Zsh and favourites files.
 
-For [U6, V5 and H1a](development-recommendations.md#group-verification-by-changed-inputs),
-include [recent option checks](../tests/test_recent_options.py) with the menu,
+For list, search or reviewed-value changes, include [recent option checks](../tests/test_recent_options.py) with the menu,
 [Git choices](../tests/test_git_choices.py) and packaged Git cases. Verify the
 actual response bytes before checking the file in an isolated state directory.
 Use synthetic operands. Inspect both files and passive diagnostics, including
@@ -242,8 +252,7 @@ one complete run per target.
 
 ## Context, diagnostics, and module freshness regressions
 
-The [shared L1 and L3 checks](development-recommendations.md#shared-verification)
-cover both report formats, selected and proposed overrides, and preview versus
+Diagnostic and recovery checks cover both report formats, selected and proposed overrides, and preview versus
 restore. [Collection tests](../tests/test_collection.py) compare directory
 contents before and after passive requests and exercise stale snapshots.
 [Terminal tests](../tests/test_workflow_review_terminal.py) use a private Bash
@@ -367,7 +376,7 @@ JSON Lines editions in the source manifest. Store raw image downloads, fixture
 payloads, build copies and transcripts under the ignored output directories.
 The Git and package exclusions also cover temporary `cli-help-provider-*` and
 `cli-help-priority-*` directories created beneath maintained paths.
-The [candidate checklist](../ROADMAP.md#remaining-work) groups repository checks
+The [candidate handoff](../ROADMAP.md#local-v070-alpha-candidate) groups repository checks
 before the freeze and uses the same packages for all three offline targets.
 
 The repository supplies one root [.gitignore](../.gitignore) and one root [.gitattributes](../.gitattributes). There are no maintained nested overrides, submodules, hook scripts, or custom merge/diff driver configurations. Personal excludes, hooks and checkout-local Git settings can differ between contributors.
@@ -566,41 +575,7 @@ Conflict review checks are described in the [update review guide](update-review.
 Release-updater checks and its machine-readable installation completion record
 are described in the [GitHub update guide](github-updates.md#maintainer-interface-and-validation).
 
-## Recorded validation
-
-Earlier functional validation used Ubuntu 24.04 under WSL with Bash 5.2.21 and
-Python 3.12.3. The full suite covers real Bash pseudoterminal interactions,
-discovery, drivers, manual import, bulk scans, review forms, installation,
-updates, conflict review, native release packaging, and verified release updates.
-Deterministic mutation and merge cases are included. Bash syntax, static profiles,
-keybindings, and the supplied third-party driver collection are also validated.
-
-The [expanded compatibility matrix](compatibility.md#recorded-validation) records
-the dated live results and remaining limits. Docker CLI and Compose help were
-checked using extracted Ubuntu packages; the tests required no running Docker
-daemon. A real Bash test also verifies AWS suffix-help routing, cancellation,
-and insertion with instrumented executables that record any action dispatch.
-The [Ubuntu and Python test results](compatibility.md#ubuntu-and-python-test-results)
-record the local and hosted full-suite outcomes for each matrix entry.
-
 ## Extended tests and live compatibility reports
-
-The configuration and documentation refresh on 2026-10-23 ran the complete
-Linux suite through `tests/functional_review.py --suite documentation-refresh`:
-438 tests, with 437 passed and one Windows-only probe test skipped. All eight
-preflights passed, and release-input fingerprints remained stable throughout
-the run. The environment used Python 3.12.3, Bash 5.2.21, tmux 3.4, and GCC 13.3.0.
-Runtime and fixtures match this suite; separate media, link, and package checks
-cover the final documentation and capture-tool inputs.
-
-The same refresh checked 55 Bash examples for syntax, parsed three JSON examples,
-exercised manual import and configuration in a temporary home, and verified
-24 ignore-rule cases. All 19 maintained Markdown documents and six Mermaid
-diagrams rendered locally. All four terminal assets were regenerated; unchanged
-views retain identical bytes. This local verification does not establish a
-GitHub-hosted run or a fresh live third-party compatibility result. Local reports
-are retained under `tests/reports/documentation-refresh-2026-10-23/` and media
-provenance under `tests/reports/readme-media/`; neither is a source-package input.
 
 The default suite is offline and requires no third-party compatibility target
 installation. It validates the full supplied driver collection and all three
@@ -619,22 +594,11 @@ stderr help, signal exits, closed pipes, and surviving child-process attempts.
 Manual-import tests cover malformed input, size limits, missing renderers,
 fixed renderer arguments, repeated imports, route merging, explicit replacement,
 custom filenames, import locking, and imported-profile selection in real Bash.
-Live rendering also succeeded for an installed `git-commit` page and the local
-roff fixture in both plain and gzip-compressed form.
 
 Bulk-scan tests cover inventory precedence, aliases, invalid filenames, filters,
 limits, partial/manual-only results, missing and oversized manuals, timeouts,
 interruption recovery, explicit replacement, partial writes, collection locks,
 driver arity preservation, CLI exit policy, and target-execution marker checks.
-A bounded live scan inventoried 1,040 `/usr/bin` executable names and selected
-seven: `cp`, `ffmpeg`, `gcc`, `git`, `npm`, `pip`, and `sed`. Five profile/driver
-pairs were generated; GCC exceeded the source limit and npm supplied no usable
-option declarations. Four generated profiles were marked for review, including
-wrapped-prose false positives. This establishes report classification and
-loadable output for those installed manuals, not exhaustive program compatibility.
-A separate bounded scan generated Git root, `add`, and `am` profiles. All eight
-generated profiles across both scans loaded and passed literal insertion checks
-without invoking target commands or additional help discovery.
 
 Review tests cover missing-profile creation, draft cancellation, manual imports,
 invalid flags and routes, command identity, global-option arity, stale-file
@@ -643,9 +607,6 @@ terminal-control escaping, and report evidence retention. A real Bash
 pseudoterminal test edits JSON, filters the queue, previews and cancels the
 browser, saves a corrected driver, and discards an unsaved option. Instrumented
 target executables remain uninvoked throughout that workflow.
-A read-only smoke check also opened the existing live report containing 1,040
-records, listed its six unresolved entries, and validated all five generated
-profile/driver drafts without modifying the collection.
 Guided-editing tests additionally cover retention and clearing of existing
 values, multiline details, option/category movement and deletion, filtered
 selection, invalid boolean and position inputs, duplicate flags and categories,
@@ -656,8 +617,8 @@ passes literal insertion checks while the instrumented target remains uninvoked.
 
 The [third-party compatibility guide](compatibility.md) contains the complete
 162-path matrix, driver activation, environment preparation, report interpretation,
-and recorded validation limits. A default live run now covers all three tiers
-and loads the supplied drivers automatically:
+and recorded validation limits. A default live run covers all three tiers
+and loads the supplied drivers automatically.
 
 ```bash
 python3 tests/live_compatibility.py --report tests/reports/live-programs.json
@@ -676,8 +637,7 @@ The expanded offline corpus includes bounded captured excerpts alongside
 hand-authored specimens. Regressions cover alias alignment, negation shorthand,
 printed defaults, typed values, multiple required values, partially optional
 placeholders, exact suffix-help routes, driver packaging, and report policy.
-Earlier five-program results are superseded by the expanded matrix evidence;
-no compilation, package installation, cloud operation, backup, or media processing
+No compilation, package installation, cloud operation, backup, or media processing
 is performed by the live harness.
 
 The shell integration uses the documented
@@ -746,3 +706,108 @@ reason-coded bundle value errors. Malformed recovery choices retain every origin
 byte and reject without writes or tracebacks. The rendered syntax suite checks
 that a bundle error retains the pending line, cursor and scrollback, then permits
 reopening after the incomplete input is corrected.
+
+## Verification recipes
+
+These walkthroughs reproduce editor behavior with synthetic input in isolated shells. For recorded revisions and test selections, see [milestone checks](milestone-checks.md).
+
+### Manual Bash walkthrough
+
+Use a UTF-8 terminal with Bash 4.4+, Python 3.10+ with curses and `stty`. From the repository root, start a disposable session for bundled profiles. The clean environment keeps existing bindings and custom profile settings out of this check.
+
+```bash
+review_home=$(mktemp -d) &&
+env -i HOME="$review_home" PATH="$PATH" TERM="$TERM" LC_ALL=C.UTF-8 INPUTRC=/dev/null \
+  CLI_HELP_DISCOVERY=off bash --noprofile --rcfile ./bash/interactive-help.bash -i
+```
+
+Type the pending inputs below **without pressing Enter at the Bash prompt**. Use Alt-H or Escape followed by h. Enter inside the menu accepts a row or applies a search. At the prompt, use Ctrl-E then Ctrl-U to discard the whole line before the next case.
+
+| Case | Manual steps | Expected result |
+| --- | --- | --- |
+| Follow a prerequisite | Open `git worktree list -z`, press `r`, then Escape. | The filter clears and `--porcelain` is selected. The original line and cursor return on cancellation. |
+| Choose a value | Open `git log --pretty`, press `v`, Down, Enter. Repeat with End in the chooser. | The first edit ends with `--pretty=oneline `. The second ends with `--pretty=tformat:`, ready for more input. |
+| Choose a color mode | On `git log --color HEAD -- "résumé 界"` place the cursor after `--color`. Press Alt-H, `v`, Down, Enter. | The preview shows `--color=auto`. The cursor lands before `HEAD`. Repeat with `q` twice to restore the original line and cursor. |
+| Review a batch | Type `git log  HEAD -- "résumé 界"` and open help between the two spaces. In Options press `x`, Down, `x`, Shift+X, then Enter. | Review shows `--oneline --graph`. The line reads `git log --oneline --graph HEAD -- "résumé 界"` with the cursor before `HEAD`. Repeat and press Ctrl-C in review to check restoration. |
+| Exact flag | Type `rsync --force`, open help, inspect the highlight, accept it once inside the menu. | The pending option stays `--force`. No command runs. |
+| Midline value | Type `rsync --bwlimit "quoted path"`. Move immediately after the final `t` in `--bwlimit`. Open help and accept the highlighted row. | The line stays unchanged and the cursor moves past one space. Repeat without the suffix to check that `=` is added at the end. |
+| Cancel search | Type `rsync` followed by a space. Open help, note the category, type `/zz`, press Escape, then Escape again. | First Escape restores Transfer and `--archive`. Second Escape restores the pending edit. |
+| Cancel a replacement filter | Open `rsync --force`, type `/`, press Ctrl-U, type `zz` and press Escape. | The filter and highlight return to `--force`. Down selects `--no-force`. |
+| Cancel after resize | With the preview enabled at 160×40, open `rsync --bwlimit`, press Shift+D twice and `]` five times. Press `/`, Ctrl-U and type `zz`. Shrink through 80 and 79 columns to 60×16, then press Escape. | Expanded Details shows “fractions are supported” for `--bwlimit=RATE`. Space advances the explanation. Enter inserts the missing `=`. |
+| Explain a match | Open help after `rsync `, type `/--force`, press Enter, then ↓. | The divider changes from `Matches details` to `Matches flag`. The selected `--force` is underlined. |
+| Review shortcuts | At 60×16 open help on `rsync --bwlimit`, press `?`, PageDown, Enter and Escape. | The guide shows reading and selection keys on page two. Enter leaves the guide open. Escape restores the same filtered menu. |
+| Check search keys | Open help on `rsync --force`, type `/`, Ctrl-U and `?q`. Press F1 and Escape, then Escape again. | The first Escape returns to the literal search `?q`. The second restores `--force`. |
+| Retrace a narrow page | At 60×16 with the preview enabled, open `rsync --bwlimit`, press →, Shift+D twice, Space, ← and →. | The path ends in Details. The flag, visible line range and passage match the page reached with Space. Press `?` and page to Current location for the full titles. |
+| Search by meaning | Open help after `rsync `, type `/KiB/s`, press Enter, then Shift+D twice. | `Matches unit` stays visible for the bandwidth option at each level. Escape closes without insertion. |
+| Resize while reading | Open a long FFmpeg explanation in Expanded, page down, note a phrase, shrink and grow the terminal. | The phrase stays visible where space permits. The selection, cursor and pending line survive cancellation. |
+
+Repeat with `export CLI_HELP_NARROW_MENU=1` in the disposable shell. Use Right to enter Options and Details when needed and Left to return. Test 60×16, 79×24, 80×24 and a wide 100×24 control. Check a below-minimum resize, recovery, remapped keys and monochrome output for UI work. Use `unset CLI_HELP_NARROW_MENU` to return to the default. Exit the disposable shell from an empty prompt.
+
+Use [rendered-screen regressions](#rendered-screen-regressions) for repeatable evidence. Capture wrapped rows, selection, cursor, history and restoration. Use fixture stubs and execution markers for nonexecution assertions. Keep generated captures in ignored reports and publish only reviewed media.
+
+### Manual Zsh and favourites walkthrough
+
+Use a temporary home for private saves. From the checkout on Linux with Zsh 5.9+ installed, start an interactive session. Run the source command inside that session.
+
+```bash
+review_home=$(mktemp -d) &&
+env -i HOME="$review_home" PATH="$PATH" TERM="$TERM" LC_ALL=C.UTF-8 CLI_HELP_DISCOVERY=off zsh -f -i
+```
+
+```zsh
+bindkey -e
+source "$PWD/zsh/interactive-help.zsh"
+```
+
+Type `rsync --ar` without submitting it. Open Alt-H, press `f` and cancel. Confirm the original input and cursor. Open again, press `F` and Enter to jump to `--archive`, then Enter inside the menu to apply the choice. Discard the pending line. Exit from an empty prompt. To verify cross-shell behaviour, use the Bash command above with the same `review_home`, omitting the assignment that creates a new directory. Remove the saved item with `f` in the list and verify the empty list in Zsh with the same home. Keep these test directories separate from real user data.
+
+### Focused host checks
+
+Follow the [sandbox requirements](#isolated-local-debugging). Commands assume a prepared Linux host with Bubblewrap, GCC, Git and tmux. For shell work, also supply [Zsh in the test environment](#favourites-and-shell-integration). The runner copies tracked working-tree files. Add one `--include PATH` before the command separator for each required untracked input.
+
+Example selection with standard preflight. Check the names at the current revision.
+
+```bash
+python3 -I tests/run_sandbox.py -- bash tests/run.sh --selected \
+  test_core test_menu_levels test_parser_association test_discovery_cloud_tools \
+  test_documentation_links test_terminal_screen test_bash_pty \
+  test_context_diagnostics test_presentation_descriptions
+```
+
+For a smaller iteration, use the same command prefix through `--selected` followed by the relevant module names. Add tests for the new behavior. The groups below supplement the review selection.
+
+| Work | Relevant modules |
+| --- | --- |
+| Selection, reading, layout and visible matches | `test_menu_levels test_numerical_presentation test_terminal_screen test_terminal_sanitization` |
+| Parser scope and descriptions | `test_parser_association test_discovery_cloud_tools test_display_regression_terminal test_documentation_preservation test_program_corpus` |
+| Argument forms and buffer edits | `test_argument_syntax test_invocation_expansion test_bash_pty test_syntax_terminal` |
+| Favourites, startup and ZLE | `test_favourites test_zsh test_installation test_update test_release_snapshot` |
+| Diagnostics, collections and edits | `test_context_diagnostics test_collection test_review_workflows test_numerical_authoring` |
+| Selector and workflow changes | `test_impacted_suite test_timed_unittest test_ci_shards test_documentation_links` |
+
+For an eligible local change, inspect the proposed selection before running it. Use the same base, target and included fixtures in both commands. A clean checkout compared to HEAD has no change to classify.
+
+```bash
+python3 -I tests/run_sandbox.py --target host --suite impacted --base HEAD --explain
+python3 -I tests/run_sandbox.py --target host --suite impacted --base HEAD
+```
+
+### Batch and release verification
+
+**Documentation.** Check navigation, anchors, examples and whitespace. With Lychee on PATH, run the [offline check](#continuous-integration). Check untracked files separately for whitespace until tracked.
+
+```bash
+git diff --check
+git ls-files --cached --others --exclude-standard -z -- '*.md' |
+  xargs -0 -r lychee --config lychee.toml --offline --no-progress
+```
+
+**Runtime or provider inputs.** Reconcile source facts and review fingerprints before refreshing them. Run both profile collections and the strict numerical check. Resolve stale reviews against the underlying evidence.
+
+```bash
+python3 -B cli_help/main.py --check
+CLI_HELP_DRIVERS="$PWD/config/drivers.example" python3 -B cli_help/main.py --check
+python3 -B scripts/check_numerical_coverage.py --mode strict --summary
+```
+
+Follow the [audit procedure](../ROADMAP.md#how-to-audit-a-batch) for program changes and [candidate checks](release-candidate.md#final-source-and-package-checks) before a release.

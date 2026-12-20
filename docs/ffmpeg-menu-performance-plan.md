@@ -1,12 +1,14 @@
-# Command menu performance plan
+# Command menu performance evidence
+
+[Current decision criteria](../ROADMAP.md#conditional-decisions) · [Measurement record](menu-cost-measurements.md) · [Completed development](completed-development.md)
 
 [Runtime architecture and first baseline](runtime-architecture.md#local-performance-baseline) · [FFmpeg manual coverage](ffmpeg-manual-coverage.md)
 
-Stage 1 retained formatting a shared value definition once per menu open. The [Stage 1 evaluation](#stage-1-evaluation) covers the current 76 bundled profiles, custom overrides, discovered help and authoring previews. The earlier FFmpeg measurements below motivated the experiment.
+Stage 1 retained formatting a shared value definition once per menu open. The [Stage 1 evaluation](#stage-1-evaluation) covers the 76 bundled profiles, custom overrides, discovered help and authoring previews. The earlier FFmpeg measurements below motivated the experiment.
 
 ## Three-level menu investigation
 
-Phase 1 is complete. The matched warm FFmpeg opening rose from 518 to 548 ms after the redesign. Prose cleanup accounted for 244 ms of instrumented constructor CPU. The subsequent serial prose-reuse experiment reduced FFmpeg opening time by 4.4–5.4%, below the 30% target. [Experiment and decision](serial-prose-reuse-experiment.md) The [idle experiment](menu-cost-measurements.md#idle-redraw-experiment) and [serial validation experiment](menu-cost-measurements.md#serial-profile-validation-experiment) record the subsequent measurements and decisions. Defer guarded discovery changes and worker pools. Four processes improved FFmpeg latency but more than doubled peak proportional memory. The Stage 1 tables below describe the earlier shared-value optimization. [Measurement record](menu-cost-measurements.md) · [Five decisions and acceptance checks](menu-cost-measurements.md#decisions)
+The matched warm FFmpeg opening rose from 518 to 548 ms after the redesign. Prose cleanup accounted for 244 ms of instrumented constructor CPU. The subsequent serial prose-reuse experiment reduced FFmpeg opening time by 4.4–5.4%, below the 30% target. [Experiment and decision](serial-prose-reuse-experiment.md) The [idle experiment](menu-cost-measurements.md#idle-redraw-experiment) and [serial validation experiment](menu-cost-measurements.md#serial-profile-validation-experiment) record the subsequent measurements and decisions. Defer guarded discovery changes and worker pools. Four processes improved FFmpeg latency but more than doubled peak proportional memory. The Stage 1 tables below describe the earlier shared-value optimization. [Measurement record](menu-cost-measurements.md) · [Five decisions and acceptance checks](menu-cost-measurements.md#decisions)
 
 ## FFmpeg benchmark evidence
 
@@ -70,61 +72,27 @@ constructor CPU with a 4,096-entry scratch cache. That makes prose cleanup
 a plausible second experiment after the reference reuse.
 [PTY fixture](../tests/test_bash_pty.py#L21)
 
-## Implementation stages
+## Shared value formatting
 
 ### 1. Reuse shared value text within one browser open
 
-- [x] Add targeted tests in `tests/test_numerical_presentation.py`. Two
-  rows using the same single reference and arity should invoke the formatter
-  once while retaining their own flag labels, source notes and search text.
-  Cases with different argument counts or optionality must take their
-  applicable validation paths. Cover a missing or cyclic reference, a ref
-  with extra fields, and reuse of the same ref name for different definitions
-  in two profiles. Reopen a preview after editing a definition and require the
-  fresh text.
-- [x] In `cli_help/presentation.py`, let `option_text` pass an optional
-  `shared_values` mapping to `value_text`. Admit only the exact schema-v1
-  contract containing one `{"ref": "<name>"}` variant. Key successful
-  `ValueText` results by `(ref, effective_argument_count, value_optional)`.
-  Check that the schema version and count are integers and optionality is
-  boolean before using the key.
-  The existing formatter checks the first occurrence in each context.
-  Preserve the existing path for positional metadata, inline or multi-variant
-  contracts, malformed shapes and formatter failures. Command and option
-  names currently label diagnostics. Keep option-specific source notes and
-  prose assembled per row.
-- [x] In `cli_help/ui.py`, create and pass the mapping from
-  `Browser.__post_init__`. Let it expire when construction ends.
-  Keep the full eager search strings and Details lines available before
-  drawing. An ordinary startup and an authoring preview each start with
-  the definitions from their current profile.
-- [x] Before editing runtime code, capture every ordered `OptionText` field
-  for every bundled command path. Compare the candidate with that snapshot
-  by command, category and row, including complete search strings, Details
-  lines, summaries and notices. Compare displayed option labels as well.
-  Repeat with fixtures for a custom override, discovered help and an authoring
-  preview. Check result order, category counts and selection,
-  casefolded and cross-field matches, formatter-only terms, source evidence
-  and every Details line at the minimum size. Keep the existing FFmpeg
-  terminal case for searching `optional audio`, scrolling to the input
-  requirement, cancelling intact and inserting a literal `-map`.
-  [Presentation tests](../tests/test_numerical_presentation.py) · [FFmpeg PTY case](../tests/test_expansion_terminal.py#L324)
+The first experiment retained complete search strings and Details before drawing. Each `Browser.__post_init__` created a fresh mapping for shared value text and discarded it after construction. The scope included ordinary menus and authoring previews.
+
+- **Reuse rule.** In `cli_help/presentation.py`, `option_text` can pass `shared_values` to `value_text`. Only validated schema-v1 single-reference variants (`{"ref": "<name>"}`) qualify. Cache successful results by `(ref, effective_argument_count, value_optional)` after checking the integer version and count and boolean optionality. Preserve validation for each new context, positional metadata, inline or multiple variants, malformed shapes and failures.
+- **Isolation.** Keep labels, source notes, prose, search strings and diagnostic names specific to each option. Check shared formatter calls for identical contexts, changes to arity and optionality, missing or cyclic definitions, extra fields, two profiles sharing a reference name and freshly edited previews.
+- **Parity.** Compare all ordered `OptionText` fields and displayed labels by command, category and row. Include discovery, a custom override and an authoring preview. Verify cross-field and case-folded matches, formatter-only terms, evidence, result order, counts, selection and all Details lines at minimum size. The FFmpeg case checks `optional audio`, scrolling to the input requirement, cancellation and literal `-map` insertion. [Presentation tests](../tests/test_numerical_presentation.py) · [FFmpeg PTY case](../tests/test_expansion_terminal.py#L324)
 
 ### Deferred follow-up on prose and redraws
 
-- [x] Compare deferred row formatting with reducing redundant cleanup in the serial formatter. Retain complete row preparation, reuse each cleaned summary and skip impossible substitutions. [P1 opening, search and memory results](menu-cost-measurements.md#p1-opening-and-unit-search)
-- [x] [P3 paragraph cleanup](menu-cost-measurements.md#p3-ffmpeg-paragraph-cleanup) skipped the final normalization on 1,637 of 1,759 FFmpeg rows in a trial. The 16.3% constructor CPU reduction fell short of the savings needed for a 30% faster opening. Keep the runtime unchanged. [Reproduction](menu-cost-measurements.md#repeat-p3)
-- [x] Measured exact-input reuse with a 4,096-entry cache scoped to one constructor. Defer production adoption. [First-frame latency, memory, search and all three views](serial-prose-reuse-experiment.md)
-- [x] [P4 applied unit filters](menu-cost-measurements.md#p4-applying-unit-filters) limits exact-jump filtering to categories with candidate spellings and skips impossible unit patterns. Keep the [navigation and search checks](audit-history.md#p4-verification) when changing matching or selection.
-- [ ] If interactive traces identify significant redraw work, measure
-  `Browser.options`, `option_label_width` and `wrap_cells` separately.
-  Consider retaining category matches for the active query or the wrapped
-  Details for the current option and width. Clear matches when the query
-  changes and rewrap when the selection or width changes.
-- [x] Tested idle redraw suppression independently. The retained loop polls geometry and recovered after both shrinking and expanding. [Idle experiments and terminal checks](menu-cost-measurements.md#idle-redraw-experiment)
-- [x] Keep the first experiment confined to presentation and browser
-  construction. Treat selective profile loading, a persistent index, or
-  additional processes as separate architecture proposals.
+If interactive traces identify significant redraw work, measure `Browser.options`, `option_label_width` and `wrap_cells` separately. Consider retaining category matches for the active query or the wrapped Details for the current option and width. Clear matches when the query changes and rewrap when the selection or width changes. Selective profile loading, a persistent index and additional processes require separate architecture decisions.
+
+**Recorded decisions**
+
+- P1 retained complete row preparation, reused each cleaned summary and skipped impossible substitutions. [Opening, search and memory results](menu-cost-measurements.md#p1-opening-and-unit-search)
+- [P3 paragraph cleanup](menu-cost-measurements.md#p3-ffmpeg-paragraph-cleanup) skipped the final normalization on 1,637 of 1,759 FFmpeg rows in a trial. The 16.3% constructor CPU reduction fell short of the savings needed for a 30% faster opening. The trial was dropped. [Reproduction](menu-cost-measurements.md#repeat-p3)
+- Measured exact-input reuse with a 4,096-entry cache scoped to one constructor. Adoption was deferred. [First-frame latency, memory, search and all three views](serial-prose-reuse-experiment.md)
+- [P4 applied unit filters](menu-cost-measurements.md#p4-applying-unit-filters) limit exact-jump filtering to categories with candidate spellings and skip impossible unit patterns. Keep the [navigation and search checks](audit-history.md#p4-verification) when changing matching or selection.
+- Tested idle redraw suppression independently. The retained loop polls geometry and recovered after both shrinking and expanding. [Idle experiments and terminal checks](menu-cost-measurements.md#idle-redraw-experiment)
 
 ## Before-and-after measurement
 
