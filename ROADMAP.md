@@ -4,13 +4,33 @@
 
 ## Remaining work
 
-**Resolve the [local release candidate](#local-v070-alpha-candidate) before publication.** Decide whether to reconcile the earlier source and permissions or qualify a fresh build. The [development checkout](docs/completed-development.md#after-the-candidate) contains later changes, including U8–U10, H1b.1, H1b.2 and S5. A matching helper and widget are required for the [new request protocol](docs/runtime-architecture.md#1-one-alt-h-request). [Verification](docs/audit-history.md#search-ordering-and-privacy) · [Resource comparison](docs/menu-cost-measurements.md#search-and-private-list-comparison)
+**Fix Zsh reply validation first.** At `846ad91` the widget accepted a malformed reply with a trailing newline and replaced the pending line. The review also found a gap in the packaging exclusions for copied option lists. Both findings remain open. [Completed search, ordering and privacy work](docs/completed-development.md#after-the-candidate) · [Last checkout audit](docs/audit-history.md#final-search-and-privacy-runs) · [Resource comparison](docs/menu-cost-measurements.md#search-and-private-list-comparison)
 
 ### Recommended next steps
 
-- Revisit [open provider findings](#unresolved-provider-findings) when a named provider or version has new evidence. For further option guidance, prefer [reviewed relationships](docs/development-recommendations.md#h1b5-reviewed-option-relationships) with an authoritative source.
-- Retain direct environment-based calls for compatibility in this checkout. Before removing them, inventory older widgets, passive scripts, installed upgrades and native callers. Keep updated widgets on the dedicated pipe. Changing the compatibility policy requires a maintainer decision.
-- Keep [learning deferred](docs/development-recommendations.md#recommended-security-defaults), recents opt-in and favourites independent. No shell history, monitoring, network reporting, human trials, polls, surveys or background tests are planned.
+| Order | Open work | Completion evidence |
+| --- | --- | --- |
+| 1 | [E4 · Reject surplus Zsh reply bytes](docs/development-recommendations.md#e4-reject-surplus-zsh-reply-bytes) | Reject trailing newlines in both insertion maps. Preserve the exact line and cursor on every failed edit and accept valid Unicode replies. |
+| 2 | [S6 · Protect copied private files](docs/development-recommendations.md#s6-keep-copied-option-lists-out-of-packages) | Exclude both saved lists and temporary copies from Git and release inputs. Keep public fixtures and media. |
+| 3 | [R3 · Qualify a fresh candidate](#local-v070-alpha-candidate) | Agree on source, version and executable paths. Verify reproducibility, exact source identity, both installed widgets and upgrades. |
+| 4 | [U11 · Keep typed text visible](docs/development-recommendations.md#u11-keep-the-edited-end-of-a-filter-visible) | Display the end of long queries in the browser and both lists across resize, restore and clear. |
+| 5 | [U12 · Move between matching categories](docs/development-recommendations.md#u12-move-between-matching-categories) | Reach the next populated category in one action. Preserve normal navigation, both phrases and the exact jump. |
+| 6 | [H1b.5 · Reviewed Git guidance](docs/development-recommendations.md#h1b5-reviewed-option-relationships) | Verify the four `git log` mailmap spellings against supported clients before adding advisory links. Keep every edit explicit. |
+
+For E4, first extend the existing Zsh malformed-reply case with the [failing byte sequences](docs/development-recommendations.md#e4-reject-surplus-zsh-reply-bytes). The three [prepared host checks](docs/development.md#prepared-offline-audits) below passed without those cases. Reproduce the failure before changing the widget and repeat after the fix.
+
+```bash
+python3 -IB tests/offline_audit.py --target host --run --selected \
+  test_zsh.ShellFavouritesTests.test_bad_responses_never_replace_the_buffer \
+  test_bash_pty.BashIntegrationTests.test_complete_edit_replies_emacs \
+  test_bash_pty.BashIntegrationTests.test_complete_edit_replies_vi
+```
+
+### Testing and performance
+
+- [T3 · Exact package inputs](docs/development-recommendations.md#t3-make-exact-package-runs-repeatable) would make the first build and upgrade fixture explicit in offline audit plans. Until then, use the [exact-package procedure](docs/release-candidate.md#final-source-and-package-checks) for R3.
+- [T4 · Shared terminal checks](docs/development-recommendations.md#t4-profile-the-shared-terminal-checks) is the first timing investigation. Two modules accounted for 45–46% of the last full runs. Isolate setup, polling and redraw costs while preserving complete terminal evidence.
+- [P5 · Repeated matching](docs/development-recommendations.md#p5-measure-repeated-matching-within-one-frame) merits a small replay before any runtime change. Prefer reuse within a draw when measurements justify it. Keep the [resource limits](docs/development-recommendations.md#runtime-cost-limits).
 
 ### Deferred decisions
 
@@ -18,10 +38,12 @@
 | --- | --- |
 | [H1b.3 · Session weights](docs/development-recommendations.md#h1b3-session-only-weighted-preferences) | A concrete need justifies learning. Approve bounded per-command scores, state ownership and reset semantics. |
 | [H1b.4 · Encrypted persistence](docs/development-recommendations.md#h1b4-encrypted-persistent-preferences) | A separate opt-in, retention, OS key storage, migration and failure policy are agreed. No plaintext fallback. |
-| [H1b.5 · Reviewed relationships](docs/development-recommendations.md#h1b5-reviewed-option-relationships) | A specific command has documented prerequisites, conflicts or useful companions. Prefer these over learned associations. |
 | [H1b.6 · Learned combinations](docs/development-recommendations.md#h1b6-learned-combinations) | Explicit approval defines eligible multi-option edits, retention, explanations and erasure. |
 | [H1c · Command-line recall](docs/development-recommendations.md#h1c-command-line-recall) | Indefinitely deferred. Leave history to the shell. |
+| Removing legacy direct input | Inventory older widgets, passive scripts, installed upgrades and native callers. Require a separate compatibility decision. Updated widgets stay on the [dedicated pipe](docs/runtime-architecture.md#1-one-alt-h-request) without fallback. |
 | Other platforms | Demonstrated demand and separate approval justify Fish, PowerShell or macOS. Verify native editor offsets, quoting, terminal ownership and lifecycle before claiming support. |
+
+Keep [learning deferred](docs/development-recommendations.md#recommended-security-defaults), recents opt-in and favourites independent. No shell history, monitoring, network reporting, human trials, polls, surveys or background tests are planned.
 
 ## Release follow-ups
 
@@ -29,7 +51,11 @@ The maintainer controls commits, tags, publication and asset replacement. Verify
 
 ### Local v0.7.0-alpha candidate
 
-- [ ] Resolve [source and permission drift](docs/release-candidate.md#compare-the-release-source-with-git). The recorded first build matched 1,244 of 1,246 source hashes at `0db6250`. The roadmap and recommendations differ, and both archives have four mode differences. Review `tests/reports/v070/HANDOFF.md`. Reconcile source and permissions or qualify a fresh snapshot. Confirm hosted CI and public assets separately. The checkout's version string alone cannot identify the verified build.
+The local first build and `846ad91` both report `0.7.0-alpha`. Each archive is missing 13 files from that commit. Another 53 files differ in content and four differ in executable mode. Preserve the [original handoff](docs/release-candidate.md#v070-alpha-local-candidate) and `tests/reports/v070/HANDOFF.md`. Use [R3’s comparison and build steps](docs/development-recommendations.md#r3-qualify-a-fresh-candidate) for a release containing the newer features.
+
+- [ ] Select the shipping revision, [version](docs/versioning.md#assigning-the-next-number) and mode policy. Resolve E4 and S6 for the current checkout. Align release notes and usage claims before freezing.
+- [ ] Compare two fresh builds and require zero differences against the chosen Git tree for the packaged sources and their modes. Run the [candidate audit](#how-to-audit-a-batch) with the verified first build and upgrade fixtures.
+- [ ] Record installed Bash and Zsh behavior before and after shell restart, expected skips and remaining limitations. Confirm hosted CI and public assets separately.
 
 ### Earlier releases and CI
 

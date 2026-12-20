@@ -22,11 +22,14 @@ class ReleaseSourceTests(unittest.TestCase):
         self.git("init", "-q")
         self.data = {name: b"source" for name in build_release.SOURCE_FILES}
         self.data.update({"VERSION": b"1.2.3-alpha\n", "docs/plan.md": b"plan", "cli_help/main.py": b"code"})
+        executable_helpers = {"tools/menu_benchmark/instrument.py", "tools/menu_benchmark/phase1/helper.py"}
+        self.data.update({name: b"benchmark" for name in executable_helpers})
+        self.data["tools/other/helper.py"] = b"ordinary"
         for name, data in self.data.items():
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-            path.chmod(0o755 if name.endswith(".sh") else 0o644)
+            path.chmod(0o755 if name.endswith(".sh") or name in executable_helpers else 0o644)
         self.git("add", ".")
         self.tree = self.git("write-tree")
         self.base = "cli-interactive-help-v1.2.3-alpha"

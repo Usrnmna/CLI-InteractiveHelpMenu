@@ -25,6 +25,7 @@ import test_release_update as release_fixtures
 
 
 REQUIRED_SOURCE = {
+    "tests/test_recent_options.py", "docs/recent-option-usability.md", "docs/menu-cost-comparison.csv",
     "zsh/interactive-help.zsh", "cli_help/favourites.py", "tests/test_favourites.py", "tests/test_zsh.py",
     "cli_help/arguments.py", "cli_help/collection.py", "cli_help/diagnostics.py", "cli_help/invocation.py",
     "cli_help/core.py", "cli_help/discovery.py", "cli_help/discovery_settings.py", "cli_help/ui.py", "cli_help/review_forms.py",
@@ -34,6 +35,13 @@ REQUIRED_SOURCE = {
     "docs/argument-syntax.md", "docs/collection-recovery.md", "docs/assets/option-insertion.gif",
     ".github/workflows/ci.yml", ".gitignore", ".gitattributes", ".editorconfig", "lychee.toml",
 }
+
+
+def expected_mode(name):
+    """Keep the archive contract independent of the builder's mode selection."""
+    if name in {"cli-help", "tools/menu_benchmark/instrument.py", "tools/menu_benchmark/phase1/helper.py"}:
+        return 0o755
+    return 0o755 if name.endswith(".sh") else 0o644
 
 
 def verify_candidate(directory):
@@ -85,7 +93,7 @@ def verify_candidate(directory):
                         or not member.isfile() or member.issparse()):
                     raise AssertionError("Candidate archive contains an unexpected or duplicate member")
                 expected = expected_contents[name]
-                mode = 0o755 if name.endswith(".sh") or name == "cli-help" else 0o644
+                mode = expected_mode(name)
                 if (member.size != len(expected) or member.mode != mode or member.mtime != 0
                         or (member.uid, member.gid, member.uname, member.gname) != (0, 0, "", "")):
                     raise AssertionError("Candidate archive metadata differs")
@@ -135,6 +143,30 @@ class ReleaseInventoryTests(unittest.TestCase):
         selected = {path.relative_to(self.root).as_posix() for path in build_release.source_files(self.root)}
         self.assertFalse(selected & private)
         self.assertTrue(public <= selected)
+
+    @unittest.skipUnless(sys.platform.startswith("linux") and shutil.which("gcc"), "Linux release builder")
+    def test_copied_option_lists_never_reach_release_payloads(self):
+        """Check the actual manifest, archives and embedded installer against synthetic private files."""
+        private = {parent + name for parent in ("docs/", "tests/cli-interactive-help-user/")
+                   for name in ("favourites.json", "recent-options.json", ".favourites.json-" + "a" * 24,
+                                ".recent-options.json-" + "b" * 24)}
+        for name in private:
+            self.put(name)
+        self.put("native/cli_help.c", (ROOT / "native/cli_help.c").read_bytes())
+        public = "config/favourites.json.example"
+        self.put(public, b"Public template")
+        selected = {p.relative_to(self.root).as_posix() for p in build_release.source_files(self.root)}
+        self.assertFalse(private & selected)
+        self.assertIn(public, selected)
+        output = build_release.build(self.root, self.root / "dist")
+        self.assertEqual(set(json.loads((output / "BUILD-INFO.json").read_text())["source_files"]), selected)
+        for suffix in ("-source.tar.gz", "-linux-x86_64.tar.gz"):
+            path = next(output.glob("*" + suffix))
+            with tarfile.open(path) as archive:
+                self.assertEqual({m.name.split("/", 1)[1] for m in archive} - {"cli-help"}, selected)
+                for member in archive:
+                    self.assertNotIn(b"PRIVATE_PACKAGE_SENTINEL", archive.extractfile(member).read())
+        self.assertTrue(next(output.glob("*.run")).read_bytes().endswith(path.read_bytes()))
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "POSIX source-file boundaries")
     def test_maintained_links_and_special_files_are_rejected(self):
@@ -387,7 +419,7 @@ class CandidatePackageTests(unittest.TestCase):
                     self.assertEqual((member.uid, member.gid, member.uname, member.gname), (0, 0, "", ""))
                     self.assertTrue(member.name.startswith(self.base + "/"))
                     name = member.name[len(self.base) + 1:]
-                    self.assertEqual(member.mode, 0o755 if name.endswith(".sh") or name == "cli-help" else 0o644)
+                    self.assertEqual(member.mode, expected_mode(name))
                     content[name] = archive.extractfile(member).read()
                 sources[path] = content
         binary = sources[self.bundle].pop("cli-help")

@@ -55,6 +55,9 @@ class RepositoryIgnoreTests(unittest.TestCase):
             ".docker/config.json", ".config/gh/hosts.yml", ".config/cli-help/profiles/private.json",
             ".azure/accessTokens.json", ".git-credentials", ".netrc", ".pypirc", ".bash_history", ".zsh_history",
             "tests/cli-interactive-help-user/favourites.json",
+            "docs/recent-options.json", "config/favourites.json",
+            "tools/.recent-options.json-0123456789abcdef01234567",
+            "tests/.favourites.json-0123456789abcdef01234567",
             ".python_history", ".lesshst", ".wget-hsts", ".env", ".env.local",
             "tools/home/.aws/credentials", "tools/home/.ssh/id_ed25519",
             "tools/home/.config/gh/hosts.yml", "tools/home/.config/gcloud/credentials.db",
@@ -94,6 +97,8 @@ class RepositoryIgnoreTests(unittest.TestCase):
         ], True)
 
     def test_source_fixtures_templates_and_public_assets_remain_visible(self):
+        self.assert_policy(["tests/test_recent_options.py", "docs/recent-option-usability.md",
+                            "docs/menu-cost-comparison.csv", "config/favourites.json.example"], False)
         self.assert_policy([
             "cli_help/diagnostics.py", "profiles/ssh.json", "config/drivers.example/docker.json",
             "tests/fixtures/help/captured.json", "tests/test_repository_config.py", "docs/diagnostics.md",

@@ -18,24 +18,25 @@ _cli_help_zle_widget() {
         zle -M 'interactive-help: use UTF-8 multibyte input without NUL characters'
         return 0
     fi
-    # Reserve stdout for two NUL-terminated fields. Command substitution waits
-    # for the helper and preserves embedded NULs in Zsh. Never evaluate its text.
+    # Zsh preserves NULs but strips trailing line feeds in command substitution.
+    # Append a private field only on success so every helper byte is validated.
     # Transfer the input once on fd 3. Keep the request out of exec arguments
     # and the initial environment, including stale legacy widget variables.
     if ! reply=$(
         unset CLI_HELP_LINE CLI_HELP_POINT || exit 1
         builtin printf '%s\0%s\0' "$CURSOR" "$BUFFER" |
             PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 \
-            command "$python_command" "$_CLI_HELP_ZSH_ROOT/cli_help/main.py" --zsh --request-fd 3 3<&0 </dev/null
+            command "$python_command" "$_CLI_HELP_ZSH_ROOT/cli_help/main.py" --zsh --request-fd 3 3<&0 </dev/null || exit 1
+        builtin printf 'ok\0'
     ); then
         zle -M 'interactive-help: no edit. Check the command, cursor and --doctor.'
         return 0
     fi
-    if [[ -n $reply ]]; then
+    if [[ $reply != $'ok\0' ]]; then
         fields=("${(@0)reply}")
         point=$fields[1]
         line=$fields[2]
-        if (( $#fields != 3 )) || [[ -n $fields[3] || $point != <-> || ${#point} -gt 12 ||
+        if (( $#fields != 4 )) || [[ $fields[3] != ok || -n $fields[4] || $point != <-> || ${#point} -gt 12 ||
             -z $line || $line == *[$'\r\n']* ]] || (( point > ${#line} )); then
             zle -M 'interactive-help: invalid edit response'
             return 0

@@ -4,16 +4,117 @@
 
 ## Choose a task
 
-**Resolve the release handoff before publishing.** The [new search, ordering and privacy controls](completed-development.md#after-the-candidate) postdate the local v0.7.0-alpha candidate. Select the intended source and modes or qualify a fresh snapshot. Recheck [package identity and upgrades](release-candidate.md#compare-the-release-source-with-git) on that exact build. The new shell widgets need a matching helper.
+**Start with E4.** A malformed helper reply changed the pending Zsh line in an isolated replay. Address S6 before packaging, then qualify a fresh build if the [post-candidate changes](completed-development.md#after-the-candidate) are intended to ship. U11 is the first recommended browser change.
 
-| Work | Recommendation | Decision required |
+The review used Git revision `846ad91` with 76 bundled profiles and 6,487 option rows. The [last full audit](audit-history.md#final-search-and-privacy-runs) ran 2,253 cases per target on its recorded snapshots with five expected skips across the three targets and no failures. The additional checks below used synthetic inputs and the local first build. They do not qualify a new package.
+
+| Priority | Task | Outcome |
 | --- | --- | --- |
-| [Release handoff](../ROADMAP.md#local-v070-alpha-candidate) | Separate the earlier candidate from current checkout behavior. | Maintainer chooses the shipping source, version and permissions. |
-| [Provider reviews](../ROADMAP.md#unresolved-provider-findings) | Revisit a specific unresolved form when fresh, authoritative evidence is available. | Select the command, versions and provider boundary. |
-| [H1b.5 · Reviewed relationships](#h1b5-reviewed-option-relationships) | Prefer a documented prerequisite or conflict over learning. | Identify a command and verifiable relationship before changing profile grammar. |
-| [Optional personalization](#h1b-popularity-and-combinations) | Keep learning deferred. The [synthetic comparison](recent-option-usability.md#would-frequency-help) found a cost in switching routinely to frequency order in all five sequences. | Require a concrete shortcoming in existing controls and a separate privacy and ownership decision. |
+| Fix first | [E4 · Zsh replies](#e4-reject-surplus-zsh-reply-bytes) | Only complete, successful replies can replace the pending edit. |
+| Before a build | [S6 · Private files](#s6-keep-copied-option-lists-out-of-packages) | Cover copied lists and interrupted writes outside their usual directory. |
+| Release preparation | [R3 · Fresh candidate](#r3-qualify-a-fresh-candidate) | Reconcile executable modes and verify one chosen source through installed upgrades. |
+| Verification tooling | [T3 · Package inputs](#t3-make-exact-package-runs-repeatable) | Make the selected first build explicit in offline runs. |
+| Browser usability | [U11 · Visible input](#u11-keep-the-edited-end-of-a-filter-visible) and [U12 · Matching categories](#u12-move-between-matching-categories) | See each newly typed character and reach sparse matches directly. |
+| Reviewed guidance | [H1b.5 · Git log](#h1b5-reviewed-option-relationships) | Explain one pair of opposing effects with their aliases. |
+| Measure first | [T4 · Terminal test time](#t4-profile-the-shared-terminal-checks) and [P5 · Repeated matching](#p5-measure-repeated-matching-within-one-frame) | Reduce time spent waiting for terminal tests and repeating searches within a redraw. |
 
-Current development excludes human trials, polls, surveys, background tests and substitute feedback collection. These proposals authorize no new collection, architecture or release.
+These are recommendations. Release selection, new shortcuts and implementation remain open. Current development excludes human trials, polls, surveys, background tests and substitute feedback collection. Revisit [provider findings](../ROADMAP.md#unresolved-provider-findings) only with matching evidence. Keep [learning deferred](#h1b-popularity-and-combinations). The [synthetic comparison](recent-option-usability.md#would-frequency-help) found a cost in switching routinely to frequency order in all five sequences.
+
+## Editor and release priorities
+
+### E4 Reject surplus Zsh reply bytes
+
+The [Zsh widget](../zsh/interactive-help.zsh) captures output with command substitution before splitting on NUL. Trailing line feeds disappear during capture. With the [terminal harness](../tests/test_zsh.py) and a disposable helper, Alt-H on `rsync --ar` gave the following results on Ubuntu 26.04.1. The cursor started at character 10. No pending command ran.
+
+| Successful helper output in escaped byte notation | Bash 5.3.9 | Zsh 5.9 | Required |
+| --- | --- | --- | --- |
+| `1\0x\0` | Edited to `x` | Edited to `x` | Accept at character 1 |
+| `1\0x\0\n` or `1\0x\0\n\n` | Preserved | Edited to `x` | Preserve line and cursor |
+| `1\0x\0extra` | Preserved | Preserved | Preserve line and cursor |
+
+1. Extend `test_bad_responses_never_replace_the_buffer` with `printf '1\0x\0\n'` and `printf '1\0x\0\n\n'` in the fixture helper. Include cancellation with empty output, truncated fields, an extra NUL, a valid reply with nonzero exit, and valid and invalid offsets before a quoted multibyte suffix. Use [Bash reply tests](../tests/test_bash_pty.py) as a control.
+2. Preserve the complete byte sequence through validation. One approach is a private, terminated status field appended inside the substitution, as in the [Bash widget](../bash/interactive-help.bash). Check the helper exit status, exact field count, terminators and character bounds before assigning either ZLE variable. Keep the [wire format](runtime-architecture.md#1-one-alt-h-request), cancellation and fd 3 request unchanged.
+3. Verify both Zsh insertion maps and the installed adapter. Reject surplus bytes even after a valid pair. Preserve the original buffer, cursor and terminal on failure. Use synthetic markers to verify no execution or exposure in helper and probe arguments or environments. Add no external encoder, extra helper invocation or retry.
+
+### S6 Keep copied option lists out of packages
+
+The regular `cli-interactive-help-user/` directory is already excluded. In a disposable source tree, [source selection](../scripts/build_release.py) excluded `docs/favourites.json` but selected `docs/recent-options.json` and both stores’ dot-prefixed temporary files. The [writer](../cli_help/favourites.py) appends a hyphen and 24 hexadecimal characters to the temporary name. None of these private filenames appeared in the checkout’s selected release inputs.
+
+1. Extend the builder’s reserved names and patterns to cover both final names, `.favourites.json-*` and `.recent-options.json-*` at any depth. Mirror these exclusions in [Git ignore rules](../.gitignore). Git ignores alone cannot constrain a filesystem walk.
+2. Add synthetic fixtures to [repository policy tests](../tests/test_repository_config.py) and [release snapshot tests](../tests/test_release_snapshot.py). Test each name inside and outside the private directory. Keep `tests/test_recent_options.py`, the usability guide, public templates and the aggregate timing CSV eligible.
+3. Check synthetic markers against the selected paths, manifest, both archives and embedded installer payload. Preserve existing link and special-file rejection. The [Git comparator](../scripts/verify_release_source.py) shares the builder’s exclusion function, so retain independent expected names. This is a filename safeguard with no change to storage, collection or menu startup.
+
+### R3 Qualify a fresh candidate
+
+Use a fresh build to ship current features. Preserve the [original first build](release-candidate.md#v070-alpha-local-candidate) for comparison. Both revisions below and the package report `0.7.0-alpha`. These read-only checks returned exit 1 as expected.
+
+```bash
+python3 -IB scripts/verify_release_source.py --ref 0db6250 dist/candidate-v0.7.0-alpha
+python3 -IB scripts/verify_release_source.py --ref 846ad91 dist/candidate-v0.7.0-alpha
+```
+
+| Git reference | Expected inputs | Missing from package | Different contents | Extra | Mode differences per archive |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Earlier comparison `0db6250` | 1,246 | 0 | 2 | 0 | 4 |
+| Reviewed checkout `846ad91` | 1,259 | 13 | 53 | 0 | 4 |
+
+The manifest and both archives agreed on the content differences. Compared with `846ad91`, the package lacks `cli_help/discovery_settings.py` and contains earlier copies of the helper and both widgets. Correcting permissions alone would still leave the program out of date.
+
+1. **Choose the release source.** Confirm the intended changes, [shipping order](versioning.md#assigning-the-next-number), version and executable paths with the maintainer. Align the changelog, installation and usage claims, release notes and media with that selection before freezing. Leave existing tags and artifacts untouched.
+2. **Reconcile modes.** The [builder](../scripts/build_release.py) sets `.sh` files and the launcher to 0755. Git records [tests/run.sh](../tests/run.sh) and [update-from-github.sh](../update-from-github.sh) as 0644. Recommend recording both as executable and explicitly packaging [instrument.py](../tools/menu_benchmark/instrument.py) and [phase1/helper.py](../tools/menu_benchmark/phase1/helper.py) as 0755. The [main](../tools/menu_benchmark/terminal.py) and [phase one](../tools/menu_benchmark/phase1/terminal_matrix.py) controllers invoke those files directly via `CLI_HELP_PYTHON`. Keep other Python files at 0644. Test exact paths, an unrelated non-executable file and a deliberate mode mismatch with the [independent comparator](../tests/test_release_source.py).
+3. **Verify identity before expensive runs.** Build twice in new directories from the chosen clean tree. Require eleven byte-identical outputs and a zero-difference comparison of the first build against that tree. Check both archives, checksums, embedded installer and launcher using the [package procedure](release-candidate.md#final-source-and-package-checks). Keep reports outside packaged paths. Rebuild after any packaged edit.
+4. **Verify installed behavior.** Exercise fresh installs, the preserved historical upgrade and an upgrade from the previous adapter in disposable homes. Check loaded old widgets separately from restarted shells. Verify direct legacy calls, updated fd 3 requests, older helpers rejecting unsupported requests without changing the edit, and no retry via the environment. Cover cancellation, Unicode cursor offsets, search refinement, list ordering, recency off and on, retained private data and uninstall. Apply the [candidate audit](../ROADMAP.md#how-to-audit-a-batch) to the verified first build. Hosted CI and publication require separate evidence.
+
+### T3 Make exact package runs repeatable
+
+The [offline runner](../tests/offline_audit.py) pins target fixtures. Its [fixture loader](../tests/sandbox/fixtures.bash) has no dedicated candidate selection. [Package tests](../tests/test_release_snapshot.py) can build a temporary candidate when `CLI_HELP_TEST_RELEASE_DIR` is unset. Adding files to the snapshot alone cannot demonstrate which installer ran.
+
+1. Offer explicit, optional first-build and historical fixture inputs. Stage only reviewed files, record their identities in the plan and set `CLI_HELP_TEST_RELEASE_DIR` and `CLI_HELP_TEST_HISTORICAL_DIR` inside the sandbox. Preserve ordinary checkout runs.
+2. Reject missing, stale, mixed or damaged inputs before running an installer. Confirm the [installed Bash tests](../tests/test_release_terminal.py) and [Zsh lifecycle](../tests/test_zsh.py) used that exact first build. A requested upgrade that skipped remains unverified.
+3. Extend [runner tests](../tests/test_offline_audit.py) for changed artifacts, modes, target images, interrupted runs and `--compare`. Report package identity alongside test counts and exit codes. Use the [existing exact-package procedure](release-candidate.md#final-source-and-package-checks) if automation is deferred.
+
+## Browser improvements
+
+### U11 Keep the edited end of a filter visible
+
+At 60×16, editing a second phrase of 55 `x` characters followed by `Z` after `audio` showed a trailing ellipsis and hid the `Z`. The same happened in all-fields searches in Favourites and Recent options. A 100×24 control showed the last character. These are [simulated screen](../tests/test_numerical_presentation.py) results.
+
+1. In [Browser.filter_label and OptionListPanel.draw](../cli_help/ui.py), keep the scope, editing cue and end of the active phrase visible. Clip the fixed phrase first and indicate omitted text on the left of the active phrase. Share the cell-width calculation. Preserve the complete query for matching.
+2. Check typing, Backspace, clear, apply, Escape and resize at 60, 79, 80 and 100 columns in both layouts. Include wide and combining characters, two phrases, both list scopes and a no-match case. Preserve the selected spelling, match reasons, result order and row capacity. Cover [menu cells](../tests/test_menu_levels.py), [list panels](../tests/test_recent_options.py) and both real editors. No new key or file access is needed.
+
+### U12 Move between matching categories
+
+On the bundled FFmpeg menu, `audio` refined by `bps` yielded six matches in categories 2, 12 and 14 of 42. In split view, moving from category 2 to 12 takes ten Right presses. A dedicated next-match action could reach it in one.
+
+1. Propose remappable `n` and `N` for the next and previous nonempty category after applying a filter. Keep existing arrows, Tab and exact jump unchanged. Respect existing custom bindings. Printable keys stay literal while typing. Limit the actions to the main Options view and expose them in contextual help.
+2. Scan on demand in profile order with [Browser.options](../cli_help/ui.py). Stop at the first matching category, select its first match and reset the reading position. At either end retain the selection and explain that no further category matches. Keep both phrases, scope and Git marks. Do not insert, wrap, count all matches or build a global index.
+3. Verify forward and reverse traversal, adjacent matches, zero and one matching category, exact jump, remaps, cancellation and resizing. Replay `bps` alone (categories 2, 12, 14, 24 and 26), then add a sparse miss. Measure the worst no-destination scan as well as a nearby hit. Preserve the [default split layout](usage.md#narrow-menu-preview) and guided navigation.
+
+## Optimization opportunities
+
+### T4 Profile the shared terminal checks
+
+Two modules share [DiscoveryScreenChecks.exercise](../tests/test_essential_terminal.py). Together they account for about 45–46% of the last full runs. The [discovery tier](../tests/test_discovery_tier_terminal.py) and essential cases use independent fixtures. [Syntax checks](../tests/test_syntax_terminal.py) add considerable time but have different coverage.
+
+| Target | Full run (s) | Discovery tier and essential (s) | All three modules (s) | All three as % of full run |
+| --- | ---: | ---: | ---: | ---: |
+| `host` | 2,953.11 | 1,360.00 | 1,775.87 | 60.1% |
+| `noble310` | 3,289.66 | 1,482.22 | 1,931.94 | 58.7% |
+| `noble312` | 2,980.34 | 1,347.72 | 1,762.16 | 59.1% |
+
+To reproduce, use each [full audit](audit-history.md#final-search-and-privacy-runs) summary under `tests/reports/timing/`. Sum `cases[].seconds` by the module prefix of `test` for `test_discovery_tier_terminal`, `test_essential_terminal` and `test_syntax_terminal`. Divide by top-level `seconds` including preflight. This identifies where time was spent. The removable portion is unknown.
+
+1. Instrument a representative successful walk and a rejected route locally. Separate setup, fixed discovery, helper launches, tmux calls, redraw polling, the two small edits and cleanup. Include a long route such as `test_next_clang` and a short control.
+2. If waits dominate, try narrower completion predicates only for fixed-size transitions with a known complete frame. [Previous work](test-selection-plan.md#3-make-the-complete-checks-cheaper) already reduced polling for row walks. Retain stable captures for geometry, history, cursor and alternate-screen transitions. Never shorten a timeout just to improve timings.
+3. Repeat matched focused runs on all targets. Require savings beyond run variation with identical case IDs, frames, probes, buffer checks, outcomes and skip reasons. Test stale and partial frames and timeouts with [terminal controls](../tests/test_terminal_screen.py). Keep the full unsharded suite, independent cases and failure reporting. Close the experiment without changing the harness if the benefit is unclear.
+
+### P5 Measure repeated matching within one frame
+
+In a warm [simulated draw](../tests/test_menu_levels.py) of FFmpeg category 2 with `audio` fixed and `bps` applied, [Browser.matching](../cli_help/ui.py) examined the same 10 category rows for `audio` and the same five candidates for `bps` three times each at 100×24 split and twice at 60×16 guided. The [paired measurements](menu-cost-measurements.md#search-and-private-list-comparison) already show fast interaction. Repetition alone is insufficient reason to add a cache.
+
+1. Count matching calls and rows examined separately from timing. Compare a large selected category, a sparse two-phrase match, a miss, a unit alias and names only. Include selection movement and resize.
+2. First try passing the current filtered rows or their length to the visible category counter and action bar during that draw. Discard references after drawing. Preserve the current lazy alias work and fresh evaluation when the query changes. The 18 `bp` matches and nine `bps` matches are disjoint.
+3. Use the [paired replay](menu-cost-measurements.md#repeat-p4) and [cost limits](#runtime-cost-limits). Keep a change only for repeatable end-to-end benefit with identical rendered cells, order, exact jump and cancellation. Avoid cross-frame caches, a second search index and additional private reads. Leave the current implementation in place if timings overlap.
 
 ## Current boundaries
 
@@ -62,9 +163,11 @@ Measure credential access, decryption, validation, encryption and replacement se
 
 ### H1b.5 Reviewed option relationships
 
-**Preferred over learned combinations.** Start only with a named command and authoritative source for a prerequisite, conflict or useful companion. Reuse [reviewed Git controls](usage.md#git-option-controls) where applicable. Explain each relationship, check aliases, order and argument boundaries, and require explicit review before insertion. Changes to profile grammar or ownership require approval. No usage data is needed.
+**Start with the bundled `git log` mailmap controls.** The [reviewed inventory](git-log-manual-inventory.md#selectable-inventory) groups `--mailmap` with `--use-mailmap` and `--no-mailmap` with `--no-use-mailmap`. [GitChoices](../cli_help/git_choices.py) checks duplicates and conflicts for marked switches. Its relationship method returns no hint for these four rows. The [existing controls](usage.md#git-option-controls) already support a related-row jump.
 
-Keep reviewed lookups local to the selected row and relevant switches. Resolve rules on the active command path without constructing a graph of every profile.
+1. Confirm the opposing effects and both spelling orders against the [listed primary references](git-log-manual-inventory.md#sources-and-scope) and [packaged clients](../tests/test_git_commit_log_packaged.py) on synthetic commits. Use an order-specific hint only if supported versions agree. Otherwise describe the counterpart without predicting precedence.
+2. Show a short advisory for the selected row. Resolve `r` to a real counterpart. Preserve literal insertion, existing mark eligibility, duplicate checks and explicit review. No automatic replacement, new profile grammar, extra probes during browsing or usage data.
+3. Exercise all spellings, repeats, both sides of the cursor, quoted operands, unknown arguments, `--`, filtered jumps, Escape and custom or discovered profiles in [Git tests](../tests/test_git_choices.py) and both shells. Suppress context-specific claims for ambiguous boundaries. Keep lookups local to the selected command and row.
 
 ### H1b.6 Learned combinations
 

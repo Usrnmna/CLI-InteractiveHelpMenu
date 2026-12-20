@@ -428,15 +428,19 @@ class ShellFavouritesTests(unittest.TestCase):
                 finally:
                     shell.close()
 
-    @unittest.skipUnless(ZSH, "Linux Zsh required")
-    def test_installed_zsh_favourites_and_lifecycle(self):
+    def zsh_installer(self):
+        """Select the verified first build for package runs, or the checkout otherwise."""
         candidate = os.environ.get("CLI_HELP_TEST_RELEASE_DIR")
-        install = ["install.sh"]
         if candidate:
             from test_release_snapshot import verify_candidate
             directory = Path(candidate).resolve(strict=True)
             verify_candidate(directory)
-            install = [next(directory.glob("*.run")), "install"]
+            return [next(directory.glob("*.run")), "install"]
+        return ["install.sh"]
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_installed_zsh_favourites_and_lifecycle(self):
+        install = self.zsh_installer()
         self.script(*install, "--shell", "zsh")
         self.assertFalse((self.home / ".bashrc").exists())
         self.script(*install, "--shell", "zsh")
@@ -510,18 +514,37 @@ class ShellFavouritesTests(unittest.TestCase):
 
     @unittest.skipUnless(ZSH, "Linux Zsh required")
     def test_bad_responses_never_replace_the_buffer(self):
-        """Reject truncated, surplus, out-of-range or unsuccessful helper responses."""
+        """Exercise the checkout's Emacs insertion map with a disposable helper."""
+        self.check_replies(installed=False, key="h")
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_installed_vi_replies_preserve_pending_edit(self):
+        """Exercise the installed widget on a remapped vi insertion key."""
+        (self.home / ".zshrc").write_text("bindkey -v\nCLI_HELP_ZSH_KEY=H\nbindkey -M viins -r '^[H'\n")
+        self.script(*self.zsh_installer(), "--shell", "zsh")
+        self.check_replies(installed=True, key="H")
+
+    def check_replies(self, *, installed, key):
+        """Check exact reply framing and character offsets without submitting the pending line."""
         helper = self.home / "fixture helper"
-        shell = self.zle(extra=["CLI_HELP_PYTHON=" + str(helper)])
-        line = "rsync --ar"
-        shell.text(line)
-        for result in (r"printf '1\0x'", r"printf '1\0x\0extra\0'", r"printf '99\0x\0'",
-                       r"printf '1\0x\0'; exit 1", r"printf '1\0x\nmore\0'"):
+        shell = self.zle(installed=installed, extra=["CLI_HELP_PYTHON=" + str(helper)])
+        prefix, suffix = "rsync café --ar", ' "two 界"'
+        shell.text(prefix + suffix)
+        shell.keys(*(["Left"] * len(suffix)))
+        self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+        for result in (":", r"printf '1\0x'", r"printf '1\0x\0extra\0'", r"printf '99\0x\0'",
+                       r"printf '1\0x\0'; exit 1", r"printf '1\0x\nmore\0'", r"printf '1\0x\rmore\0'",
+                       r"printf '1\0x\0\0'", r"printf '2\0界\0'", r"printf '1\0x\0tail'",
+                       r"printf '1\0x\0\n'", r"printf '1\0x\0\n\n'"):
             with self.subTest(result=result):
                 helper.write_text("#!/bin/sh\n" + result + "\n")
                 helper.chmod(0o700)
-                shell.keys("Escape", "h")
-                self.assertEqual(shell.read_buffer(), (line, len(line)))
+                shell.keys("Escape", key)
+                self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+        edited = "rsync café --archive"
+        helper.write_text(f"#!/bin/sh\nprintf '{len(edited)}\\0{edited}{suffix}\\0'\n")
+        shell.keys("Escape", key)
+        self.assertEqual(shell.read_buffer(), (edited + suffix, len(edited)))
         self.assertFalse(shell.executed.exists())
 
     def test_zsh_startup_directory_and_shell_selection(self):
