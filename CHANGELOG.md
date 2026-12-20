@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Long searches show the end of the edited phrase in the browser, favourites and recent options. [Jump between matching categories](docs/usage.md#move-between-matching-categories) with `n` and Shift+N after applying a filter.
+- The bundled [Git log menu](docs/usage.md#git-option-controls) links opposing mailmap switches and identifies later overrides when the argument boundaries are clear.
+- The menu [reuses filtered rows within a single redraw](docs/menu-cost-measurements.md#p5-filtered-rows-within-a-frame) for the selected category's count and action bar.
+- The [terminal checks](docs/test-selection-plan.md#fixed-size-filter-checks) compare the applied filter, selected option and details directly at 60×16.
+
 ## Version 0.7.0 - Alpha
 
 [Candidate notes](docs/release-notes-v0.7.0-alpha.md) · [Local verification](docs/release-candidate.md#v070-alpha-local-candidate)

@@ -49,6 +49,16 @@ include the changes since R1. Distinguish these packages by manifest digest.
 The original build based on `e8a7756` and its `tests/reports/v070/HANDOFF.md`
 remain historical evidence only.
 
+Commit `733fba6` matches the R3 tree `8c314f91016cb9d819456ddff489b14ca5b09cd3`.
+The source comparison passed for the first build and all eleven recorded
+file digests matched. [Subsequent checkout changes](completed-development.md#after-the-r3-build)
+are outside that package. To repeat the local comparison, run
+
+```bash
+python3 -IB scripts/verify_release_source.py --ref 733fba6 dist/candidate-v0.7.0-alpha-r3
+(cd dist/candidate-v0.7.0-alpha-r3 && sha256sum -c ../../tests/reports/r3/all-1.sha256)
+```
+
 The [verification procedure](#final-source-and-package-checks) uses a frozen
 Git tree and the [exact-package runner](development.md#exact-package-inputs).
 Record the tree, toolchain, all eleven digests, per-target results, skips

@@ -1,8 +1,99 @@
 # Three-level menu performance measurements
 
-**Current result.** [Search and privacy changes](#search-and-private-list-comparison) added 1.61–4.48 ms to median opening across the paired cases. No control exceeded the review thresholds. [P4](#p4-applying-unit-filters) speeds up applying unit filters by limiting the exact-jump lookup. [P3](#p3-ffmpeg-paragraph-cleanup) reduced median FFmpeg opening time by 6.4–7.5% in a trial. The runtime retains [P2](#p2-discovery-imports) deferred discovery imports and the P1 formatter. [P1 opening and unit search](#p1-opening-and-unit-search) reduced median FFmpeg opening time by 36.2–36.5% across two terminal sizes. The November comparisons below use earlier baselines.
+**Current result.** [P5](#p5-filtered-rows-within-a-frame) reduces repeated matching on a redraw. [Search and privacy changes](#search-and-private-list-comparison) added 1.61–4.48 ms to median opening across the paired cases. No control exceeded the review thresholds. [P4](#p4-applying-unit-filters) speeds up applying unit filters by limiting the exact-jump lookup. [P3](#p3-ffmpeg-paragraph-cleanup) reduced median FFmpeg opening time by 6.4–7.5% in a trial. The runtime retains [P2](#p2-discovery-imports) deferred discovery imports and the P1 formatter. [P1 opening and unit search](#p1-opening-and-unit-search) reduced median FFmpeg opening time by 36.2–36.5% across two terminal sizes. The November comparisons below use earlier baselines.
 
 On November 24, 2026, the matched warm FFmpeg opening measured 518 ms before the redesign and 548 ms with the three-level menu. Eager prose preparation accounted for most of the constructor CPU. Four processes improved opening latency in a separate controlled experiment but more than doubled peak proportional memory. The first follow-up tested serial prose reuse. [Experiment results](serial-prose-reuse-experiment.md) [Five decisions and acceptance checks](#decisions)
+
+## P5 Filtered rows within a frame
+
+**Decision.** Reuse the selected category's results for the visible count
+and pass its focused option to the action bar. Repeat the search on the next
+draw. This removes two scans in split view and one on the guided Options
+screen. The most consistent improvements were for sparse navigation and
+the `B/s` alias. Most ordinary Apply timings overlapped.
+
+On the local Ubuntu 26.04 host, 20 alternating before/after pairs per case
+and shell covered ten cases in Bash and Zsh at 100×24. Both snapshots
+included the new prompts, navigation and Git links. The only runtime
+difference was reuse in [ui.py](../cli_help/ui.py). Each of the 800
+measured launches checked decoded frames, cancellation, buffer, cursor
+and non-execution. A separate 20-pair sparse replay per shell reversed
+the shell order. Warm-ups are excluded. Values are key-to-frame median
+and nearest-rank p95 milliseconds, before → after.
+
+| Action | Bash median | Bash p95 | Zsh median | Zsh p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Apply `bps` | 2.831 → 2.844 | 2.975 → 3.028 | 2.920 → 2.821 | 3.095 → 3.222 |
+| Apply `B/s` | 3.997 → 3.823 | 4.692 → 4.085 | 3.982 → 3.798 | 4.120 → 4.031 |
+| `audio & bps`, category 2 → 12 | 3.420 → 3.398 | 3.596 → 3.664 | 3.431 → 3.437 | 3.702 → 3.697 |
+| 12 → 14 | 5.788 → 5.525 | 5.999 → 5.645 | 5.728 → 5.571 | 6.064 → 5.947 |
+| No later match from 14 | 5.541 → 5.247 | 5.972 → 5.819 | 5.513 → 5.217 | 5.949 → 5.639 |
+| No later match, repeat | 5.509 → 5.166 | 6.008 → 5.644 | 5.615 → 5.348 | 6.455 → 5.789 |
+
+The last-category notice arrived sooner in 36 of 40 Bash pairs and 35 of
+40 Zsh pairs. Across the main replay, median navigation high-water memory
+in KiB was 56,546 → 56,560 for Bash and 56,540 → 56,540 for Zsh. Median
+user/system CPU ticks stayed at 29/3. The repeat moved median high-water
+memory by −22 and +42 KiB respectively. These local observations do not
+establish a general speedup or a memory saving.
+
+Separate instrumentation counted row visits to `Browser.matching` in
+one warm draw, including other visible categories. The large category
+held 135 rows. The sparse case tested two phrases, so each pass over
+the selected category examined ten rows and then five candidates.
+
+| FFmpeg input | 100×24 split | 60×16 guided Options |
+| --- | ---: | ---: |
+| Category 18, `a` in all fields or names only, or a miss | 710 → 440 | 270 → 135 |
+| Category 2, `audio` refined by `bps` | 195 → 165 | 30 → 15 |
+| Category 2, `bps` | 164 → 144 | 20 → 10 |
+
+Across all 42 categories, seven filters or scopes, first and last row
+positions and seven layout states, 4,116 simulated frames matched for
+cells, attributes, capacity and selection. The [regression test](../tests/test_menu_levels.py)
+also changes `bp` to `bps` and resizes between draws. Their disjoint matches
+rule out narrowing the new search from the prior results.
+
+### Matching category scans
+
+The following measurements isolate `Browser.move_match(1)` on a warm
+FFmpeg browser. Each row reports 101 calls from the same starting state.
+Counts come from a separate instrumented call. Rendering and terminal
+input are excluded. Category numbers start at one.
+
+| Filter and start | Result | Categories scanned | Row visits | Median / p95 ms |
+| --- | --- | ---: | ---: | ---: |
+| `bps` from 1 | 2 | 1 | 10 | 0.009 / 0.012 |
+| `audio & bps` from 2 | 12 | 10 | 224 | 0.195 / 0.211 |
+| `audio & bps` from 14 | Stay on 14 | 28 | 1,499 | 1.421 / 1.485 |
+| `zzzz999` from 1 | Stay on 1 | 41 | 1,753 | 0.869 / 0.898 |
+
+The last row scans every remaining category. Two phrases can cost more
+per category. The action stops at the first hit and needs no global index.
+
+### Repeat P5
+
+Use the [P4 environment](#repeat-p4) with two copies of the same checkout
+including matching-category navigation. In `before` restore the independent
+calls to `browser.options(index)` for visible counts and
+`browser.current_option()` in the action bar. In `after` retain the
+within-frame reuse. Keep the other files identical. Run the current
+[controller](../tools/menu_benchmark/terminal.py) from the checkout.
+
+```bash
+cases=(filter-bps filter-ms filter-bytes filter-literal filter-equals filter-miss filter-small
+       filter-large filter-names filter-sparse)
+python3 -B "$bench/terminal.py" 20 "${cases[@]}" > "$MENU_BENCH_DIR/bash.jsonl"
+MENU_BENCH_ZSH="$zsh_bin" python3 -B "$bench/terminal.py" 20 "${cases[@]}" > "$MENU_BENCH_DIR/zsh.jsonl"
+MENU_BENCH_ZSH="$zsh_bin" python3 -B "$bench/terminal.py" 20 filter-sparse > "$MENU_BENCH_DIR/zsh-repeat.jsonl"
+python3 -B "$bench/terminal.py" 20 filter-sparse > "$MENU_BENCH_DIR/bash-repeat.jsonl"
+```
+
+Pair rows by shell, case and pair number. For `filter-sparse` compare
+`ms.next`, `ms.second`, `ms.end` and `ms.back` separately. The original
+trial called the first two fields `near` and `adjacent`. Check the 19th
+sorted sample for p95. Separate timing from instrumentation and compare
+the navigation memory checkpoints.
 
 ## Search and private list comparison
 

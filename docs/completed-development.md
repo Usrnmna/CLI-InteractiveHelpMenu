@@ -65,6 +65,18 @@ These changes followed the original R1 build. The [R3 local build](release-candi
 | T3 | Accept an explicit build and pinned upgrade pair in offline audits. Refuse stale inputs and incomplete package results. | [Runner procedure](development.md#exact-package-inputs) |
 | R3 | Reconcile executable modes and prepare a fresh local v0.7.0-alpha candidate with the newer features. | [Source comparison and qualification record](release-candidate.md#v070-alpha-local-candidate) |
 
+## After the R3 build
+
+The following changes are in the development checkout. The [R3 artifacts](release-candidate.md#v070-alpha-local-candidate) predate them.
+
+| Step | Delivered behavior | Evidence |
+| --- | --- | --- |
+| U11 | [Long queries](usage.md#narrow-a-search) show the edited end in the browser, favourites and recent options. Matching uses the full phrases. | [Display and editor checks](audit-history.md#search-navigation-and-git-guidance) |
+| U12 | [Matching categories](usage.md#move-between-matching-categories) use remappable `n` and `N` from filtered Options. Arrows can still reach empty groups. | [Traversal costs](menu-cost-measurements.md#matching-category-scans) |
+| H1b.5 | The bundled Git log profile links four mailmap spellings and explains unambiguous overrides. Edits remain explicit. | [Mailmap checks](git-log-manual-inventory.md#mailmap-order) |
+| T4 | Two fixed-size filter transitions in successful discovery tests wait for the expected frame. | [Timing and coverage](audit-history.md#search-navigation-and-git-guidance) |
+| P5 | The selected category's count and the action bar reuse that draw's filtered selection. | [Matched replays](menu-cost-measurements.md#p5-filtered-rows-within-a-frame) |
+
 ## Release and CI evidence
 
 See [version policy](versioning.md), [release records](releases.md) and [candidate evidence](release-candidate.md).

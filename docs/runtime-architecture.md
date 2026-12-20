@@ -115,6 +115,23 @@ Names-only checks use the spelling directly. All-fields list searches reuse
 the browser's prepared text through the spelling map and fall back to spelling
 for stale records. No persistent index or all-category live total is built.
 
+The browser and both lists share `filter_prompt`. It budgets terminal cells
+for the scope, editing cue and active suffix without modifying the query.
+Matching-category navigation calls `Browser.options` in the requested
+direction and stops at the first nonempty group. Only a successful move
+resets the row and reading position. An unsuccessful move shows a notice.
+
+Each draw computes the selected category's rows once. The visible count
+uses those rows and the action bar receives the focused option from the
+same draw. Other visible counts are evaluated on demand. No result list
+survives into the next draw. See the [matching costs](menu-cost-measurements.md#p5-filtered-rows-within-a-frame).
+
+The bundled Git log menu resolves [mailmap counterparts](git-log-manual-inventory.md#mailmap-order)
+from reviewed spellings and the existing option context on either side of
+the cursor. Unknown arguments and protected tokens suppress order-specific
+hints. Following a link changes the selection only. It performs no Git
+invocation, records no usage and leaves batch eligibility unchanged.
+
 The [list controls and guide](usage.md#filter-either-list) use the filtered
 selection and current spelling map to distinguish empty, stale and live rows.
 The recent list offers a save hint only when the existing favourites snapshot

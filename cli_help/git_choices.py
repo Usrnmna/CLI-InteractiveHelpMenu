@@ -27,6 +27,10 @@ COLOR = {
     "never": "Suppress color",
 }
 COLOR_SWITCHES = {"--no-color", "--color", *("--color=" + mode for mode in COLOR if mode)}
+MAILMAP_OPPOSITES = {
+    "--mailmap": "--no-mailmap", "--use-mailmap": "--no-use-mailmap",
+    "--no-mailmap": "--mailmap", "--no-use-mailmap": "--use-mailmap",
+}
 REVIEWED_VALUES = {"--pretty": ("FORMAT", PRETTY), "--color": ("WHEN", COLOR)}
 
 # Only reviewed, operand-free effects can participate in a batch. Keep
@@ -112,6 +116,21 @@ class GitChoices:
             return text, edit.value in ("format:", "tformat:")
         raise HelpError("Choose a reviewed value for this option.")
 
+    def mailmap_relationship(self, flag):
+        """Link the opposing spelling, using line order only for unambiguous option positions."""
+        counterpart = MAILMAP_OPPOSITES[flag]
+        if not self.uncertain and not self.protected_token:
+            later = next((word for word in reversed(self.after) if word in MAILMAP_OPPOSITES), None)
+            earlier = next((word for word in reversed(self.before) if word in MAILMAP_OPPOSITES), None)
+            # A later synonym restores the selected effect even if an opposite intervenes.
+            last = later or earlier
+            if last and last.startswith("--no-") == counterpart.startswith("--no-"):
+                if later:
+                    return f"Later {later} takes precedence.", later
+                return f"Overrides earlier {earlier}.", earlier
+        names = "recorded" if counterpart.startswith("--no-") else "canonical"
+        return f"Use {counterpart} for {names} names.", counterpart
+
     def relationship(self, flag):
         """Describe the effect of inserting this flag here and name its related row."""
         existing = self.before + self.after
@@ -133,6 +152,8 @@ class GitChoices:
                     return "Check later --no-porcelain before using -z.", "-z"
                 return "Related -z uses NUL between fields.", "-z"
         if self.command == LOG:
+            if flag in MAILMAP_OPPOSITES:
+                return self.mailmap_relationship(flag)
             # Report active modes in command order. Unknown words can hide a
             # reset or an operand, so limit uncertain cases to general guidance.
             if self.uncertain:

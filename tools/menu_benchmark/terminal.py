@@ -46,6 +46,9 @@ cases = {
 }
 # Explicit cases start with an empty filter so each unit search is cold.
 filters = {
+    "filter-large": ("ffmpeg ", "a"),
+    "filter-names": ("ffmpeg ", "a"),
+    "filter-sparse": ("ffmpeg ", "bps"),
     "filter-bps": ("ffmpeg ", "bps"),
     "filter-ms": ("ffmpeg ", "ms"),
     "filter-bytes": ("ffmpeg ", "B/s"),
@@ -61,7 +64,7 @@ if startup:
 keys = ui.load_keys(None)
 
 
-def frames(profile, query, apply_filter=""):
+def frames(profile, query, apply_filter="", case=""):
     """Prepare the expected full-screen cells outside the measured helper."""
     if startup:
         from git_choices import reviewed_choices
@@ -96,14 +99,40 @@ def frames(profile, query, apply_filter=""):
         steps.append((action, key, state))
 
     record("open", None)
+    if case in ("filter-large", "filter-names"):
+        # Put the largest category on screen before typing. Include that
+        # navigation in the replay, separately from the filter measurements.
+        categories = profile["categories"]
+        largest = max(range(len(categories)), key=lambda i: len(categories[i]["options"]))
+        browser.move_category(largest)
+        record("largest", "l" * largest)
+        if case == "filter-names":
+            browser.toggle_scope()
+            browser.notice = "Names only."
+            record("scope", "s")
+            browser.notice = ""
+    if case == "filter-sparse":
+        searching = True
+        record("editor", "/")
+        browser.set_query("audio")
+        record("audio", "audio")
+        searching = False
+        record("single", "\n")
+        browser.fixed_query, browser.query = browser.query, ""
     if apply_filter:
         searching = True
-        record("search", "/")
+        record("search", "&" if case == "filter-sparse" else "/")
         for index, char in enumerate(apply_filter, 1):
             browser.set_query(browser.query + char)
             record("last_key" if index == len(apply_filter) else f"key_{index}", char)
         searching = False
         record("apply", "\n")
+        if case == "filter-sparse":
+            for action, key in (("next", "n"), ("second", "n"), ("end", "n"), ("back", "N")):
+                browser.notice = ""
+                browser.move_match(1 if key == "n" else -1)
+                record(action, key)
+            return steps
         if len(profile["categories"]) > 1:
             direction = 1 if browser.category + 1 < len(profile["categories"]) else -1
             browser.move_category(direction)
@@ -320,7 +349,7 @@ def main():
             steps = {}
             for variant in ("before", "after"):
                 raw = subprocess.check_output(
-                    [sys.executable, "-B", __file__, "--frames", str(report / variant), query, apply_filter],
+                    [sys.executable, "-B", __file__, "--frames", str(report / variant), query, apply_filter, name],
                     input=json.dumps(expected_profile), text=True)
                 steps[variant] = json.loads(raw)
             if (startup or apply_filter) and steps["before"] != steps["after"]:

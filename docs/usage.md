@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Documentation index](README.md)
 
-These controls apply to the [R3 build of v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate) and matching source. Run commands from the repository root unless stated otherwise.
+This guide describes the current checkout. The [R3 build of v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate) predates long-query clipping from the left, matching-category shortcuts and mailmap links. Run commands from the repository root unless stated otherwise.
 
 ## Requirements and quick start
 
@@ -208,6 +208,7 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | `&` | [Add a phrase](#narrow-a-search) after applying a main search |
 | Ctrl-U | Clear the current phrase while typing. Outside search, reset the filter and scope |
 | `e` | [Jump to an exact result](#jump-to-an-exact-result) after applying the filter |
+| `n` / Shift+N | In filtered Options, [move to the next or previous category with matches](#move-between-matching-categories) |
 | Enter | Open the focused category, insert the selected option or review marked Git switches |
 | `f`, Shift+F | [Toggle a favourite or open this command’s favourites](#personal-favourites) |
 | Shift+R | Review [recent options](#recent-options) for this bundled command when enabled |
@@ -284,7 +285,15 @@ The main menu starts with **all fields**. Press **s** before typing or after app
 2. Press **&**, type `bits per second` and press Enter. Each result must match both phrases on the same option, possibly in different fields. Spaces stay part of the phrase. The divider explains both matches. The exact jump **e** looks for the last phrase within these results.
 3. Press **/** to edit the second phrase. **Ctrl-U** and Enter remove just that phrase. **Esc** while editing restores the prior view. Press **Ctrl-U** outside the editor to remove both phrases and restore all fields.
 
-The main menu accepts two phrases at most. Scope applies to both. Printable keys, including `s` and `&`, enter literal text while typing. Search terms stay in the open menu. In narrow Details, return to Options first.
+The main menu accepts two phrases at most. Scope applies to both. Printable keys, including `s`, `&`, `n` and `N`, enter literal text while typing. Search terms stay in the open menu. In narrow Details, return to Options first.
+
+Long searches keep the last characters visible as the terminal shrinks. The menu shortens the fixed phrase first. An ellipsis on the left of the active phrase marks hidden text. The complete text still participates in matching, including in Favourites and Recent options.
+
+### Move between matching categories
+
+After applying a search, focus **Options**. Press **n** for the next category with results or **Shift+N** for the previous one. Each jump selects the first matching row and starts its explanation at the top. Both phrases, the search scope and any Git marks stay in place. At either end the menu keeps the current selection and reports that there is no further match in that direction.
+
+For example, in the bundled FFmpeg menu apply `audio`, then add `bps` with **&**. From Stream codecs, press **n** to reach Alternate spellings and **n** again for Codec parameters. **Shift+N** returns to Alternate spellings. Use **e** for an exact spelling. Arrows and Tab keep their usual behavior. These jumps leave the command line untouched.
 
 ### Personal favourites
 
@@ -427,6 +436,15 @@ The jump alone leaves the line untouched. In `git log`, try `-g` with
 `--reverse` or compare `--no-walk` and `--do-walk`. The hints cover selected
 relationships only. They do not validate a whole command or prevent direct
 insertion. [Worktree walkthrough](menu-demo-storyboards.md#3-git--list-worktrees-for-a-script)
+
+**Compare mailmap settings.** In `git log`, `--mailmap` and `--use-mailmap`
+request canonical identities. Their `--no-` forms turn off automatic
+substitution. Explicit mailmap-aware format placeholders still request
+canonical identities. Place the cursor after `--mailmap` in
+`git log --mailmap --no-use-mailmap HEAD`. Details identifies the later
+override. Press **r** to clear the filter and inspect that spelling. Escape
+restores the pending edit. With uncertain argument boundaries the hint
+only identifies the counterpart. [Git evidence](git-log-manual-inventory.md#mailmap-order)
 
 **Choose a layout.** Open Alt-H on `git log --pretty`. Direct Enter inserts
 `--pretty=` for manual entry. Press **v** to see the choices, use ↑↓ to move,
@@ -679,6 +697,8 @@ Only overridden actions need to be included. For example:
   "keys": {
     "next_category": ["n"],
     "previous_category": ["p"],
+    "next_match": [">"],
+    "previous_match": ["<"],
     "accept": ["a"],
     "keyboard_help": ["!", "f1"]
   }
@@ -694,6 +714,10 @@ guide and the browser.
 
 The exact jump uses `jump_exact` (`e`). Favourites use `toggle_favourite` (`f`)
 and `show_favourites` (`F`). Recent options use `show_recent` (`R`).
+Remap `next_match` (`n`) and `previous_match` (`N`) independently. An existing
+assignment takes priority over either default. The example keeps `n` for
+ordinary navigation and uses `>` and `<` to skip empty categories. The
+Options guide lists the available actions while a filter is applied.
 Use `toggle_scope` (`s`) in the menu or a list, and `refine_search` (`&`) in the menu.
 Favourite placement uses `favourite_up` (`K`), `favourite_down` (`J`),
 `favourite_first` (`T`) and `favourite_last` (`B`). The configured `accept`

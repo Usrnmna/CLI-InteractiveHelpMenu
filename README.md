@@ -58,6 +58,8 @@ Linux, Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with standard-library `curse
 
 Press **s** to switch between names and all fields. After applying a search, press **&** to [narrow the results with a second phrase](docs/usage.md#narrow-a-search). In **F** or **R**, **/** starts with spellings and **s** includes descriptions and units. In an unfiltered **F** list, press **T** to preview a favourite at the top, then Enter to [save its position](docs/usage.md#reorder-favourites).
 
+In the current checkout, long searches keep the last typed characters visible. In Options, use **n** or **Shift+N** to [move between matching categories](docs/usage.md#move-between-matching-categories). In `git log`, **r** also links opposing mailmap options. These additions follow the R3 local build.
+
 [Recent options](docs/usage.md#recent-options) are off by default. Set `export CLI_HELP_RECENT_OPTIONS=1` to keep up to 20 distinct spellings per bundled command. Favourites and recents are separate local plaintext lists. [Check privacy settings or clear entries](docs/usage.md#inspect-or-clear-saved-options) independently. Updated Bash and Zsh widgets send the pending line through a [one-use pipe](docs/runtime-architecture.md#1-one-alt-h-request).
 
 [Git option controls](docs/usage.md#git-option-controls) can take you to a prerequisite with **r**. In `git log`, press **v** on `--pretty` for a layout or on `--color` for a color mode. The chooser flags later color overrides. Press **x** to mark supported switches. Press **Shift+X** to review the exact text and **Enter** to apply it once.

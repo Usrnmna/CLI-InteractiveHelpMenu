@@ -21,6 +21,159 @@ class MenuLevelTests(unittest.TestCase):
     def setUpClass(cls):
         cls.profile = json.loads((ROOT / "profiles/ffmpeg.json").read_text())
 
+    def test_filter_keeps_active_suffix_and_complete_search(self):
+        """Clip the fixed term first, never split a base and accent or match the clipped text."""
+        query = "x" * 53 + "界e\u0301Z"
+        browser = Browser(self.profile, guided=True)
+        browser.fixed_query = "audio"
+        browser.set_query(query)
+        for names in (False, True):
+            browser.names_only = names
+            for width in (100, 79, 60, 80, 100):
+                screen = CellScreen(16, width)
+                for editing in (True, False):
+                    capacity = draw(screen, browser, load_keys(), searching=editing)
+                    label, = [text for (r, c, _), text in screen.cells.items() if (r, c) == (2, 0)]
+                    self.assertTrue(label.startswith(("Names · " if names else "") +
+                                                     ("Search: " if editing else "Filter: ")))
+                    self.assertTrue(label.endswith("界e\u0301Z"), label)
+                    self.assertIn("… & …" if width == 60 else " & ", label)
+                    self.assertIn("No matches", screen.text())
+                    self.assertGreater(capacity, 0)
+                    self.assertEqual((browser.fixed_query, browser.query), ("audio", query))
+        browser.fixed_query = "a" * 90
+        browser.set_query("last")
+        self.assertTrue(browser.filter_label(True, 59).endswith("… & last"))
+        browser.fixed_query = ""
+        browser.names_only = False
+        browser.set_query("e\u0301" * 55 + "Z")
+        self.assertEqual(browser.filter_label(True, 59), "Search: …" + "e\u0301" * 49 + "Z")
+
+    def test_filtered_category_steps_stop_on_first_hit_and_keep_state(self):
+        """Scan in order, skipping empty groups without counting or wrapping at the edge."""
+        browser = Browser(self.profile)
+        browser.fixed_query = "audio"
+        browser.set_query("bps")
+        self.assertEqual(browser.category, 1)
+        browser.detail_offset = 4
+        with patch.object(browser, "options", wraps=browser.options) as scan:
+            browser.move_match(1)
+            self.assertEqual([c.args[0] for c in scan.call_args_list], list(range(2, 12)))
+        self.assertEqual((browser.category, browser.selected, browser.detail_offset), (11, 0, 0))
+        browser.move_match(1)
+        browser.detail_offset = 2
+        browser.move_match(1)
+        self.assertEqual((browser.category, browser.detail_offset), (13, 2))
+        self.assertIn("No later", browser.notice)
+        for index in (11, 1, 1):
+            browser.move_match(-1)
+            self.assertEqual(browser.category, index)
+        self.assertIn("No earlier", browser.notice)
+        self.assertEqual((browser.fixed_query, browser.query), ("audio", "bps"))
+        browser.fixed_query = ""
+        for index in (11, 13, 23, 25, 25):
+            browser.move_match(1)
+            self.assertEqual(browser.category, index)
+
+    def test_filtered_category_keys_and_remaps(self):
+        """Both layouts keep exact jumps, ordinary arrows and literal search keys available."""
+        doc = {"command": ["sample"], "categories": [
+            {"name": name, "options": [{"flag": flag, "summary": summary}]} for name, flag, summary in
+            (("First", "--a", "find nN"), ("Empty", "--b", "other"),
+             ("Third", "find", "nN"), ("Last", "--find", "nN"))]}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "keys.json")
+            path.write_text(json.dumps({"keys": {"last": ["n"], "first": ["N"]}}))
+            self.assertTrue({"next_match", "previous_match"}.isdisjoint(load_keys(path)))
+            path.write_text(json.dumps({"keys": {"next_match": ["%"], "previous_match": ["!"]}}))
+            remapped = load_keys(path)
+        for guided, width in ((False, 80), (True, 60)):
+            for keys, forward, back in ((load_keys(), "n", "N"), (remapped, "%", "!")):
+                script = "/find\n" + forward * 2 + back * 2 + "e/nN\x1b\n"
+                screen = CellScreen(16, width, script)
+                frames = []
+                screen.refresh = lambda: frames.append(screen.text())
+                with BrowserLoop(screen), patch.dict(ui.os.environ, CLI_HELP_NARROW_MENU=str(int(guided))):
+                    choice = ui.run_browser(screen, doc, "", keys)
+                self.assertEqual(choice["flag"], "find")
+                for frame, name in zip(frames[6:12], ("First", "Third", "Last", "Third", "First", "Third")):
+                    self.assertIn(name + " · " if guided else "| " + name, frame)
+                self.assertIn("Search: findnN", frames[-2])
+                self.assertIn("Filter: find", frames[-1])
+        for query in ("--a", "absent"):
+            browser = Browser(doc, query)
+            browser.names_only = True
+            browser.move_match(1)
+            self.assertEqual(browser.category, 0)
+            self.assertIn("No later", browser.notice)
+
+    def test_navigation_help_and_scope_follow_the_active_pane(self):
+        """Only a filtered Options pane offers category jumps, including custom bindings."""
+        browser = Browser(self.profile)
+        keys = load_keys()
+        keys["next_match"] = ["%", "n"]
+        del keys["previous_match"]
+
+        def navigation(page=None, editing=False):
+            return dict(ui.keyboard_sections(browser, keys, page, False, editing))["Navigation"]
+
+        action = ("% n", "Next matching category")
+        self.assertNotIn(action, navigation())
+        browser.set_query("bps")
+        for page in (None, "options"):
+            self.assertIn(action, navigation(page))
+            self.assertFalse(any("Previous matching" in text for _, text in navigation(page)))
+            self.assertNotIn(action, navigation(page, True))
+        self.assertNotIn(action, navigation("details"))
+        self.assertNotIn(action, navigation("categories"))
+        browser.focus = "categories"
+        self.assertNotIn(action, navigation())
+        browser.move_match(1)
+        self.assertEqual(browser.category, 1)
+
+        # Moving an ordinary step can still land on an empty category.
+        browser.move_category(1)
+        self.assertEqual((browser.category, browser.options()), (2, []))
+        browser.focus = "options"
+        browser.move_match(1)
+        self.assertEqual(browser.category, 11)
+        browser.clear_filter()
+        with patch.object(browser, "options", side_effect=AssertionError("unfiltered scan")):
+            browser.move_match(-1)
+
+    def test_long_filter_keeps_matching_hidden_prefix_and_restores_on_escape(self):
+        """Rows sharing the visible tail remain distinct after clearing and restoring a filter."""
+        suffix = "z" * 54 + "Z"
+        query = "keep" + suffix
+        doc = {"command": ["sample"], "categories": [{"name": "Flags", "options": [
+            {"flag": "--wrong", "summary": "omit" + suffix}, {"flag": "--right", "summary": query}]}]}
+        screen = CellScreen(16, 60, "/" + query + "\n/\x15nN\x1b\n")
+        with BrowserLoop(screen):
+            choice = ui.run_browser(screen, doc, "", load_keys())
+        self.assertEqual(choice["flag"], "--right")
+        self.assertIn("Filter: …", screen.text())
+        self.assertIn("Matches summary", screen.text())
+        self.assertNotIn("--wrong", screen.text())
+
+    def test_filtered_draw_reuses_selected_rows_only_until_the_next_frame(self):
+        """Each frame matches its own selected category once, including after a resize or edit."""
+        browser = Browser(self.profile, guided=True)
+        keys = load_keys()
+        browser.fixed_query = "audio"
+        for term, width in (("bp", 100), ("bps", 100), ("bps", 60), ("absent", 60), ("bp", 80)):
+            browser.set_query(term)
+            browser.compact_page = "options"
+            screen = CellScreen(16, width)
+            rows = self.profile["categories"][browser.category]["options"]
+            with patch.object(browser, "matching", wraps=browser.matching) as match:
+                draw(screen, browser, keys)
+            self.assertEqual([c.args[1] for c in match.call_args_list if c.args[0] is rows], ["audio"])
+            self.assertIn("Filter: audio & " + term, screen.text())
+            if browser.options():
+                self.assertIn(browser.options()[0]["flag"], screen.text())
+            else:
+                self.assertIsNone(browser.current_option())
+
     def test_exact_jump_preserves_order_and_uses_literal_case(self):
         """A literal outranks its equals form, while prose and prefixes never jump."""
         document = {"command": ["sample"], "categories": [
@@ -242,18 +395,24 @@ class MenuLevelTests(unittest.TestCase):
 
     def test_keyboard_help_cannot_navigate_or_accept_the_underlying_menu(self):
         """Guide keys are modal, including custom open, close and page controls."""
-        keys = load_keys()
-        keys.update(keyboard_help=["!"], page_down=["n"], page_up=["p"], accept=["a"])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "keys.json")
+            path.write_text(json.dumps({"keys": {"keyboard_help": ["!"], "page_down": ["n"],
+                                                 "page_up": ["p"], "accept": ["a"]}}))
+            keys = load_keys(path)
+        self.assertNotIn("next_match", keys)
         for guided, setup in (("0", ""), ("1", ""), ("1", "l")):
             with self.subTest(guided=guided, setup=setup):
                 frames = []
-                screen = CellScreen(16, 60, setup + "!naD/mpp!a")
+                screen = CellScreen(16, 60, setup + "!nnaD/mpp!a")
                 screen.refresh = lambda: frames.append(screen.text())
                 with BrowserLoop(screen), patch.dict(ui.os.environ, {"CLI_HELP_NARROW_MENU": guided}):
                     selected = ui.run_browser(screen, self.profile, "-b:v", keys)
                 self.assertEqual(selected["flag"], "-b:v")
                 self.assertIn("! keys", frames[0])
-                self.assertIn("Accept or cancel", frames[len(setup) + 2])
+                first = len(setup) + 1
+                self.assertNotEqual(frames[first], frames[first + 1])
+                self.assertIn("Accept or cancel", "\n".join(frames[first + 1:first + 3]))
                 self.assertEqual(frames[len(setup)], frames[-1])
 
     def test_keyboard_help_labels_follow_focus_and_optional_actions(self):
@@ -593,9 +752,11 @@ class MenuLevelTests(unittest.TestCase):
                     self.assertIn("Categories › Options", screen.text())
                     self.assertIn("Network · " + count, screen.text())
                     label = screen.cells[2, 0, ui.curses.A_REVERSE if editing else 0]
-                    self.assertTrue(label.startswith("Search: " if editing else "Filter: "))
+                    prefix = "Search: " if editing else "Filter: "
+                    self.assertTrue(label.startswith(prefix))
                     if count == "0/0":
-                        self.assertTrue(label.endswith("…"))
+                        available = width - 1 - len(prefix + "…")
+                        self.assertEqual(label, prefix + "…" + "界" * (available // 2))
                         self.assertIn("No matches", screen.text())
                     else:
                         self.assertIn("Matches flag", screen.text())

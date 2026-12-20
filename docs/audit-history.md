@@ -4,6 +4,79 @@
 
 These records describe specific revisions, fixtures and environments. The newest local audits appear first. Earlier results establish the scope checked at the time.
 
+## Search navigation and Git guidance
+
+This checkout starts at `733fba6`, after the [R3 package](release-candidate.md#v070-alpha-local-candidate).
+The unchanged host passed 115 focused checks. Regressions reproduced
+clipped query endings, missing category jumps and missing mailmap links.
+The [browser](../tests/test_menu_levels.py), [list](../tests/test_recent_options.py)
+and [editor tests](../tests/test_zsh.py) cover 60, 79, 80 and 100 columns,
+wide and combining text, resize, remaps, literal entry, Escape and both
+directions of sparse navigation. [Git tests](../tests/test_git_choices.py)
+exercise markers, quotes, ambiguous arguments, opposing aliases and
+explicit insertion. [Packaged Git](git-log-manual-inventory.md#mailmap-order)
+agreed on four individual switches and all 16 ordered pairs.
+
+The 189-case focused run exposed two old test assumptions. A long query
+now has a leading omission mark and the modal guide can span three pages.
+The guide test now loads a real configuration that assigns `n` to paging.
+All 68 menu and configuration rechecks passed on each target. One
+Python 3.10 test also failed on tmux startup in a reused home. An overlapping
+session reproduced a socket collision. Each test shell now has its own
+socket and a regression test checks that closing the first leaves the
+second usable. The original timing of the startup failure is uncertain.
+
+All 10,086 inventory identities and candidate hints were unchanged.
+Only the two [runtime source fingerprints](numerical-inventory/review.json)
+changed. Strict coverage passed all 4,426 required records with 93 warnings
+and 11 informational diagnostics. No Ubuntu inventory input changed.
+Five PNGs and all 26 animation frames matched fresh README captures
+byte for byte. [Redraw measurements](menu-cost-measurements.md#p5-filtered-rows-within-a-frame)
+separate the changed paths from ordinary filtering.
+
+### Discovery terminal timing
+
+The discovery and essential terminal modules accounted for 45–46% of
+each R3 suite. The [fixed-size check](test-selection-plan.md#fixed-size-filter-checks)
+removes two waits for screen stability after applying a filter at 60×16.
+It checks the applied query, selected row and visible detail page and
+counter together. The timeout, every route, full row walks, fixed probes,
+buffer checks and stable resize and shell captures remain in place.
+
+Two instrumented runs per variant and target compared the same successful
+Docker Compose down and Clang routes and a rejected npm route. The table
+shows mean seconds before → after. Row, detail page, counter and buffer
+digests matched. Fixture assertions and non-tmux launch counts agreed.
+
+| Target | Compose small edits | Clang small edits | Full Clang case | Rejected npm case |
+| --- | ---: | ---: | ---: | ---: |
+| `host` | 2.541 → 2.082 | 4.070 → 3.591 | 29.252 → 28.794 | 1.522 → 1.516 |
+| `noble310` | 2.617 → 2.058 | 4.740 → 4.268 | 43.618 → 44.385 | 1.527 → 1.555 |
+| `noble312` | 2.496 → 2.049 | 4.021 → 3.556 | 28.015 → 27.511 | 1.490 → 1.498 |
+
+The two small edits saved 0.45–0.56 seconds together. Longer walks varied
+enough to offset that saving in the Python 3.10 Clang case. A separate
+host check replayed expected selections against all 219 fixed routes.
+The complete terminal suite remains the verification for real screens.
+
+### Development verification
+
+The corrected 103-case run passed without skips on each target, including
+the two-shell socket and original private-pipe checks. Elapsed times with
+setup were 84.37 s on the host, 111.87 s on Noble Python 3.10 and 87.98 s
+on Noble Python 3.12. The final Git test checks preservation of a real
+marked option during names-only category jumps. It passed with the
+corresponding FFmpeg traversal test on the host.
+
+The [full offline audit](development.md#prepared-offline-audits) uses
+ordinary development builds on `host`, `noble310` and `noble312`. The
+comparison baseline has 2,259 IDs per target. Check the same ordered
+outcomes and skip reasons for those IDs plus the 14 new tests. The
+local record in `tests/reports/u12/HANDOFF.md` holds the frozen snapshot
+identities, final suite timings, exit codes, skips and comparisons.
+The [qualified R3 build](release-candidate.md#v070-alpha-local-candidate)
+has a separate exact-package record.
+
 ## Editor and package verification
 
 The E4 regression reproduced four incorrect edits on the unchanged widget.

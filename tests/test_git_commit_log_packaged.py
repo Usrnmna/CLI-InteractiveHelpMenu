@@ -136,6 +136,22 @@ class PackagedGitTests(unittest.TestCase):
         self.assertEqual(self.git("log", "--pretty=format:%s"), b"subject")
         self.assertEqual(self.git("log", "--pretty=tformat:%s"), b"subject\n")
 
+    def test_mailmap_spelling_and_order(self):
+        """Check author and committer rendering for all ordered pairs, including repeats."""
+        self.git("commit", "--allow-empty", "-qm", "subject")
+        original = "Fixture <fixture@example.invalid>"
+        mapped = "Canonical <mapped@example.invalid>"
+        (self.repo / ".mailmap").write_text(f"{mapped} <fixture@example.invalid>\n")
+        switches = ("--mailmap", "--use-mailmap", "--no-mailmap", "--no-use-mailmap")
+        for first in [()] + [(flag,) for flag in switches]:
+            for last in switches:
+                with self.subTest(first=first, last=last):
+                    output = self.git("log", "--pretty=fuller", *first, last).decode()
+                    expected = original if last.startswith("--no-") else mapped
+                    identities = [line.split(":", 1)[1].strip() for line in output.splitlines()
+                                  if line.startswith(("Author:", "Commit:"))]
+                    self.assertEqual(identities, [expected, expected])
+
     def test_reviewed_switch_combinations_and_walk_overrides(self):
         """Check the largest permitted batches and the incompatible history modes."""
         self.git("commit", "--allow-empty", "-qm", "subject")

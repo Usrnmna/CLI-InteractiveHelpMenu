@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from test_numerical_presentation import BrowserLoop, CellScreen, ROOT, load_keys, ui
 from core import HelpError, find_context, insert_option, load_profiles
-from git_choices import GitEdit
+from git_choices import GitEdit, reviewed_choices
 
 
 class GitChoicesTests(unittest.TestCase):
@@ -91,6 +91,65 @@ class GitChoicesTests(unittest.TestCase):
         self.play(ctx, "r\x1b", preview=True)
         self.assertIn("Filter: --pretty", self.frames[-1])
         self.assertNotIn("r jump", self.frames[-1])
+
+    def test_mailmap_opposites_follow_the_last_unambiguous_switch(self):
+        """Only reviewed spellings in option positions can supply an order-specific hint."""
+        positive = ("--mailmap", "--use-mailmap")
+        negative = ("--no-mailmap", "--no-use-mailmap")
+        for flags, opposites in ((positive, negative), (negative, positive)):
+            for flag, counterpart in zip(flags, opposites):
+                with self.subTest(flag=flag):
+                    prefix = "git log " + flag
+                    ctx = self.context(prefix)
+                    generic, target = ctx.choices.relationship(flag)
+                    self.assertIn(counterpart, generic)
+                    self.assertEqual(target, counterpart)
+                    for other in opposites:
+                        earlier = self.context(f"git log {other} {flag}")
+                        self.assertEqual(earlier.choices.relationship(flag), (f"Overrides earlier {other}.", other))
+                        later = self.context(prefix, f" {flag} {other} HEAD")
+                        self.assertEqual(later.choices.relationship(flag),
+                                         (f"Later {other} takes precedence.", other))
+                        for suffix in (f" {other} {flag}", f" -- {other}", f" --unknown {other}",
+                                       f" --grep '{other}'", f" {other} --unknown", f" {other}=private"):
+                            context = self.context(prefix, suffix)
+                            self.assertEqual(context.choices.relationship(flag), (generic, target))
+                    literal = self.context(prefix, ' -- "café file"')
+                    self.assertEqual(self.play(literal, "\n")[0], literal.line)
+                    self.assertEqual(self.play(literal, "r\x1b"), (literal.line, literal.point))
+                    self.assertIn(counterpart, self.frames[-1])
+                    self.assertNotIn("Filter:", self.frames[-1])
+                    self.assertEqual(self.play(literal, "r\n")[0], f'git log {counterpart} -- "café file"')
+                    self.play(literal, "r\x1b", preview=True)
+                    self.assertIn("Filter: " + flag, self.frames[-1])
+
+    def test_matching_categories_preserve_the_git_batch_and_scope(self):
+        """Ordinary category jumps leave the marked spelling for explicit review."""
+        ctx = self.context("git log --graph")
+        self.assertEqual(self.play(ctx, "x\x15s/--\nnN\x1b"), (ctx.line, ctx.point))
+        for frame, category in zip(self.frames[-3:], ("Presentation", "Filtering", "Presentation")):
+            self.assertIn("| " + category, frame)
+            self.assertIn("Names · Filter: --", frame)
+            self.assertIn("1 marked", frame)
+
+    def test_mailmap_jumps_are_advisory_and_preserve_marks(self):
+        """Relationship navigation never selects a batch or adds eligibility to a reset."""
+        ctx = self.context("git log --use-mailmap")
+        self.assertEqual(self.play(ctx, "xrx\x1b"), (ctx.line, ctx.point))
+        self.assertIn("1 marked", self.frames[-2])
+        self.assertIn("Only reviewed", self.frames[-1])
+        existing = self.context("git log --mailmap --use-mailmap")
+        self.play(existing, "x\x1b")
+        self.assertIn("already on the line", self.frames[-1])
+        self.play(ctx, "lq", 60, True)
+        self.assertIn("--no-use-mailmap", self.frames[-1])
+        self.assertIn("r jump", self.frames[-1])
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "git.json").write_text(json.dumps(ctx.profile))
+            owned = set()
+            profiles = load_profiles(ROOT / "profiles", Path(folder), bundled_commands=owned)
+            self.assertIsNone(find_context(ctx.line, ctx.point, profiles, bundled_commands=owned).choices)
+        self.assertIsNone(reviewed_choices(dict(ctx.profile, discovery={}), (), ()))
 
     def test_value_forms_and_exact_cursor_before_quoted_unicode(self):
         suffix = '  HEAD -- "two café 界"'

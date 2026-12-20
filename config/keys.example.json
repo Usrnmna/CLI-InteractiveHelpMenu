@@ -14,6 +14,8 @@
     "search": ["/"],
     "clear_search": ["ctrl-u"],
     "jump_exact": ["e"],
+    "next_match": ["n"],
+    "previous_match": ["N"],
     "toggle_scope": ["s"],
     "refine_search": ["&"],
     "detail_up": ["["],

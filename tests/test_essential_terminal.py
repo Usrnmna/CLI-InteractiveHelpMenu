@@ -12,6 +12,7 @@ import tempfile
 import unittest
 
 from test_essential_media import FIXTURES, RELEASES, combined_inventory, media_input, media_manual
+from test_numerical_presentation import CellScreen, load_keys
 from test_terminal_screen import PROMPT, ROOT, TMUX_AVAILABLE, TmuxShell
 from ui import Browser, wrap_cells
 
@@ -227,12 +228,15 @@ class DiscoveryScreenChecks:
         moves.extend(["Down"] * browser.options(category).index(row))
         view = browser.text(row)
         details = [line for p in view.expanded for line in wrap_cells(p, 59)]
+        screen, keys = CellScreen(16, 60), load_keys()
         for accept in (False, True):
             shell.open_menu()
             shell.keys("/")
             shell.text(query)
             shell.keys("Enter")
-            shell.wait_for(lambda s: s.cells[2] == "Filter: " + query)
+            # Apply has a known final row at a fixed size. Keep stable captures
+            # for resizing, opening, changing display mode and returning to Bash.
+            shell.verify_option(screen, browser, keys)
             if moves:
                 shell.keys(*moves)
             if not accept and details:

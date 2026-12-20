@@ -4,27 +4,13 @@
 
 ## Remaining work
 
-**Next up is [U11](docs/development-recommendations.md#u11-keep-the-edited-end-of-a-filter-visible).** Keep the end of long search text visible during edits and resize. The [editor and package work](docs/completed-development.md#after-the-candidate) is included in the [R3 local candidate](#local-v070-alpha-candidate). Its release still needs a final commit comparison and a separate publication decision.
+**The next decision is which source to ship.** [Long search prompts, matching-category navigation, Git mailmap guidance and the two measured optimizations](docs/completed-development.md#after-the-r3-build) are in the checkout after R3. The [development verification](docs/audit-history.md#search-navigation-and-git-guidance) and [R3 package qualification](docs/release-candidate.md#v070-alpha-local-candidate) cover different inputs.
 
 ### Recommended next steps
 
-| Order | Open work | Completion evidence |
-| --- | --- | --- |
-| 1 | [U11 · Keep typed text visible](docs/development-recommendations.md#u11-keep-the-edited-end-of-a-filter-visible) | Display the end of long queries in the browser and both lists across resize, restore and clear. |
-| 2 | [U12 · Move between matching categories](docs/development-recommendations.md#u12-move-between-matching-categories) | Reach the next populated category in one action. Preserve normal navigation, both phrases and the exact jump. |
-| 3 | [H1b.5 · Reviewed Git guidance](docs/development-recommendations.md#h1b5-reviewed-option-relationships) | Verify the four `git log` mailmap spellings against supported clients before adding advisory links. Keep every edit explicit. |
-
-Start U11 with the existing [prepared host checks](docs/development.md#prepared-offline-audits). Add long, wide and combining input cases before changing the drawing code.
-
-```bash
-python3 -IB tests/offline_audit.py --target host --run --selected \
-  test_menu_levels test_recent_options test_favourites
-```
-
-### Testing and performance
-
-- [T4 · Shared terminal checks](docs/development-recommendations.md#t4-profile-the-shared-terminal-checks) is the first timing investigation. Two modules accounted for 45–46% of the last full runs. Isolate setup, polling and redraw costs while preserving complete terminal evidence.
-- [P5 · Repeated matching](docs/development-recommendations.md#p5-measure-repeated-matching-within-one-frame) merits a small replay before any runtime change. Prefer reuse within a draw when measurements justify it. Keep the [resource limits](docs/development-recommendations.md#runtime-cost-limits).
+1. Select the [qualified R3 build](#local-v070-alpha-candidate) at `733fba6` or request a fresh candidate that includes the checkout changes. Keep all earlier artifacts separate. A fresh candidate needs independent builds and exact-package verification.
+2. For further testing improvements, [profile the remaining terminal waits](docs/development-recommendations.md#choose-a-task) before changing any checks. Retain the full unsharded suite, independent cases and [runtime cost limits](docs/development-recommendations.md#runtime-cost-limits).
+3. Revisit [provider findings](#unresolved-provider-findings) when the necessary source evidence is available. The current audit adds no provider or command grammar.
 
 ### Deferred decisions
 
@@ -45,7 +31,7 @@ The maintainer controls commits, tags, publication and asset replacement. Verify
 
 ### Local v0.7.0-alpha candidate
 
-R3 retains `0.7.0-alpha` for the unpublished candidate. Use the [fresh first build](docs/release-candidate.md#v070-alpha-local-candidate) and `tests/reports/r3/HANDOFF.md`. The earlier R1 package shares the version and has different contents. Keep both sets distinct.
+R3 retains `0.7.0-alpha` for the unpublished candidate. Use the [fresh first build](docs/release-candidate.md#v070-alpha-local-candidate) and `tests/reports/r3/HANDOFF.md`. The source and executable modes match `733fba6` and all eleven recorded digests were rechecked. The earlier R1 package shares the version and has different contents. Keep both sets distinct.
 
 - [ ] Before tagging, match the intended shipping commit to the qualified source and modes, confirm the [version in shipping order](docs/versioning.md#assigning-the-next-number) and verify all eleven digests. Rebuild and repeat affected checks if packaged inputs change.
 - [ ] Confirm hosted CI, release body and published downloads separately. Preserve earlier artifacts and their audit records.

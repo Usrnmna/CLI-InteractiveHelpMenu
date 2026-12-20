@@ -12,7 +12,7 @@ Start with [installation](installation.md), then try the
 check [driver activation and supported paths](compatibility.md#enable-the-drivers)
 or [build a help collection](bulk-scan.md#first-collection-walkthrough).
 
-The operating guides describe the [R3 build of v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate). They cover [exact search](usage.md#jump-to-an-exact-result). Other additions include the [Linux Zsh adapter](installation.md#linux-zsh), [personal favourites](usage.md#personal-favourites), [Git option controls](usage.md#git-option-controls), [readable reports](diagnostics.md#readable-reports) and [backup preview](collection-recovery.md#preview-a-backup). See the [release guide](releases.md#version-070---alpha) and [changelog](../CHANGELOG.md).
+The operating guides describe the current checkout. [Matching categories](usage.md#move-between-matching-categories), long-filter display and [Git mailmap links](usage.md#git-option-controls) were added after the [R3 build of v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate). See the [release guide](releases.md#version-070---alpha) and [changelog](../CHANGELOG.md) for version boundaries.
 
 The [five Bash scenarios](menu-demo-storyboards.md) show both layouts, three detail levels and the resulting command lines. The [resize review](terminal-resize-results.md) shows the accepted behavior at layout boundaries. [Release notes](release-notes-v0.7.0-alpha.md)
 

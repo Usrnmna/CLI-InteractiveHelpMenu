@@ -182,6 +182,26 @@ records the location of its associated raw `events.jsonl`.
 
 ## 3. Make the complete checks cheaper
 
+### Fixed-size filter checks
+
+The [essential](../tests/test_essential_terminal.py) and [discovery tier](../tests/test_discovery_tier_terminal.py)
+routes share the 60×16 search, cancellation and insertion sequence. During
+filter application the window size and expected selection are known.
+`TmuxShell.verify_option` draws the expected split view and checks the
+applied filter, selected row and any detail panel and counter in the same
+tmux capture. The 8-second deadline still rejects partial or stale frames.
+Keep stable captures for resize, alternate screen, history and cursor
+transitions. The independent fixture, discovery, row walks, editor buffer
+and nonexecution assertions still apply to each route.
+
+For a timing comparison, repeat `test_next_clang`,
+`test_complete_docker_compose_down` and the rejected `test_npm` route on
+the same targets with the same fixtures. Measure the two small edits
+separately from the full case. Compare the ordered selected rows, detail
+pages, counters, probes and resulting buffers. Include
+[`FixedFrameTests`](../tests/test_terminal_screen.py) to force stale,
+partial and timed-out captures. [Measurements](audit-history.md#search-navigation-and-git-guidance)
+
 ### Coverage retained by the four candidates
 
 | Check | Work removed | Evidence required from the optimized check |

@@ -257,6 +257,26 @@ Each backticked spelling in the first column has its own row. A trailing equals 
 
 Private one-commit repositories in the host and Noble 3.12 sandboxes contained one tracked line. Both Git 2.53.0 and 2.43.0 returned 0 with empty stdout for `log -1 --format=` and `log -1 --format=format:`. Bare `log -1 --format` returned 128. The menu inserts `--format=` with the cursor at the required value. Use `format:` as the value for an explicitly empty layout when continuing to browse other options. Both clients returned 128 for `log -L1,1:tracked --raw` and `log -L1,1:tracked --name-only`, reporting support for patch or suppressed patch output. Extended built-in usage (`log --help-all`) went to stdout with status 129.
 
+### Mailmap order
+
+The manuals list two spellings for enabling automatic mapping and two for
+disabling it. Explicit mailmap-aware format placeholders can still request
+mapped identities. [Git 2.56.0](https://git-scm.com/docs/git-log/2.56.0) ·
+[Noble](https://manpages.ubuntu.com/manpages/noble/man1/git-log.1.html) ·
+[Resolute](https://manpages.ubuntu.com/manpages/resolute/man1/git-log.1.html)
+
+The [packaged-client check](../tests/test_git_commit_log_packaged.py) uses
+a synthetic commit, a local `.mailmap` and `git log --pretty=fuller`. It
+checks both Author and Commit identities. Git 2.43.0 and 2.53.0 agreed on
+all four individual spellings and all 16 ordered pairs, including repeats.
+The last switch determined whether both identities used the canonical or
+recorded names and addresses. The check covers that built-in layout.
+
+The [menu hint](usage.md#git-option-controls) refers to the last opposing
+setting only when it determines the effect at the cursor. If another
+synonym follows that setting, the menu links the ordinary counterpart.
+No switch is removed or marked automatically.
+
 ### Short-option bundles
 
 Both Ubuntu packages accepted `-pu`, `-pR`, `-Rp`, and `-pGexample` in the same fixture. The menu recognizes bundles within the shared diff parser for `-p -s -u -W -z -D -l -w -b -I -a -R -S -G -O`. A member requiring a value consumes the rest of the token or the following word. [Diff option declarations](https://raw.githubusercontent.com/git/git/v2.53.0/diff.c)

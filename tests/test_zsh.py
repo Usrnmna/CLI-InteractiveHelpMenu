@@ -235,6 +235,75 @@ class ShellFavouritesTests(unittest.TestCase):
                 finally:
                     shell.close()
 
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_filter_tail_and_matching_categories_in_both_shells(self):
+        """Read the final typed cells before and after resize, then jump without accepting an edit."""
+        setup = 'ffmpeg() { printf executed > "$HOME/executed"; }'
+        suffix = " 'private operand'"
+        query = "x" * 55 + "éZ"
+        for zle in (False, True):
+            with self.subTest(zle=zle):
+                shell = self.zle("bindkey -e\n" + setup, extra=("CLI_HELP_NARROW_MENU=1",)) if zle else TmuxShell(self.home)
+                try:
+                    if not zle:
+                        shell.text(setup)
+                        shell.keys("Enter")
+                    shell.text("ffmpeg " + suffix)
+                    shell.keys(*(["Left"] * len(suffix)))
+                    shell.open_menu()
+                    shell.keys("/", "a", "u", "d", "i", "o", "Enter", "&")
+                    shell.text(query)
+                    shell.wait_for(lambda s: s.cells[2] == "Search: audio & " + query)
+                    state = shell.resize(60, 16)
+                    self.assertIn("Search: … & …", state.cells[2])
+                    self.assertTrue(state.cells[2].endswith("éZ"))
+                    shell.keys("BSpace")
+                    shell.wait_for(lambda s: s.cells[2].endswith("é"))
+                    shell.keys("C-u", "b", "p", "s", "Enter", "n")
+                    shell.wait_for(lambda s: "Alternate spellings" in s.cells[1] and
+                                   "Filter: audio & bps" in s.cells[2])
+                    state = shell.resize(80, 20)
+                    self.assertIn("Category 12/42", state.cells[1])
+                    shell.keys("n", "n")
+                    shell.wait_for(lambda s: "Category 14/42" in s.cells[1] and "No later" in s.cells[-2])
+                    shell.keys("N", "/", "n", "N", "Escape")
+                    shell.wait_for(lambda s: "Category 12/42" in s.cells[1] and "audio & bps" in s.cells[2])
+                    shell.cancel()
+                    self.assertEqual(shell.read_buffer(), ("ffmpeg " + suffix, 7))
+                    self.assertFalse(shell.executed.exists())
+                finally:
+                    shell.close()
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_mailmap_guidance_and_literal_jump_in_both_shells(self):
+        """Navigate a later conflicting alias before a quoted path and leave it intact."""
+        setup = 'git() { printf executed > "$HOME/executed"; }'
+        prefix, suffix = "git log --mailmap", ' --no-use-mailmap HEAD -- "café file"'
+        for zle in (False, True):
+            with self.subTest(zle=zle):
+                shell = self.zle("bindkey -e\n" + setup) if zle else TmuxShell(self.home)
+                try:
+                    if not zle:
+                        shell.text(setup)
+                        shell.keys("Enter")
+                    shell.text(prefix + suffix)
+                    shell.keys(*(["Left"] * len(suffix)))
+                    shell.open_menu()
+                    shell.wait_for(lambda s: "Later --no-use-mailmap takes precedence." in " ".join(s.cells))
+                    shell.keys("r")
+                    shell.wait_for(lambda s: s.selected_row.startswith("> --no-use-mailmap") and
+                                   "Filter:" not in s.cells[2])
+                    shell.cancel()
+                    self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+                    shell.open_menu()
+                    shell.keys("r", "Enter")
+                    shell.wait_for(lambda s: not s.alternate)
+                    edited = "git log --no-use-mailmap"
+                    self.assertEqual(shell.read_buffer(), (edited + suffix, len(edited) + 1))
+                    self.assertFalse(shell.executed.exists())
+                finally:
+                    shell.close()
+
     def test_bash_favourite_midline(self):
         shell = TmuxShell(self.home)
         self.addCleanup(shell.close)
@@ -401,6 +470,11 @@ class ShellFavouritesTests(unittest.TestCase):
                         shell.resize(80, 24)
                         shell.wait_for(lambda s: "Filter: col" in s.cells[1] and "? keys" in s.cells[-1])
                         shell.resize(60, 16)
+                        shell.keys("s", "/")
+                        shell.text("x" * 55 + "Z")
+                        shell.wait_for(lambda s: "All fields · Search: …" in s.cells[1] and s.cells[1].endswith("Z"))
+                        shell.keys("Escape")
+                        shell.wait_for(lambda s: "All fields · Filter: col" in s.cells[1] and "--color" in s.cells[2])
                         shell.keys("Enter")
                         shell.wait_for(lambda s: any("> --color=WHEN" in row for row in s.cells))
                     if zle:

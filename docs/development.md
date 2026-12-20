@@ -797,6 +797,8 @@ Type the pending inputs below **without pressing Enter at the Bash prompt**. Use
 | Case | Manual steps | Expected result |
 | --- | --- | --- |
 | Follow a prerequisite | Open `git worktree list -z`, press `r`, then Escape. | The filter clears and `--porcelain` is selected. The original line and cursor return on cancellation. |
+| Follow an opposing setting | Open `git log --mailmap --no-use-mailmap HEAD` with the cursor after `--mailmap`. Press `r`, then Escape. | Details warns about the later spelling. The jump highlights it and cancellation preserves the original edit. |
+| Skip empty categories | Open `ffmpeg `, apply `audio` and refine with `bps`. Press `n` twice, then Shift+N. | Categories 2, 12, 14 and 12 appear in sequence. Both phrases remain applied. |
 | Choose a value | Open `git log --pretty`, press `v`, Down, Enter. Repeat with End in the chooser. | The first edit ends with `--pretty=oneline `. The second ends with `--pretty=tformat:`, ready for more input. |
 | Choose a color mode | On `git log --color HEAD -- "résumé 界"` place the cursor after `--color`. Press Alt-H, `v`, Down, Enter. | The preview shows `--color=auto`. The cursor lands before `HEAD`. Repeat with `q` twice to restore the original line and cursor. |
 | Review a batch | Type `git log  HEAD -- "résumé 界"` and open help between the two spaces. In Options press `x`, Down, `x`, Shift+X, then Enter. | Review shows `--oneline --graph`. The line reads `git log --oneline --graph HEAD -- "résumé 界"` with the cursor before `HEAD`. Repeat and press Ctrl-C in review to check restoration. |

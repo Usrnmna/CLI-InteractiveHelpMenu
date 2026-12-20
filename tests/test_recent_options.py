@@ -277,6 +277,37 @@ class RecentOptionsTests(unittest.TestCase):
                 self.assertNotIn("remove", frame.lower())
             self.assertIn("enter jump", frames[7])
 
+    def test_long_list_filter_shows_the_edit_without_changing_the_query(self):
+        """Both store panels share the cell budget and restore the exact pre-edit view."""
+        favourites.change(LOG, "--color", save=True)
+        favourites.record_recent(LOG, "--color")
+        browser = ui.Browser(self.profile)
+        query = "x" * 55 + "界e\u0301Z"
+        for recent in (False, True):
+            for all_fields in (False, True):
+                panel = ui.OptionListPanel.open(self.profile, recent=recent)
+                if all_fields:
+                    panel.handle(browser, "toggle_scope", "s", 11)
+                panel.handle(browser, "search", "/", 11)
+                for char in query:
+                    panel.edit_filter(browser, char)
+                with patch.object(favourites, "_directory", side_effect=AssertionError):
+                    for width in (60, 79, 80, 100, 60):
+                        screen = CellScreen(16, width)
+                        panel.draw(screen, browser, load_keys())
+                        label = screen.cells[1, 0, ui.curses.A_BOLD]
+                        self.assertTrue(label.startswith(("All fields · " if all_fields else "") + "Search: "))
+                        self.assertTrue(label.endswith("界e\u0301Z"), label)
+                        self.assertEqual("…" in label, width == 60 or (all_fields and width < 81))
+                        self.assertEqual(panel.query, query)
+                        self.assertFalse(panel.visible)
+                panel.edit_filter(browser, "\x7f")
+                self.assertEqual(panel.query, query[:-1])
+                panel.edit_filter(browser, "\x15")
+                self.assertEqual(panel.query, "")
+                panel.edit_filter(browser, "\x1b")
+                self.assertEqual(panel.selected_flag, "--color")
+
     def test_list_scope_uses_live_text_and_only_spelling_for_stale_rows(self):
         document = {"command": LOG, "categories": [{"name": "rates", "options": [
             {"flag": "--video", "summary": "Video in bits per second"},

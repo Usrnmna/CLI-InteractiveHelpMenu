@@ -25,6 +25,7 @@ DEFAULT_KEYS = {
     "previous_category": ["left", "h"], "next_category": ["right", "l"],
     "focus": ["tab"], "accept": ["enter"], "cancel": ["esc", "ctrl-c", "q"],
     "search": ["/"], "clear_search": ["ctrl-u"], "jump_exact": ["e"],
+    "next_match": ["n"], "previous_match": ["N"],
     "toggle_scope": ["s"], "refine_search": ["&"],
     "detail_up": ["["], "detail_down": ["]"], "detail_page": ["space"], "cycle_detail": ["D"],
     "toggle_summary_scroll": ["m"], "keyboard_help": ["?", "f1"],
@@ -68,7 +69,7 @@ def load_keys(path: Path | None = None) -> dict:
         # Keep older configurations that already use a new optional shortcut.
         for action in ("toggle_summary_scroll", "related_option", "choose_value", "mark_option", "review_marks",
                        "toggle_favourite", "show_favourites", "show_recent", "jump_exact",
-                       "toggle_scope", "refine_search", *FAVOURITE_MOVES):
+                       "next_match", "previous_match", "toggle_scope", "refine_search", *FAVOURITE_MOVES):
             if action not in document["keys"] and any(
                     isinstance(values, list) and bindings[action][0] in values for values in document["keys"].values()):
                 del bindings[action]
@@ -211,6 +212,13 @@ class Browser:
             return self.matching(rows, self.query)
         return rows if self.fixed_query else rows.copy()
 
+    def category_count(self, index, current):
+        """Use the current draw's rows for the selected category, scanning other visible counts on demand."""
+        if not self.query and not self.fixed_query:
+            return ""
+        rows = current if index == self.category else self.options(index)
+        return f" ({len(rows)})"
+
     def matching(self, rows, term):
         """Keep profile order and avoid preparing prose aliases for a names-only scan."""
         query = term.casefold()
@@ -240,13 +248,11 @@ class Browser:
         self.set_query("")
 
     def filter_label(self, searching, width):
-        """Reserve space for the editable phrase even if the fixed phrase is long."""
+        """Show the active search scope and the end of the editable phrase."""
         label = "Search: " if searching else "Filter: "
         if self.names_only:
             label = "Names · " + label
-        if self.fixed_query:
-            label += ellipsize_cells(self.fixed_query, width // 2) + " & "
-        return ellipsize_cells(label + self.query, width)
+        return filter_prompt(label, self.query, width, self.fixed_query)
 
     @property
     def prose_query(self):
@@ -355,6 +361,17 @@ class Browser:
         self.selected = self.detail_offset = 0
         self.leave_reading_position()
 
+    def move_match(self, direction):
+        """Visit the first populated category in the given direction without wrapping."""
+        if not self.query or self.focus != "options":
+            return
+        stop = len(self.profile["categories"]) if direction > 0 else -1
+        for index in range(self.category + direction, stop, direction):
+            if self.options(index):
+                self.move_category(index - self.category)
+                return
+        self.notice = "No later matching category." if direction > 0 else "No earlier matching category."
+
     def move_option(self, amount):
         self.selected = max(0, min(max(0, len(self.options()) - 1), self.selected + amount))
         self.detail_offset = 0
@@ -435,6 +452,28 @@ def ellipsize_cells(text, width):
     if sum(cell_width(char) for char in text) <= width:
         return text
     return clip_cells(text, max(0, width - 1)) + ("…" if width > 0 else "")
+
+
+def filter_prompt(label, query, width, fixed=""):
+    """Fit a search prompt in one row, shortening the fixed phrase before the active one.
+
+    At the minimum menu width there is room for the label and both omission
+    marks. Only the displayed text changes. Keep combining marks with their base.
+    """
+    query = display_text(query)
+    available = width - sum(map(cell_width, label))
+    length = sum(map(cell_width, query))
+    if fixed:
+        prefix = ellipsize_cells(fixed, max(1, available - length - 3)) + " & "
+        label += prefix
+        available -= sum(map(cell_width, prefix))
+    if length <= available:
+        return label + query
+    start = 0
+    while start < len(query) and (length > available - 1 or not cell_width(query[start])):
+        length -= cell_width(query[start])
+        start += 1
+    return label + "…" + query[start:]
 
 
 def summary_windows(text, width):
@@ -812,6 +851,10 @@ def keyboard_sections(browser, keys, page, preview, searching, panel=None):
         reading.append((labels("detail_page"), "Next Details page, then back to top"))
 
     categories = page == "categories" or (not page and browser.focus == "categories")
+    if browser.query and not searching and not categories and page != "details":
+        for action, direction in (("next_match", "Next"), ("previous_match", "Previous")):
+            if action in keys:
+                navigation.append((labels(action), direction + " matching category"))
     accept = ("Open Options" if categories else "Inspect selected option" if preview else
               "Review marked options" if browser.marks else "Insert selected option")
     cancel = dict.fromkeys([*keys["cancel"], "esc", "ctrl-c"])
@@ -1387,7 +1430,7 @@ def draw_compact(screen, browser, keys, searching, preview):
             if not picking:
                 draw_option_row(screen, browser, item, row, 0, width, fw, i == index, searching)
                 continue
-            count = f" ({len(browser.options(i))})" if browser.query or browser.fixed_query else ""
+            count = browser.category_count(i, options)
             name = ellipsize_cells(item["name"], width - 2 - len(count))
             text = ("> " if i == index else "  ") + name + count
             write(screen, row, 0, text, width, curses.A_REVERSE if i == index else 0)
@@ -1409,16 +1452,15 @@ def draw_compact(screen, browser, keys, searching, preview):
         hints = [("enter", "apply"), ("esc", "restore")]
     write(screen, height - 2, 0, "━" * width, width)
     draw_hints(screen, height - 1, width, hints, browser.key_color, help_bindings(keys, searching))
-    return capacity
+    return capacity, selected if browser.focus == "options" else None
 
 
-def draw_action_bar(screen, browser, keys, preview):
+def draw_action_bar(screen, browser, keys, preview, option):
     """Use the separator above the footer for reviewed actions and short feedback."""
     height, width = screen.getmaxyx()
     if height < 16 or width < 60:
         return
     hints = []
-    option = browser.current_option()
     if browser.choices and not browser.marks and "choose_value" in keys and browser.choices.values(option):
         kind = "color" if option["flag"] == "--color" else "layout"
         hints.append(key_label(keys, "choose_value") + " choose " + kind)
@@ -1683,7 +1725,7 @@ class OptionListPanel:
             write(screen, 1, 0, "Preview placement · order not yet saved", width, curses.A_BOLD)
         elif editing or self.query or self.all_fields:
             label = ("All fields · " if self.all_fields else "") + ("Search: " if editing else "Filter: ")
-            write(screen, 1, 0, ellipsize_cells(label + self.query, width), width, curses.A_BOLD)
+            write(screen, 1, 0, filter_prompt(label, self.query, width), width, curses.A_BOLD)
         else:
             write(screen, 1, 0, "━" * width, width)
         rows = height - 5
@@ -1818,9 +1860,9 @@ def draw_choices(screen, browser, keys, panel):
 
 def draw(screen, browser: Browser, keys, searching=False, preview=False, scroll=None):
     """Present a complete frame, retaining the current slice on unrelated redraws."""
-    capacity = draw_frame(screen, browser, keys, searching, preview)
+    capacity, option = draw_frame(screen, browser, keys, searching, preview)
     if not searching:
-        draw_action_bar(screen, browser, keys, preview)
+        draw_action_bar(screen, browser, keys, preview, option)
     if scroll and scroll.target == browser.summary_field and scroll.visible:
         scroll.paint(screen)
     screen.refresh()
@@ -1830,13 +1872,13 @@ def draw(screen, browser: Browser, keys, searching=False, preview=False, scroll=
 
 
 def draw_frame(screen, browser: Browser, keys, searching, preview):
-    """Lay out one frame and return the focused pane's selectable page capacity."""
+    """Return the page capacity and focused row for this draw only."""
     height, width = screen.getmaxyx()
     browser.summary_field = None
     screen.erase()
     if height < 16 or width < 60:
         write(screen, 0, 0, "Resize to at least 60 columns x 16 rows; Esc cancels.", width - 1)
-        return 1
+        return 1, None
     if browser.guided and width < 80:
         if not browser.compact_page:
             if browser.focus == "categories" or (not browser.query and len(browser.profile["categories"]) > 1):
@@ -1926,7 +1968,7 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
         y = top + (index - start) * 2
         selected = index == browser.category
         name = c["name"]
-        count = f" ({len(browser.options(index))})" if browser.query or browser.fixed_query else ""
+        count = browser.category_count(index, options)
         name_budget = left - 5 - len(count)
         text = ("> " if selected else "  ") + category_label(name, name_budget) + count
         write(screen, y, 0, text, left - 3, (curses.A_BOLD | browser.section_color) if selected else 0)
@@ -1960,7 +2002,7 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
     draw_controls(screen, height - 1, width - 1, browser, keys, searching, preview, body < len(lines))
     for y in range(3, end):
         write(screen, y, left - 2, "│", 1)
-    return capacity
+    return capacity, option if browser.focus == "options" else None
 
 
 def run_browser(screen, profile, query, keys, preview=False, *, choices=None, recent=False):
@@ -2106,6 +2148,10 @@ def run_browser(screen, profile, query, keys, preview=False, *, choices=None, re
             continue
         if action == "jump_exact":
             browser.jump_exact()
+            continue
+        if action in ("next_match", "previous_match"):
+            if page != "details":
+                browser.move_match(1 if action == "next_match" else -1)
             continue
         if action == "related_option":
             browser.follow_related(browser.current_option())

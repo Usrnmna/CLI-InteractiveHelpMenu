@@ -1,6 +1,7 @@
 """Verify real Bash/curses screen cells and scrollback with isolated tmux servers."""
 
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 import os
 import re
@@ -63,10 +64,13 @@ class ScreenState:
 class TmuxShell:
     """Own a private tmux socket and shell; never attach to an existing server."""
 
+    _socket_ids = count()
+
     def __init__(self, folder, runtime=None, profile_directory=None):
         self.folder = Path(folder)
         runtime = Path(runtime) if runtime is not None else ROOT
-        self.socket = self.folder / "tmux.sock"
+        # Bash and Zsh tests can reuse a home while the previous server exits.
+        self.socket = self.folder / f"tmux-{next(self._socket_ids)}.sock"
         self.buffer_file = self.folder / "buffer"
         self.executed = self.folder / "executed"
         config = self.folder / "tmux.conf"
@@ -133,13 +137,13 @@ class TmuxShell:
         lines = tuple(self.tmux("capture-pane", "-p", "-S", "-", "-t", "screen-test:0.0").splitlines())
         return ScreenState(columns, rows, x, y, alternate, lines[-rows:], lines[:-rows])
 
-    def wait_for_option(self, height, selection, divider, panel, counter):
-        """Wait for a complete selected row, detail page and scroll position after redraw."""
+    def wait_for_option(self, height, selection, divider, panel, counter, *, applied=None):
+        """Check a fixed-size redraw only after its filter, row and detail page agree."""
         row, text = selection
         deadline = time.monotonic() + 8
         while True:
             cells = self.tmux("capture-pane", "-p", "-t", "screen-test:0.0").splitlines()
-            if (len(cells) == height and cells[row].endswith(text) and
+            if (len(cells) == height and (applied is None or cells[2] == applied) and cells[row].endswith(text) and
                     (divider is None or (cells[divider].endswith(counter) and cells[divider + 1:-2] == panel))):
                 return
             if time.monotonic() >= deadline:
@@ -190,13 +194,28 @@ class TmuxShell:
             state = self.wait_for(lambda s: s.detail_range[0] > first)
         return state
 
+    def verify_option(self, screen, browser, keys):
+        """Compare a known split-view selection with tmux and return its expected scroll counter."""
+        from test_numerical_presentation import draw
+        draw(screen, browser, keys)
+        height, width = screen.getmaxyx()
+        left = min(26, width // 3)
+        selection, = [(r, v.rstrip()) for (r, c, _), v in screen.cells.items()
+                      if c == left and v.startswith("> ")]
+        divider = next((r for (r, c, _), v in screen.cells.items() if c == 0 and "─" in v), None)
+        panel = [] if divider is None else [screen.cells[r, 0, 0].rstrip()
+                                           for r in range(divider + 1, height - 2)]
+        counter = next((v for v in screen.cells.values() if re.fullmatch(r"Lines \d+–\d+/\d+", v)), "")
+        applied = "Filter: " + browser.query if browser.query else None
+        self.wait_for_option(height, selection, divider, panel, counter, applied=applied)
+        return counter
+
     def verify_profile(self, profile, *, choices=None):
         """Check every real selected row and every Expanded page against its formatted content."""
-        from test_numerical_presentation import Browser, CellScreen, draw, load_keys
+        from test_numerical_presentation import Browser, CellScreen, load_keys
         browser = Browser(profile, level="Expanded", choices=choices)
         state = self.expanded_menu()
         screen = CellScreen(state.rows, state.columns)
-        left = min(26, state.columns // 3)
         keys = load_keys()
         for ci, category in enumerate(profile["categories"]):
             if ci:
@@ -208,15 +227,7 @@ class TmuxShell:
                 browser.selected = index
                 browser.detail_offset = 0
                 while True:
-                    draw(screen, browser, keys)
-                    expected = [(r, v.rstrip()) for (r, c, _), v in screen.cells.items()
-                                if c == left and v.startswith("> ")]
-                    divider = next((r for (r, c, _), v in screen.cells.items() if c == 0 and "─" in v), None)
-                    panel = [] if divider is None else [screen.cells[r, 0, 0].rstrip()
-                                                       for r in range(divider + 1, state.rows - 2)]
-                    counter = next((v for v in screen.cells.values() if re.fullmatch(r"Lines \d+–\d+/\d+", v)), "")
-                    selection, = expected
-                    self.wait_for_option(state.rows, selection, divider, panel, counter)
+                    counter = self.verify_option(screen, browser, keys)
                     if not counter:
                         break
                     first, last, total = map(int, re.findall(r"\d+", counter))
@@ -260,20 +271,21 @@ class FixedFrameTests(unittest.TestCase):
     def test_partial_row_retries_and_times_out(self):
         """Require every part of a variable-height frame before accepting the capture."""
         shell = Mock()
-        frame = "\n".join(["Title", "Category 1/1", "Filter:", "OPTIONS *", "> -f  Find",
+        frame = "\n".join(["Title", "Category 1/1", "Filter: find", "OPTIONS *", "> -f  Find",
                            "-f ─── Lines 1–1/2", "Find files.", "footer", "keys"])
         expected = (9, (4, "> -f  Find"), 5, ["Find files."], "Lines 1–1/2")
-        for partial in (frame.replace("> -f", "> -x"), frame.replace("  Find", "  Hide"),
+        for partial in (frame.replace("Filter:", "Search:"), frame.replace("Filter: find", "Filter: fin"),
+                        frame.replace("> -f", "> -x"), frame.replace("  Find", "  Hide"),
                         frame.replace("Find files.", "Other."), frame.replace("1–1/2", "2–2/2")):
             with self.subTest(frame=partial):
                 shell.tmux.side_effect = [partial, frame]
                 with patch.object(time, "sleep") as pause:
-                    TmuxShell.wait_for_option(shell, *expected)
+                    TmuxShell.wait_for_option(shell, *expected, applied="Filter: find")
                     pause.assert_called_once()
                 shell.tmux.side_effect = [partial]
                 with patch.object(time, "monotonic", side_effect=[0, 9]):
                     with self.assertRaisesRegex(AssertionError, "Incomplete frame"):
-                        TmuxShell.wait_for_option(shell, *expected)
+                        TmuxShell.wait_for_option(shell, *expected, applied="Filter: find")
 
 
 
@@ -319,6 +331,15 @@ class TerminalTestCase(unittest.TestCase):
 
 @unittest.skipUnless(TMUX_AVAILABLE, "Rendered-screen tests require Linux and tmux")
 class OptionsLayoutTests(TerminalTestCase):
+    def test_shared_home_has_independent_tmux_servers(self):
+        """A delayed cleanup from one shell must never terminate its successor."""
+        first = self.start()
+        second = TmuxShell(first.folder)
+        self.addCleanup(second.close)
+        first.close()
+        second.text("rsync --ar")
+        self.assertEqual(second.read_buffer(), ("rsync --ar", 10))
+
     def test_search_escape_restores_transfer_then_the_pending_edit(self):
         """Compare every menu cell before and after the rsync category change."""
         for guided in (0, 1):
