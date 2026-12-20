@@ -105,6 +105,11 @@ trailing `=`. For example, `-v` and `-V` are distinct. Prefixes, unit aliases
 and references in prose alone give no destination. The shortcut does nothing
 when the exact row is already selected or absent.
 
+For example, open help after `ffmpeg `, type `/bps` and press Enter inside
+the menu. The filter keeps matching rate options. There is no **e exact**
+shortcut because the bundled menu has no flag named `bps` or `bps=`.
+Accepting an option inserts its spelling, leaving its value for editing.
+
 The jump keeps the filter, result order, counts and Git marks. Narrow Details
 stays open at the start of the new explanation. Only a separate acceptance
 can insert the option. While typing a search, `e` enters text. Remap

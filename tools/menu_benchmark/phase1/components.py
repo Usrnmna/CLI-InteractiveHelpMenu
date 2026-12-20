@@ -79,9 +79,16 @@ def timed_call(owner, name, clock, totals, counts, key=None):
         finally:
             duration = (clock() - start) / 1e6
             if name == "concise_description":
-                caller = "clean-from-" + sys._getframe(1).f_code.co_name
+                frame = sys._getframe(1)
+                caller = "clean-from-" + frame.f_code.co_name
                 totals[caller] += duration
                 counts[caller] += 1
+                # Split raw detail and final normalization without assuming
+                # that every row needs two passes or changing the formatter.
+                if frame.f_code.co_name == "description_blocks":
+                    site = f"{caller}:{frame.f_lineno}"
+                    totals[site] += duration
+                    counts[site] += 1
             totals[label] += duration
             counts[label] += 1
     return patch.object(owner, name, measured)
@@ -187,19 +194,29 @@ def presentation():
         profile = json.loads((ROOT / "profiles" / (name + ".json")).read_bytes())
         for trial in range(9):
             totals, counts = Counter(), Counter()
+            inputs = Counter()
+
+            def count_input(text):
+                """Count exact strings outside the individual cleanup timer."""
+                inputs[text] += 1
+                return "concise_description"
+
             with ExitStack() as scope:
-                for owner, fn in ((ui, "option_text"), (p, "description_blocks"), (p, "concise_description"),
+                scope.enter_context(timed_call(p, "concise_description", time.process_time_ns,
+                                               totals, counts, count_input))
+                for owner, fn in ((ui, "option_text"), (p, "description_blocks"), (p, "format_value_semantics"),
                                   (p, "terminal_prose"), (p, "value_text"), (ui.Browser, "options"),
                                   (ui, "option_label_width"), (ui, "wrap_cells")):
                     scope.enter_context(timed_call(owner, fn, time.process_time_ns, totals, counts))
                 def step(label, action):
                     totals.clear()
                     counts.clear()
+                    inputs.clear()
                     start = time.process_time_ns()
                     result = action()
                     if trial:
                         emit(trial=trial, name=name, stage=label, cpu=(time.process_time_ns() - start)/1e6,
-                             ms=totals, count=counts)
+                             ms=totals, count=counts, distinct_cleanup_inputs=len(inputs))
                     return result
                 b = step("constructor", lambda: ui.Browser(profile))
                 for level in ui.LEVELS:
@@ -210,12 +227,53 @@ def presentation():
                 step("repeat-bps", lambda: ui.draw(CellScreen(24, 80), b, keys))
 
 
+def applied_filter(profile_name, query):
+    """Time individual search stages in a fresh browser without priming unit aliases."""
+    import ui
+    from test_numerical_presentation import CellScreen
+
+    profile = json.loads((ROOT / "profiles" / (profile_name + ".json")).read_bytes())
+    keys = ui.load_keys()
+    for trial in range(13):
+        browser = ui.Browser(profile)
+        browser.saved = set()
+        screen = CellScreen(24, 100)
+        ui.draw(screen, browser, keys)
+        ui.draw(screen, browser, keys, searching=True)
+        times = {}
+        for index in range(1, len(query) + 1):
+            start = time.process_time_ns()
+            browser.set_query(query[:index])
+            ui.draw(screen, browser, keys, searching=True)
+            times["last_key"] = (time.process_time_ns() - start) / 1e6
+
+        # Inspect cached properties without reading their values. Run the
+        # lookup separately so the following draw measures only rendering.
+        def indexed():
+            return sum("prose_units" in vars(view) for view in browser._text.values())
+
+        before = indexed()
+        start = time.process_time_ns()
+        target = browser.exact_destination()
+        times["lookup"] = (time.process_time_ns() - start) / 1e6
+        added = indexed() - before
+        for stage in ("draw", "redraw"):
+            start = time.process_time_ns()
+            ui.draw(screen, browser, keys)
+            times[stage] = (time.process_time_ns() - start) / 1e6
+        if trial:
+            emit(trial=trial, name=profile_name, query=query, target=target, ms=times,
+                 indexed_before=before, indexed_by_lookup=added)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "load-one":
         load_once(sys.argv[2], Path(sys.argv[3]) if len(sys.argv) > 3 else None)
     else:
         with tempfile.TemporaryDirectory() as scratch:
-            if sys.argv[1] == "load":
+            if sys.argv[1] == "applied-filter":
+                applied_filter(sys.argv[2], sys.argv[3])
+            elif sys.argv[1] == "load":
                 load_sweep(Path(scratch))
             elif sys.argv[1] == "load-stages":
                 load_stages(Path(sys.argv[2]) if len(sys.argv) > 2 else None)

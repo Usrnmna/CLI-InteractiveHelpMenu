@@ -1,24 +1,24 @@
 # Development recommendations for v0.7.0-alpha and beyond
 
-**U6, V5 and H1a are implemented in the development checkout.** [Filter saved options](#u6-filter-saved-options), review [opt-in recent options](#h1a-recent-options) and check [Git color overrides](#v5-explain-git-color-overrides). These changes postdate the v0.7.0-alpha candidate. [Combined verification](audit-history.md#u6-v5-and-h1a-verification)
+**[P4](#p4-applying-a-unit-filter) speeds up applying unit filters in the development checkout.** [Filter saved options](#u6-filter-saved-options), review [opt-in recent options](#h1a-recent-options) and check [Git color overrides](#v5-explain-git-color-overrides). These changes postdate the v0.7.0-alpha candidate. [U6, V5 and H1a verification](audit-history.md#u6-v5-and-h1a-verification)
 
 ## Choose a task
 
-The next independent experiment is [P3](#p3-profile-ffmpeg-text-preparation). Evaluate the recent list before deciding whether to collect any additional data. The existing [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains open.
+Evaluate whether [recent options](#h1a-recent-options) help users return to a flag more quickly before deciding whether to collect any additional data. The existing [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains open.
 
 | Order | Work | User outcome or decision |
 | --- | --- | --- |
 | Before publishing | [R2 · Release source check](#r2-verify-the-release-source) | Reconcile the source and permissions of the first build. |
-| Measure separately | [P3 · FFmpeg first frame](#p3-profile-ffmpeg-text-preparation) | Decide whether faster text preparation warrants a runtime change. |
+| Evaluate current behavior | [H1a · Recent options](#h1a-recent-options) | Compare keystrokes and findability with favourites and ordinary search using disposable state. |
 | Later decisions | [H1b and H1c](#h1-option-and-command-line-history) | Evaluate frequency suggestions and private command-line recall separately. |
 
 Use the [coordinated verification plan](#group-verification-by-changed-inputs) to combine compatible work. [Provider gaps](#command-coverage), [other shells](#later-improvements) and [older releases](#release-follow-ups) retain their existing conditions.
 
 ### Current checkout
 
-The [U6, V5 and H1a matrix](audit-history.md#final-u6-v5-and-h1a-offline-runs) is the local reference for the next batch. All 190 focused checks passed on each target. Each full suite ran 2,232 tests with zero failures. All 11 new cases passed. The previous outcomes and skip reasons were unchanged.
+The [P4 matrix](audit-history.md#final-p4-offline-runs) is the local reference for the next batch. Each full suite ran 2,235 tests with zero failures. The three new cases passed everywhere. All [2,232 earlier cases](audit-history.md#final-u6-v5-and-h1a-offline-runs) retained their outcomes and skip reasons. The host skipped three checks and each Noble interpreter skipped one.
 
-The [S4, T2 and R2 matrix](audit-history.md#final-s4-t2-and-r2-offline-runs) provided the 2,221-case baseline. The host skipped three checks and each Noble interpreter skipped one.
+The [P4 verification](audit-history.md#p4-verification) covers unit filters, exact jumps and editor behavior. The [P3 comparison](audit-history.md#p3-verification) covers the benchmark tooling and an isolated formatter trial.
 
 The pre-S4 review loaded 76 profiles with 7 default drivers and again with 55 example drivers. The 6,487 rows comprise 6,391 flags and 96 keywords. Strict numerical coverage passed 4,426 required records with 93 warnings and 11 informational diagnostics. The December 19 review separately passed 42 focused host cases covering Bash cancellation, Zsh reply validation, Git controls, favourites and impacted selection. The S4 replay below exposed a gap outside those cases.
 
@@ -132,11 +132,25 @@ Verify the last recognized color mode, earlier switches, repeated resets, flag-l
 
 ## P3 Profile FFmpeg text preparation
 
-The [P2 comparison](menu-cost-measurements.md#p2-discovery-imports) measured 125.9 ms median FFmpeg browser construction and about 0.81 ms for a repeated filtered draw. A fresh local count at `a671753` found 6,160 calls to `concise_description` for 1,759 rows, with 5,620 distinct input strings. The [earlier exact-string cache](serial-prose-reuse-experiment.md) missed the performance goal. Call counts alone predict no speedup.
+**Experiment complete. Defer the runtime change.** The [trial](menu-cost-measurements.md#p3-ffmpeg-paragraph-cleanup) reused cleaned sentences only when joining them reproduced the input exactly. It cut 1,637 of 6,160 cleanup calls and reduced median constructor CPU by 16.3%. Median time from Alt-H to the complete menu fell 6.4–7.5% in Bash and Zsh, below the 30% target. The [earlier exact-string cache](serial-prose-reuse-experiment.md) also fell short. Keep the complete search text and final cleanup in the runtime.
 
-1. Load the bundled FFmpeg profile, wrap [concise_description](../cli_help/presentation.py) with a counter keyed by its argument and construct one [Browser](../cli_help/ui.py). Measure the uninstrumented baseline separately. Compare repeated paragraph normalization inside `description_blocks` with time in [value formatting](../cli_help/value_semantics.py).
+**When to revisit.** At roughly 315 ms per opening, the 30% goal requires about 95 ms of end-to-end savings. The entire final cleanup took about 29 ms of instrumented CPU. Reopen this approach only with evidence of a larger opportunity or a separately agreed performance goal. Use the [reproduction procedure](menu-cost-measurements.md#repeat-p3) and [verification record](audit-history.md#p3-verification) for comparisons.
+
+1. Use the [component profiler](../tools/menu_benchmark/phase1/components.py) to count distinct inputs to [concise_description](../cli_help/presentation.py) per stage. Compare the cleanup call sites inside `description_blocks` with [value formatting](../cli_help/value_semantics.py). Measure uninstrumented [Browser construction](../cli_help/ui.py) separately.
 2. Trial one local change at a time, starting with avoiding redundant cleanup of already normalized paragraphs. Compare concise text, full Details, searchable evidence, warnings and ordered matches on every row. Include wrapped examples, code blocks, conflicting evidence and decimal units. Discard variants that change results or shift work to the first query.
-3. Use the [P2 harness](menu-cost-measurements.md#repeat-the-startup-comparison) for 40 alternating pairs in each shell on a quiet host. Retain the [P1 decision rule](#p1-menu-opening-and-search-latency) of 30% median improvement for a large-menu claim, improved p95, and existing control and memory limits. Record a deferral if the benefit falls short. Keep selective loading, persistent indexes and extra workers out of this experiment.
+3. Use the [paired terminal harness](menu-cost-measurements.md#repeat-p3) for 40 alternating pairs in each shell on a quiet host. Retain the [P1 decision rule](#p1-menu-opening-and-search-latency) of 30% median improvement for a large-menu claim, improved p95, and existing control and memory limits. Record a deferral if the benefit falls short. Keep selective loading, persistent indexes and extra workers out of this experiment.
+
+## P4 Applying a unit filter
+
+**Implemented, unreleased.** The [P3 search diagnostic](menu-cost-measurements.md#applying-a-unit-filter) found that applying `bps` spent about 54 ms checking for an exact jump. The [browser](../cli_help/ui.py) now skips categories with neither spelling during this check. A category containing a candidate still supplies the full filtered row position. Opening retains the prefix and prose fallbacks. In 40 alternating pairs per case, applying `bps`, `ms` and `B/s` took 2.8–4.0 ms at the median in both shells, down from 27–58 ms.
+
+The [unit matcher](../cli_help/menu_units.py) skips impossible pattern matches to limit the cost of visiting a new category after applying a filter. Word checks account for Unicode case equivalents. The original patterns still determine which expressions count as units. [Measurements and reproduction](menu-cost-measurements.md#p4-applying-unit-filters) · [Verification](audit-history.md#p4-verification)
+
+**Repeat for future search changes**
+
+1. Start with a fresh unfiltered FFmpeg browser. Measure the final keystroke, Enter and an unchanged redraw separately. Count rows whose prose aliases are prepared during [exact-destination lookup](../cli_help/ui.py). Include `bps`, `ms`, `B/s`, an exact flag, a trailing-equals form and a miss.
+2. Confirm that an applied unit search with no literal spelling or trailing-equals form prepares no new prose aliases during the exact-jump lookup. Test a literal that follows an earlier alias in the filtered list. Preserve case, category order, the filtered index, existing jump precedence and the opening prefix and prose fallbacks. Leave the normal matching and visible category counts intact.
+3. Compare [exact jumps](#u4-jump-to-an-exact-search-result), [search cancellation](#s2-search-cancellation), all-row evidence, both layouts and both editors. Require a repeatable median and p95 reduction for applying unit filters. Time subsequent category changes, misses and repeated searches to catch displaced work. Use 40 alternating pairs and the [existing control and memory limits](#p1-menu-opening-and-search-latency). Keep any runtime change subject to integrated verification.
 
 ## Edit safeguards
 
@@ -283,10 +297,13 @@ Run focused checks in [prepared sandboxes](development.md#prepared-offline-audit
 | --- | --- | --- |
 | A · S4, T2 and R2 | `test_bash_pty test_zsh test_terminal_screen test_timed_unittest test_impacted_suite test_release_snapshot test_release_terminal test_release_source test_offline_audit` | Invalid replies leave both editors unchanged. Interrupted runs cannot appear complete. Report first-build drift before publication. |
 | B · U6, V5 and H1a | `test_favourites test_recent_options test_git_choices test_git_commit_log_packaged test_menu_levels test_bash_pty test_zsh test_core test_discovery.StartupTests test_expansion_development` | Preserve edit boundaries, keyboard help, saved data and search order. Check privacy and failure cases separately. |
+| P4 · Applied filters | `test_menu_levels test_numerical_presentation test_presentation_descriptions test_core test_ffmpeg_manual_inventory test_bash_pty test_zsh test_favourites test_recent_options` | Verify all-row parity, alias work, navigation, cancellation and literal insertion. Run the [paired filter procedure](menu-cost-measurements.md#repeat-p4) in both shells. |
 
-Run P3 comparisons away from test load. Only a retained change joins an integrated batch, with the [P1 controls](#p1-menu-opening-and-search-latency). H1b and H1c each require separate approval before collecting additional data.
+For the unit matcher alone, run `test_menu_levels.MenuLevelTests test_numerical_presentation test_presentation_descriptions test_core.BrowserTests`.
 
-Freeze each ready batch once. Use [one full unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) on `host`, `noble310` and `noble312`. Compare IDs, outcomes and skip reasons against the most recent [integrated verification](audit-history.md#u6-v5-and-h1a-verification). For a release, attach the verified first build and historical upgrade fixture to that same run. The 91-case fzf selection cannot qualify shared shell or browser changes.
+Keep timing comparisons separate from test load. Use the [P3 reproduction](menu-cost-measurements.md#repeat-p3) for formatter trials. Only a retained runtime change joins an integrated batch, with the [P1 controls](#p1-menu-opening-and-search-latency). H1b and H1c each require separate approval before collecting additional data.
+
+Freeze each ready batch once. Use [one full unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) on `host`, `noble310` and `noble312`. Compare IDs, outcomes and skip reasons against the most recent [integrated verification](audit-history.md#final-p4-offline-runs). For a release, attach the verified first build and historical upgrade fixture to that same run. The 91-case fzf selection cannot qualify shared shell or browser changes.
 
 **Earlier batches**
 

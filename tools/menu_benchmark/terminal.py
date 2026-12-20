@@ -44,6 +44,16 @@ cases = {
     "miss": "discover-tool --al",
     "hit": "discover-tool --al",
 }
+# Explicit cases start with an empty filter so each unit search is cold.
+filters = {
+    "filter-bps": ("ffmpeg ", "bps"),
+    "filter-ms": ("ffmpeg ", "ms"),
+    "filter-bytes": ("ffmpeg ", "B/s"),
+    "filter-literal": ("ffmpeg ", "-map"),
+    "filter-equals": ("rsync ", "--exclude"),
+    "filter-miss": ("ffmpeg ", "zzzz999"),
+    "filter-small": ("git worktree remove ", "--force"),
+}
 # Keep the historical comparison usable with snapshots predating Git and favourites.
 startup = os.environ.get("MENU_BENCH_STARTUP") == "1"
 if startup:
@@ -51,14 +61,19 @@ if startup:
 keys = ui.load_keys(None)
 
 
-def frames(profile, query):
+def frames(profile, query, apply_filter=""):
     """Prepare the expected full-screen cells outside the measured helper."""
     if startup:
         from git_choices import reviewed_choices
+        # U6 shares the saved-list panel with recent options. Older P2
+        # snapshots still use the dedicated favourites panel.
+        saved_panel = ui.OptionListPanel if hasattr(ui, "OptionListPanel") else ui.FavouritePanel
         browser = ui.Browser(profile, query, choices=reviewed_choices(profile, (), (), query))
-        browser.saved = set()
     else:
         browser = ui.Browser(profile, query)
+    # Match the helper's empty, readable store in each disposable data home.
+    if hasattr(browser, "saved"):
+        browser.saved = set()
     searching = False
     height, width = 24, 100
     steps = []
@@ -68,7 +83,7 @@ def frames(profile, query):
         window = CellScreen(height, width)
         if panel is None:
             ui.draw(window, browser, keys, searching)
-        elif isinstance(panel, ui.FavouritePanel):
+        elif isinstance(panel, saved_panel):
             panel.draw(window, browser, keys)
         else:
             ui.draw_choices(window, browser, keys, panel)
@@ -81,13 +96,48 @@ def frames(profile, query):
         steps.append((action, key, state))
 
     record("open", None)
+    if apply_filter:
+        searching = True
+        record("search", "/")
+        for index, char in enumerate(apply_filter, 1):
+            browser.set_query(browser.query + char)
+            record("last_key" if index == len(apply_filter) else f"key_{index}", char)
+        searching = False
+        record("apply", "\n")
+        if len(profile["categories"]) > 1:
+            direction = 1 if browser.category + 1 < len(profile["categories"]) else -1
+            browser.move_category(direction)
+            record("category", "l" if direction == 1 else "h")
+            browser.move_category(-direction)
+            record("return", "h" if direction == 1 else "l")
+        searching = True
+        record("reopen", "/")
+        browser.set_query(apply_filter + "~")
+        record("miss", "~")
+        browser.set_query(apply_filter)
+        record("repeat", "\x7f")
+        searching = False
+        record("reapply", "\n")
+        return steps
+
     if startup:
         if query == "--color":
             entries = tuple(browser.choices.values(browser.current_option()).items())
             record("chooser", "v", ui.ChoicePanel(entries, flag=query))
             record("back", "q")
-        record("favourites", "F", ui.FavouritePanel([], {}))
+        record("favourites", "F", saved_panel([], {}))
         record("return", "q")
+        if profile["command"] == ["ffmpeg"]:
+            # Exercise the original selection before the search clears it.
+            for level in ("Detailed", "Expanded", "Simple"):
+                browser.level = level
+                browser.reading_anchor = None
+                browser.detail_offset = 0
+                record(level, "D")
+                if level == "Expanded" and browser.next_detail_offset:
+                    browser.reading_anchor = None
+                    browser.detail_offset = 1
+                    record("expanded_scroll", "]")
     searching = True
     record("search", "/")
     browser.set_query("")
@@ -133,6 +183,18 @@ def frames(profile, query):
     height, width = 24, 100
     record("grow", (height, width))
     return steps
+
+
+def helper_pid(shell_pid):
+    """Follow the single active widget through any Bash or Zsh subshells."""
+    pid = shell_pid
+    while True:
+        children = Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
+        if len(children) != 1:
+            raise AssertionError(f"Expected one child of {pid} before reaching Python, got {children}")
+        pid = children[0]
+        if Path(f"/proc/{pid}/exe").samefile("/usr/bin/python3"):
+            return pid
 
 
 def proc(pid):
@@ -181,11 +243,7 @@ def timed(session, steps, idle=False, *, dismissal="q"):
             if time.perf_counter_ns() - start > 5e9:
                 raise AssertionError((name, decoded, expected))
         if name == "open":
-            (pid,) = Path(f"/proc/{session.pid}/task/{session.pid}/children").read_text().split()
-            if os.getenv("MENU_BENCH_ZSH"):
-                # ZLE command substitution may put a shell between Zsh and Python.
-                while children := Path(f"/proc/{pid}/task/{pid}/children").read_text().split():
-                    pid, = children
+            pid = helper_pid(session.pid)
             memory["first"] = proc(pid)
             if idle:
                 before_idle = proc(pid)
@@ -232,7 +290,7 @@ def main():
         profile["categories"][0]["options"].append(dict(first, flag="--second"))
         (custom / "override.json").write_text(json.dumps(profile))
         for name in selected:
-            line = cases[name]
+            line, apply_filter = filters[name] if name in filters else (cases[name], "")
             query = line.split(" ")[-1]
             discover = name in ("miss", "hit")
             env = {
@@ -255,17 +313,18 @@ def main():
             elif name == "custom":
                 expected_profile = profile
             else:
-                filename = {"small": "git-worktree-remove", "color": "git-log"}.get(name, line.split()[0])
+                filename = {"small": "git-worktree-remove", "filter-small": "git-worktree-remove",
+                            "color": "git-log"}.get(name, line.split()[0])
                 expected_profile = json.loads((old / "profiles" / f"{filename}.json").read_text())
             # Draw each revision's expected screen with its own presentation code.
             steps = {}
             for variant in ("before", "after"):
                 raw = subprocess.check_output(
-                    [sys.executable, "-B", __file__, "--frames", str(report / variant), query],
+                    [sys.executable, "-B", __file__, "--frames", str(report / variant), query, apply_filter],
                     input=json.dumps(expected_profile), text=True)
                 steps[variant] = json.loads(raw)
-            if startup and steps["before"] != steps["after"]:
-                raise AssertionError(f"Startup comparison changed expected frames for {name}")
+            if (startup or apply_filter) and steps["before"] != steps["after"]:
+                raise AssertionError(f"Comparison changed expected frames for {name}")
             with ExitStack() as scope:
                 sessions = {}
                 for variant, root in [("before", old), ("after", report / "after")]:
@@ -311,6 +370,6 @@ def main():
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--frames"]:
-        print(json.dumps(frames(json.load(sys.stdin), sys.argv[3])))
+        print(json.dumps(frames(json.load(sys.stdin), *sys.argv[3:])))
     else:
         main()

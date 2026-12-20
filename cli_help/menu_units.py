@@ -112,11 +112,24 @@ def search_alias(query):
     return query
 
 
+def _fold_unit_words(text):
+    """Cover the ASCII unit vocabulary and its Unicode re.I equivalents."""
+    # Case folding handles long s and the Kelvin sign. The regex also accepts
+    # dotted and dotless I as ordinary i, which case folding alone misses.
+    return text.replace("İ", "i").replace("ı", "i").casefold()
+
+
 def prose_aliases(text):
-    """Index explicit operational unit expressions without inferring an input grammar."""
-    aliases = set(_BIT_NAMES) if _RATE_PROSE.search(text) else set()
+    """Index explicit units, skipping patterns whose required literals are absent."""
+    folded = _fold_unit_words(text)
+    # Symbols retain their case. Only the original patterns decide boundaries,
+    # plural endings and precedence between overlapping words and phrases.
+    possible_rate = "bit" in folded or "bps" in text or "b/s" in text
+    aliases = set(_BIT_NAMES) if possible_rate and _RATE_PROSE.search(text) else set()
+    if not any(word in folded for word in _PROSE_UNITS):
+        return aliases
     for match in _WORD_UNITS.finditer(text):
-        aliases.add(_PROSE_UNITS[match.group(1).lower()])
+        aliases.add(_PROSE_UNITS[_fold_unit_words(match.group(1))])
     return aliases
 
 

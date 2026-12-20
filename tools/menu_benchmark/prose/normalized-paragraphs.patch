@@ -1,0 +1,31 @@
+--- a/cli_help/presentation.py
++++ b/cli_help/presentation.py
+@@ -434,8 +434,17 @@
+-def description_blocks(summary: str | tuple[str, ...], detail: str):
+-    """Join wrapped details with a raw summary or its already cleaned sentences."""
+-    summary = " ".join(concise_description(summary) if isinstance(summary, str) else summary)
+-    detail = " ".join(concise_description(detail))
+-    if summary and detail.startswith(summary) and (
+-            len(detail) == len(summary) or detail[len(summary)] in " .;:,!?"):
+-        return concise_description(detail)
+-    return concise_description(summary + "\n\n" + detail)
++def description_blocks(summary: str | tuple[str, ...], detail: str, *, raw_summary=None):
++    """Reuse sentences only if the normalized paragraphs equal both original inputs."""
++    if isinstance(summary, str):
++        raw_summary = summary
++        summary = concise_description(summary)
++    heading = " ".join(summary)
++    sentences = concise_description(detail)
++    body = " ".join(sentences)
++    if heading and body.startswith(heading) and (
++            len(body) == len(heading) or body[len(heading)] in " .;:,!?"):
++        return sentences if body == detail else concise_description(body)
++    if heading == raw_summary and body == detail:
++        # The blank line keeps paragraphs separate. Only cross-paragraph
++        # duplicate sentences (including trailing periods) can disappear.
++        seen = {s.rstrip(".") for s in summary}
++        return summary + tuple(s for s in sentences if s.rstrip(".") not in seen)
++    return concise_description(heading + "\n\n" + body)
+@@ -455 +464 @@
+-    description = description_blocks(summary_sentences, option.get("detail", ""))
++    description = description_blocks(summary_sentences, option.get("detail", ""), raw_summary=option["summary"])

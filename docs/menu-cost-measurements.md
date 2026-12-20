@@ -1,8 +1,179 @@
 # Three-level menu performance measurements
 
-**Current result.** [P2](#p2-discovery-imports) measures startup with deferred discovery imports. [P1 opening and unit search](#p1-opening-and-unit-search) reduced median FFmpeg opening time by 36.2–36.5% across two terminal sizes. The November comparisons below use earlier baselines.
+**Current result.** [P4](#p4-applying-unit-filters) speeds up applying unit filters by limiting the exact-jump lookup. [P3](#p3-ffmpeg-paragraph-cleanup) reduced median FFmpeg opening time by 6.4–7.5% in a trial. The runtime retains [P2](#p2-discovery-imports) deferred discovery imports and the P1 formatter. [P1 opening and unit search](#p1-opening-and-unit-search) reduced median FFmpeg opening time by 36.2–36.5% across two terminal sizes. The November comparisons below use earlier baselines.
 
 On November 24, 2026, the matched warm FFmpeg opening measured 518 ms before the redesign and 548 ms with the three-level menu. Eager prose preparation accounted for most of the constructor CPU. Four processes improved opening latency in a separate controlled experiment but more than doubled peak proportional memory. The first follow-up tested serial prose reuse. [Experiment results](serial-prose-reuse-experiment.md) [Five decisions and acceptance checks](#decisions)
+
+## P4 Applying unit filters
+
+The [P3 diagnostic](#applying-a-unit-filter) isolated a delay after typing stopped. Applying a filter checked whether the action bar should offer an exact jump. That check requested every category's filtered positions, even when no flag had the required spelling. The [browser](../cli_help/ui.py) now checks literal spellings before asking for those positions. Opening a pending option still considers prefix and prose matches.
+
+The first trial made Enter faster but left more work for navigation. A simulated pass through previously unseen FFmpeg categories included draws above 7 ms. The retained [unit matcher](../cli_help/menu_units.py) rejects text missing all required literals before invoking the corresponding pattern. It checks actual matches against the original text. The [verification record](audit-history.md#p4-verification) covers ordering, search evidence, aliases, terminal cells and editor behavior.
+
+### Lookup and redraw cost
+
+These are median process CPU times in milliseconds over 12 fresh browsers per snapshot after warm-up. The [component controller](../tools/menu_benchmark/phase1/components.py) types each character, times the first exact-destination lookup directly, then measures the applied draw and a second identical draw separately. It counts cached aliases without evaluating the properties. The 100×24 simulated screen excludes shell and PTY overhead.
+
+| FFmpeg query | Rows indexed while typing | Extra rows indexed by lookup, before → P4 | Last key, before → P4 | Lookup, before → P4 | Unchanged redraw, before → P4 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `bps` | 277 | 1,473 → 0 | 9.92 → 4.54 | 54.54 → 0.24 | 0.82 → 0.86 |
+| `ms` | 118 | 787 → 0 | 3.89 → 2.08 | 23.74 → 0.26 | 0.87 → 0.87 |
+| `B/s` | 611 | 1,148 → 0 | 25.06 → 10.78 | 40.56 → 0.25 | 1.89 → 1.87 |
+
+### Paired filter measurements
+
+The baseline was `63c8f64`. The other copy differed only in `cli_help/ui.py` and `cli_help/menu_units.py`. On Ubuntu 26.04.1 with Python 3.14.4, Bash 5.3.9 and static Zsh 5.9, each shell ran separately with no concurrent test suite. The [terminal controller](../tools/menu_benchmark/terminal.py) used warm files, a fresh helper with an empty filter per launch, disabled discovery, disposable homes and a 100×24 PTY. Each case discarded one warm-up pair and alternated revision order for 40 measured pairs. The timer starts at the key and stops when the decoded cells match the expected frame.
+
+**Enter to applied frame, median / nearest-rank p95 in milliseconds**
+
+| Menu and query | Bash baseline | Bash P4 | Zsh baseline | Zsh P4 |
+| --- | ---: | ---: | ---: | ---: |
+| FFmpeg `bps` | 58.00 / 60.19 | 2.85 / 3.29 | 57.89 / 59.13 | 2.81 / 3.00 |
+| FFmpeg `ms` | 27.08 / 28.05 | 2.88 / 3.17 | 27.14 / 27.95 | 2.89 / 3.15 |
+| FFmpeg `B/s` | 45.20 / 47.47 | 3.95 / 4.21 | 45.14 / 46.61 | 3.97 / 4.39 |
+| FFmpeg `-map` | 2.49 / 2.72 | 2.50 / 2.72 | 2.51 / 2.68 | 2.48 / 2.71 |
+| rsync `--exclude` for `--exclude=` | 2.63 / 2.86 | 2.50 / 2.57 | 2.64 / 2.87 | 2.51 / 2.68 |
+| FFmpeg `zzzz999` miss | 3.26 / 3.90 | 2.52 / 2.62 | 3.29 / 3.77 | 2.53 / 2.81 |
+| Git worktree remove `--force` | 2.27 / 2.39 | 2.28 / 2.41 | 2.29 / 2.35 | 2.26 / 2.35 |
+
+All 15,360 expected frames matched across 1,120 measured launches. Median time to apply the three unit searches fell 89–95%, with lower p95 in every case. The final `s` in `bps` also improved from 12.52 to 6.98 ms in Bash and 12.46 to 7.00 ms in Zsh. Reapplying the same unit search took 2.54–3.71 ms at the median. The largest p95 increase was 2.75 ms on opening. Moving to the adjacent category and returning each added at most 0.74 ms at p95. The largest median RSS or high-water increase was 0.04 MiB. All stayed within the [comparison limits](#measurement-plan). These figures describe one warm Linux host and exclude physical display latency.
+
+### Navigation after applying a filter
+
+A simulated sweep covered all three unit queries at 100×24 and 60×16 in split view and at 60×16 in guided view. All 666 category moves per snapshot matched in cells and attributes across 12 measured pairs. One guided `bps` move to Demuxer options rose from 0.44 to 6.30 ms at the median. A trace recorded a 5.32 ms generation-one garbage collection during that draw when several browsers shared a process. A fresh browser did not show that pause.
+
+A second PTY check used 40 fresh pairs per shell with `CLI_HELP_NARROW_MENU=1`. It opened FFmpeg at 100×24, shrank to 60×16, applied `bps`, returned to categories with `h`, stepped through them with `j`, grew and cancelled. All 7,840 frames matched. The Demuxer options move rose from 1.19 to 2.63 ms in Bash and from 1.19 to 2.62 ms in Zsh at the median. Across all category steps the largest p95 increase was 2.24 ms or less. Median Enter latency fell from about 60 ms to 1.53–1.54 ms. The extra work on first visiting a category stayed within the comparison limits.
+
+### Repeat P4
+
+Use the [decoder dependencies](../tools/requirements-media.txt) and a trusted Zsh on a quiet Linux host. Run the current controllers against both snapshots. Each explicit `filter-*` case starts a separate sequence. The standard startup sequence clears the search before Enter and cannot measure this interaction.
+
+```bash
+set -euo pipefail
+zsh_bin=$(command -v zsh)
+unset STAGE1_IDLE STAGE1_INSTRUMENT MENU_BENCH_ZSH
+export MENU_BENCH_DIR="$(mktemp -d)" PYTHONDONTWRITEBYTECODE=1 LC_ALL=C.UTF-8
+export MENU_BENCH_STARTUP=1
+bench="$PWD/tools/menu_benchmark"
+for variant in before after; do
+    tree="$MENU_BENCH_DIR/$variant"
+    mkdir "$tree"
+    git archive 63c8f64 VERSION bash zsh cli_help config profiles tests tools | tar -x -C "$tree"
+done
+cp cli_help/{ui,menu_units}.py "$MENU_BENCH_DIR/after/cli_help/"
+for variant in before after; do
+    (
+        cd "$MENU_BENCH_DIR/$variant"
+        for query in bps ms B/s -map zzzz999; do
+            python3 -B "$bench/phase1/components.py" applied-filter ffmpeg "$query"
+        done
+        python3 -B "$bench/phase1/components.py" applied-filter rsync --exclude
+        python3 -B "$bench/phase1/components.py" applied-filter git-worktree-remove --force
+    ) > "$MENU_BENCH_DIR/components-$variant.jsonl"
+done
+cases=(filter-bps filter-ms filter-bytes filter-literal filter-equals filter-miss filter-small)
+python3 -B "$bench/terminal.py" 40 "${cases[@]}" > "$MENU_BENCH_DIR/bash.jsonl"
+MENU_BENCH_ZSH="$zsh_bin" python3 -B "$bench/terminal.py" 40 "${cases[@]}" > "$MENU_BENCH_DIR/zsh.jsonl"
+```
+
+Group `ms.apply` by shell, case and revision. Compare the median and 38th sorted sample of 40 for each group. Check `last_key`, category changes where available, adding `~` for a miss, Backspace, reapplying the filter and the memory checkpoints against the [control limits](#measurement-plan). Compare models and screens with the [P3 procedure](#repeat-p3) before interpreting timings.
+
+## P3 FFmpeg paragraph cleanup
+
+**Defer paragraph reuse.** The three FFmpeg openings in each shell saved 20–23 ms at the median and improved at p95. Reaching the [30% goal](#measurement-plan) on this host would require roughly 92–95 ms. Even eliminating the measured final cleanup entirely would be unlikely to save that much. The benchmark changes and the [parity results](audit-history.md#p3-verification) remain available for future experiments.
+
+The [trial patch](../tools/menu_benchmark/prose/normalized-paragraphs.patch) was applied to a disposable copy of `63c8f64`. It reuses the first pass when the cleaned summary and detail each rejoin to their exact input string. A blank line separates the paragraphs, so the remaining work in that case is to remove sentences already present in the summary, ignoring trailing periods. The prefix rule still suppresses a summary repeated at the start of a detail. If cleanup changes the retained paragraphs, the formatter processes the joined result again. This fallback matters when wrapping exposes a heading or a repeated sentence. All rows still have complete search text before the first draw.
+
+### Constructor measurements
+
+With profiles preloaded, 12 alternating pairs of fresh [constructor sweeps](../tools/menu_benchmark/constructor.py) after warm-up measured lower process CPU medians on all 76 menus. FFmpeg went from **130.83 to 109.49 ms** (16.3%), rsync from 16.66 to 14.71 ms, fzf from 16.77 to 15.33 ms and Git worktree removal from 0.129 to 0.110 ms. Small differences on a single host can reflect noise.
+
+Eight separate [instrumented replays](../tools/menu_benchmark/phase1/components.py) after warm-up counted exact inputs per stage and timed cleanup by caller and source line. The following CPU medians include instrumentation. Nested operations overlap.
+
+| FFmpeg operation | Baseline calls | Trial calls | Baseline ms | Trial ms |
+| --- | ---: | ---: | ---: | ---: |
+| Clean summary | 1,759 | 1,759 | 7.70 | 7.58 |
+| Clean raw detail | 1,759 | 1,759 | 25.99 | 26.07 |
+| Clean joined paragraphs | 1,759 | 122 | 29.22 | 4.03 |
+| All `concise_description` calls, including value lines | 6,160 | 4,523 | 68.33 | 43.05 |
+| `description_blocks` | 1,759 | 1,759 | 69.18 | 41.68 |
+| `value_text` including shared lookups | 1,759 | 1,759 | 43.27 | 43.38 |
+| `format_value_semantics` inside that path | 231 | 231 | 21.88 | 22.01 |
+
+Distinct cleanup inputs fell from 5,620 to 3,985. The trial avoided 1,637 final passes. Value formatting remained a separate cost. The first Simple draw took about 0.86 ms in both snapshots.
+
+### Paired terminal measurements
+
+On December 19, 2026, Ubuntu 26.04.1 ran Python 3.14.4, Bash 5.3.9 and static Zsh 5.9. Each shell ran separately after correctness checks and profiling. Each case used one discarded warm-up pair, 40 alternating measured pairs, a new helper per Alt-H, warm files, C.UTF-8 and no project bytecode. Static menus disabled discovery. Times run from Alt-H to equality with every expected text cell in a 100×24 PTY. Each cell gives median / nearest-rank p95 in milliseconds. These results exclude cold reads and physical display latency.
+
+| Pending line | Bash baseline | Bash trial | Zsh baseline | Zsh trial |
+| --- | ---: | ---: | ---: | ---: |
+| `ffmpeg ` | 314.39 / 322.53 | 291.87 / 297.70 | 311.77 / 318.21 | 288.43 / 301.62 |
+| `ffmpeg -map` | 313.98 / 323.20 | 293.82 / 299.23 | 307.91 / 314.97 | 286.86 / 293.88 |
+| `ffmpeg -rw_timeout` | 315.39 / 320.83 | 293.88 / 301.67 | 311.42 / 320.65 | 288.62 / 295.21 |
+| `git worktree remove ` | 179.76 / 186.29 | 179.89 / 188.16 | 175.86 / 181.88 | 174.68 / 178.78 |
+| `git log --color` | 198.47 / 204.02 | 197.38 / 207.05 | 193.79 / 201.88 | 192.44 / 201.91 |
+| `rsync --ar` | 198.24 / 203.66 | 195.63 / 201.10 | 194.21 / 201.30 | 192.36 / 197.65 |
+| `fzf ` | 200.61 / 212.11 | 198.22 / 206.50 | 194.38 / 202.87 | 192.52 / 198.36 |
+| Custom rsync | 179.49 / 182.94 | 179.06 / 183.85 | 175.50 / 179.90 | 175.46 / 181.76 |
+| Fixed probe, cache hit | 213.14 / 218.02 | 213.01 / 220.75 | 208.99 / 216.39 | 209.21 / 218.99 |
+| Fixed probe, cache miss | 256.77 / 261.87 | 255.93 / 262.09 | 253.11 / 257.93 | 252.43 / 257.29 |
+
+The 1,600 measured launches matched all 37,600 expected frames. The controller checked opening selection, favourites, the Git chooser, all three FFmpeg levels, Expanded scrolling, row and category navigation, filter changes, a miss, a rapid formatter query, resizing to 60×16 and back, cancellation and the restored line and cursor. Execution markers stayed absent. Fixed probes occurred on misses and during cache warm-up.
+
+The largest control p95 increase was 3.04 ms for Bash Git color. The largest interaction p95 increase was 0.91 ms for a repeated Zsh `bps` search. Both increases stayed below the larger of 5 ms or 10% of baseline p95. Across FFmpeg cases, median observed helper high-water memory fell from 54.69–54.75 to 54.54–54.57 MiB. The largest median RSS or high-water increase at any checkpoint was 0.02 MiB. The limit was the larger of 2 MiB or 5% of baseline memory.
+
+### Applying a unit filter
+
+The main script edits `bps` twice and clears the text before applying the search. A separate check measured Enter with the filter **still present**. Both shells used another 40 alternating pairs after warm-up. From an unfiltered 100×24 FFmpeg opening, the only subsequent inputs in the controller's `frames` sequence were `/`, `b`, `p`, `s` and Enter, followed by cancellation. Record each intermediate query with `searching=True` and the final `bps` frame with `searching=False`. All 960 measured frames matched. Times are median / p95 in milliseconds.
+
+| Action | Bash baseline | Bash trial | Zsh baseline | Zsh trial |
+| --- | ---: | ---: | ---: | ---: |
+| Type the final `s` | 12.45 / 12.96 | 12.45 / 12.97 | 12.57 / 13.73 | 12.49 / 13.48 |
+| Apply with Enter | 57.66 / 58.70 | 58.05 / 60.30 | 58.18 / 62.78 | 58.26 / 61.99 |
+
+In 12 additional simulated replays per snapshot after warm-up, the first applied draw took 54.93 → 55.17 ms median CPU. Of that, 54.04 → 54.27 ms elapsed inside [`Browser._resolve_query`](../cli_help/ui.py) while the action bar checked for an exact destination. The number of rows with cached `prose_units` rose from 277 to 1,750 during this draw in both snapshots. There was no exact destination. A second draw took 0.95 ms with the lookup already cached. To repeat, use a new browser and 100×24 [cell screen](../tests/test_numerical_presentation.py) each time, replay the same queries, time the lookup and each applied draw with `time.process_time_ns()`, and count cached properties without accessing them. [P4 results](#p4-applying-unit-filters)
+
+### Repeat P3
+
+Use a Linux host with the [media decoder dependencies](../tools/requirements-media.txt), tmux, Bash and Zsh. Run the controllers from this checkout against two copies of the original runtime. Keep the patch out of the working tree's runtime. The comparison requires identical profiles and fixtures. The FFmpeg profile SHA-256 was `b03e892648cfea2ed17d7cdfb7328e7a98a0923ece91092240ff90676d2bb9a4`.
+
+```bash
+set -euo pipefail
+zsh_bin=$(command -v zsh)
+unset STAGE1_IDLE STAGE1_INSTRUMENT MENU_BENCH_ZSH
+export MENU_BENCH_DIR="$(mktemp -d)" PYTHONDONTWRITEBYTECODE=1 LC_ALL=C.UTF-8
+bench="$PWD/tools/menu_benchmark"
+for variant in before after; do
+    tree="$MENU_BENCH_DIR/$variant"
+    mkdir "$tree"
+    git archive 63c8f64 VERSION bash zsh cli_help config profiles tests tools | tar -x -C "$tree"
+done
+patch -d "$MENU_BENCH_DIR/after" -p1 < "$bench/prose/normalized-paragraphs.patch"
+for variant in before after; do
+    tree="$MENU_BENCH_DIR/$variant"
+    (cd "$tree/tests" && python3 -B -m unittest test_presentation_descriptions \
+        test_numerical_presentation test_menu_levels test_value_semantics \
+        test_ffmpeg_manual_inventory test_bash_pty test_display_regression_terminal)
+    python3 -B "$bench/parity.py" "$tree" > "$MENU_BENCH_DIR/model-$variant.jsonl"
+    python3 -B "$bench/prose/screens.py" "$tree" > "$MENU_BENCH_DIR/screens-$variant.jsonl"
+done
+for record in model screens; do
+    cmp "$MENU_BENCH_DIR/$record-before.jsonl" "$MENU_BENCH_DIR/$record-after.jsonl"
+done
+for variant in before after; do
+    (cd "$MENU_BENCH_DIR/$variant" && python3 -B "$bench/phase1/components.py" presentation) \
+        > "$MENU_BENCH_DIR/cpu-$variant.jsonl"
+done
+python3 -B "$bench/constructor.py" > "$MENU_BENCH_DIR/sweeps.jsonl"
+export MENU_BENCH_STARTUP=1
+cases=(ffmpeg map timeout small color rsync fzf custom hit miss)
+python3 -B "$bench/terminal.py" 40 "${cases[@]}" > "$MENU_BENCH_DIR/bash.jsonl"
+MENU_BENCH_ZSH="$zsh_bin" python3 -B "$bench/terminal.py" 40 \
+    "${cases[@]}" > "$MENU_BENCH_DIR/zsh.jsonl"
+```
+
+Group measured rows by shell, case and revision. Check that each pair has both revisions. For each action in `ms`, compare the median and the 38th sorted sample of 40. Compare median `VmRSS` and `VmHWM` at each checkpoint in KiB. The [controller](../tools/menu_benchmark/terminal.py) follows the active shell's child chain to the system Python executable. Bash's reply handling can leave an intermediate shell alive, so sampling the first child alone can drastically understate memory use.
 
 ## H1a opt-in startup check
 
@@ -60,7 +231,7 @@ MENU_BENCH_ZSH="$(command -v zsh)" python3 -B tools/menu_benchmark/terminal.py 4
     "${cases[@]}" > "$MENU_BENCH_DIR/zsh.jsonl"
 ```
 
-The [PTY comparison](../tools/menu_benchmark/terminal.py) discards one warm-up pair, alternates revision order and starts a new helper for each Alt-H. It first checks agreement between the two predicted sequences, then times each key through equality with all decoded text cells. Sessions start at 100×24, shrink to 60×16 and return to 100×24. The harness checks the cancelled buffer and cursor, an execution marker and the presence of fixed help requests on misses and warm-up. `F` opens an empty favourites list in a disposable data home. `v` opens the color chooser on the Git log case. Memory samples use the helper's Linux high-water mark. Physical display time and cold filesystem reads remain unmeasured.
+For the historical P2 frame count, use the controller from `a671753`. The [current controller](../tools/menu_benchmark/terminal.py) also checks FFmpeg detail levels and scrolling. The PTY comparison discards one warm-up pair, alternates revision order and starts a new helper for each Alt-H. It first checks agreement between the two predicted sequences, then times each key through equality with all decoded text cells. Sessions start at 100×24, shrink to 60×16 and return to 100×24. The harness checks the cancelled buffer and cursor, an execution marker and the presence of fixed help requests on misses and warm-up. `F` opens an empty favourites list in a disposable data home. `v` opens the color chooser on the Git log case. Memory samples use the helper's Linux high-water mark. Physical display time and cold filesystem reads remain unmeasured.
 
 ## Saved option feedback
 
@@ -407,7 +578,7 @@ The resource pass uses helper and waited-child user plus system CPU through dism
 
 | Investigation | Affected menus and measured cost | Decision and smallest next experiment | Acceptance checks |
 | --- | --- | --- | --- |
-| Opening and interaction | The [three-level redesign](#opening-and-interaction) added 30–32 ms to FFmpeg opening at the median. Prose cleanup dominated. | **Retain [P1](#p1-opening-and-unit-search).** Avoid redundant cleanup within each row. The earlier [general cache](serial-prose-reuse-experiment.md) saved only 4.4–5.4% and remains deferred. | Compare every view field, ordered matches, original evidence and rendered guidance, including custom, discovered and preview menus. Re-run 40 paired opens for all three FFmpeg cases and the small controls. Target 30% lower FFmpeg median and improved p95. Apply the existing control, interaction and memory limits. |
+| Opening and interaction | The [three-level redesign](#opening-and-interaction) added 30–32 ms to FFmpeg opening at the median. Prose cleanup dominated. | **Retain [P1](#p1-opening-and-unit-search).** Avoid redundant cleanup within each row. Defer [P3 paragraph reuse](#p3-ffmpeg-paragraph-cleanup) and the earlier [general cache](serial-prose-reuse-experiment.md). | Compare every view field, ordered matches, original evidence and rendered guidance, including custom, discovered and preview menus. Re-run 40 paired opens for all three FFmpeg cases and the small controls. Target 30% lower FFmpeg median and improved p95. Apply the existing control, interaction and memory limits. |
 | Idle redraws | Both baseline menus performed 66 full draws per 10 seconds with no input. [Idle evidence](#idle-redraws) | **Retain unchanged-timeout suppression.** All twelve idle windows had zero redundant draws. [Follow-up measurements](#idle-redraw-experiment) | Zero redundant draws during each stable 10-second window, lower CPU, and resize detected within the existing poll interval plus one draw. Verify insertion, cancellation, scrollback, all levels and terminal restoration at both sizes. |
 | Startup profile loading | All menus load 76 files. The unrelated 75 cost about 118 ms on the Git control. [Collection evidence](#startup-profile-loading) | **Retain the serial printable-text check.** Full enumeration and diagnostics matched. [Follow-up measurements](#serial-profile-validation-experiment) | Match all current acceptances, errors and diagnostics, including mixed controls, Unicode, duplicates and invalid unrelated files. Retain longest match, override freshness and full `--check`. Require lower loader CPU and improved small-menu first-frame median and p95 without a threshold regression. Selective loading or a persistent index requires separate approval. |
 | Guarded discovery | Ordinary fixture hit 0.4 ms, guarded hit 11.3 ms and guarded miss 23.5 ms. [Discovery evidence](#guarded-discovery) | **Defer** a discovery change. The remaining guarded-hit probe establishes present executable identity. | Preserve fixed arguments, fresh identity checks, cache validation and route-specific failure behavior. Revisit if representative installed-tool traces show a material spend beyond required probes. |

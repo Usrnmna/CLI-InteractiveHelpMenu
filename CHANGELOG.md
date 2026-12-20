@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Applying [unit filters](docs/usage.md#jump-to-an-exact-result) such as `bps` in FFmpeg now skips unnecessary work when checking for an exact jump. Unicode unit spellings accepted by the search patterns no longer cause lookup errors.
+
 - Filter [favourites and recent options](docs/usage.md#filter-either-list) by spelling. [Recent options](docs/usage.md#recent-options) are opt-in for bundled commands and support per-command or complete clearing.
 - [Git log color guidance](docs/usage.md#git-option-controls) identifies a later color switch in Details and the chooser when its position and meaning are clear. The insertion preview stays literal.
 - Bash now preserves the pending line and cursor when a helper exits unsuccessfully, truncates an edit, returns extra bytes or supplies an invalid character offset. [Shell edit protocol](docs/runtime-architecture.md)

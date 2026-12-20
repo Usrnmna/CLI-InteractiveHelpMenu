@@ -8,6 +8,7 @@ from unittest.mock import patch
 from test_functional_matrix import BrowserLoop
 from test_numerical_presentation import Browser, CellScreen, ROOT, draw, load_keys
 from test_terminal_screen import TerminalTestCase, TMUX_AVAILABLE, TmuxShell
+import presentation
 import ui
 from ui import category_label
 
@@ -47,6 +48,43 @@ class MenuLevelTests(unittest.TestCase):
         browser = Browser(self.profile)
         browser.set_query("bps")
         self.assertIsNone(browser.exact_destination())
+
+    def test_applied_unit_lookup_skips_unrelated_prose(self):
+        """Looking for a jump must not index off-screen prose on a unit miss."""
+        for query in ("bps", "ms", "B/s"):
+            with self.subTest(query=query):
+                browser = Browser(self.profile)
+                browser.set_query(query)
+                screen = CellScreen(24, 100)
+                keys = load_keys()
+                draw(screen, browser, keys, searching=True)
+                selection = browser.category, browser.selected
+                with patch.object(presentation, "prose_aliases", wraps=presentation.prose_aliases) as aliases:
+                    draw(screen, browser, keys)
+                    browser.jump_exact()
+                    draw(screen, browser, keys)
+                    self.assertEqual(aliases.call_count, 0)
+                self.assertEqual((browser.category, browser.selected), selection)
+                self.assertNotIn("e exact", screen.text())
+
+    def test_unit_spelling_uses_filtered_position_and_clears_stale_destination(self):
+        """Count prose matches before a literal and prefer it over an earlier equals form."""
+        profile = {"command": ["sample"], "categories": [
+            {"name": "First", "options": [{"flag": "--rate", "summary": "Rate in bits per second"},
+                                          {"flag": "bps=", "summary": "Fallback"}]},
+            {"name": "Second", "options": [{"flag": "--other", "summary": "Unrelated"},
+                                           {"flag": "--output", "summary": "Output in bits per second"},
+                                           {"flag": "bps", "summary": "Literal"}]}]}
+        browser = Browser(profile)
+        browser.set_query("bps")
+        self.assertEqual(browser.exact_destination(), (1, 1))
+        browser.set_query("ms")
+        self.assertIsNone(browser.exact_destination())
+        browser.set_query("bps")
+        browser.jump_exact()
+        self.assertEqual(browser.current_option()["flag"], "bps")
+        self.assertEqual([row["flag"] for row in browser.options()], ["--output", "bps"])
+        self.assertEqual(Browser(profile, "bps").current_option()["flag"], "bps")
 
     def test_remapped_jump_in_narrow_details_and_cancelled_search(self):
         """A remapped shortcut stays printable during search and works after restore."""
@@ -371,6 +409,19 @@ class MenuLevelTests(unittest.TestCase):
         option["detail"] = "Report bytes per second and milliseconds, with a second column in b/s."
         browser = Browser(profile)
         self.assertTrue({"bps", "B/s", "ms"} <= browser.text(option).prose_units)
+
+    def test_unit_prose_preserves_boundaries_case_and_unicode_matches(self):
+        """Rate symbols are case-sensitive, but unit words follow the Unicode regex."""
+        aliases = presentation.prose_aliases
+        for rate in ("bps", "Gb/s", "kbits/sec", "BİTS per second", "bıt/s"):
+            with self.subTest(rate=rate):
+                self.assertIn("bps", aliases(rate))
+        for text in ("B/s", "BPS", "https://example.org/bps", "subseconds", "Mbpsx", "kilobytecode"):
+            with self.subTest(text=text):
+                self.assertEqual(aliases(text), set())
+        self.assertEqual(aliases("ſeconds, mınutes, MİNUTES, Kilobytes"), {"s", "min", "kB"})
+        self.assertEqual(aliases("MiLLiSeconds, megabytes per second, frames per second"),
+                         {"ms", "MB/s", "fps"})
 
     def test_palette_uses_three_distinct_readable_roles_and_honors_no_color(self):
         colors = [(0, 0, 0), (700, 0, 0), (0, 800, 0), (900, 900, 0),

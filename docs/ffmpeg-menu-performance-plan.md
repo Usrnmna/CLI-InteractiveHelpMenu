@@ -113,7 +113,9 @@ a plausible second experiment after the reference reuse.
 ### Deferred follow-up on prose and redraws
 
 - [x] Compare deferred row formatting with reducing redundant cleanup in the serial formatter. Retain complete row preparation, reuse each cleaned summary and skip impossible substitutions. [P1 opening, search and memory results](menu-cost-measurements.md#p1-opening-and-unit-search)
+- [x] [P3 paragraph cleanup](menu-cost-measurements.md#p3-ffmpeg-paragraph-cleanup) skipped the final normalization on 1,637 of 1,759 FFmpeg rows in a trial. The 16.3% constructor CPU reduction fell short of the savings needed for a 30% faster opening. Keep the runtime unchanged. [Reproduction](menu-cost-measurements.md#repeat-p3)
 - [x] Measured exact-input reuse with a 4,096-entry cache scoped to one constructor. Defer production adoption. [First-frame latency, memory, search and all three views](serial-prose-reuse-experiment.md)
+- [x] [P4 applied unit filters](menu-cost-measurements.md#p4-applying-unit-filters) limits exact-jump filtering to categories with candidate spellings and skips impossible unit patterns. Keep the [navigation and search checks](audit-history.md#p4-verification) when changing matching or selection.
 - [ ] If interactive traces identify significant redraw work, measure
   `Browser.options`, `option_label_width` and `wrap_cells` separately.
   Consider retaining category matches for the active query or the wrapped

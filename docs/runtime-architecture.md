@@ -190,11 +190,18 @@ its profile objects and formatted text are released, and the discovery cache
 can survive on disk for the next request.
 
 Opening and [exact jumps](usage.md#jump-to-an-exact-result) share the same
-literal and trailing-equals comparison. The browser caches the filtered
-destination for the applied query. Typing never runs the extra scan.
-Prefix and first-result fallbacks affect only the opening selection.
+literal and trailing-equals comparison. Opening also checks prefix and
+first-result fallbacks. For an applied filter, [the browser](../cli_help/ui.py)
+checks each category's spellings first. Only a category containing a literal
+candidate needs filtered positions for the jump. Earlier prose and unit
+matches still count towards that position. The browser caches the result,
+including a missing destination, until the applied query changes. Typing
+never triggers this lookup. [P4 measurements](menu-cost-measurements.md#p4-applying-unit-filters)
 
 Filtering and the selected row's explanation share `OptionText.matches_unit`.
+[Unit matching](../cli_help/menu_units.py) checks for a required word or
+rate symbol before running each pattern against the original prose.
+The patterns still enforce word boundaries, phrase order and symbol case.
 Only the selected result needs `match_reason`. It checks the declaration,
 unit aliases, prose and source evidence, including phrases spanning fields in
 the original search string. It never adds evidence to the visible text.
@@ -257,7 +264,9 @@ unmeasured. [PTY harness](../tests/test_bash_pty.py#L21) · [Discovery fixtures]
 The redraw loop checks geometry on each timeout and redraws after input or a resize. The loader validates every bundled and custom profile. It checks a whole printable field in one call and examines individual characters when it needs to distinguish allowed tabs and newlines from other controls. Ordinary discovery
 cache hits made zero probes in the measured fixture. The guarded yq route
 retained its required identity probe. Worker pools and a general prose cache
-remain deferred. P1 reuses a cleaned summary only within its own row.
+remain deferred. P1 reuses a cleaned summary only within its own row. The
+[P3 trial](menu-cost-measurements.md#p3-ffmpeg-paragraph-cleanup) leaves the
+runtime's final cleanup of joined paragraphs in place.
 [Measurements and decisions](menu-cost-measurements.md#decisions) · [Prose cache experiment](serial-prose-reuse-experiment.md)
 
 For future comparisons, record first display, key-to-redraw latency, idle CPU,

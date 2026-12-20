@@ -138,9 +138,9 @@ class Browser:
                 self._text[id(option)] = option_text(self.profile, category, option, positional=positional,
                                                      shared_values=shared_values)
         if self.query:
-            self.category, self.selected = self._resolve_query()
+            self.category, self.selected = self._resolve_query(opening=True)
 
-    def _resolve_query(self) -> tuple[int, int]:
+    def _resolve_query(self, *, opening=False) -> tuple[int, int]:
         """Cache the case-sensitive jump target and return the opening selection.
 
         Only opening uses prefix and prose fallbacks. Search editing defers
@@ -149,7 +149,13 @@ class Browser:
         self._resolved_query = self.query
         first_match = prefix = with_equals = None
         equals_spelling = self.query + "="
-        for category in range(len(self.profile["categories"])):
+        spellings = (self.query, equals_spelling)
+        for category, group in enumerate(self.profile["categories"]):
+            # Applying a filter only needs a jump target. Avoid computing unit
+            # aliases in unrelated categories, but count all filtered matches
+            # before a candidate to get its actual position on screen.
+            if not opening and not any(item["flag"] in spellings for item in group["options"]):
+                continue
             for row, option in enumerate(self.options(category)):
                 flag = option["flag"]
                 if flag == self.query:

@@ -2,6 +2,44 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## P4 verification
+
+The [applied-filter comparison](menu-cost-measurements.md#p4-applying-unit-filters) used `63c8f64` as the runtime baseline. On the unchanged browser, [the new regression](../tests/test_menu_levels.py) detected extra prose alias work on all three unit searches. The regression sets a complete query in one step. The benchmark types it character by character, so it can have more rows cached before Enter.
+
+The initial [focused selection](development-recommendations.md#group-verification-by-changed-inputs) passed 205 tests on each target. The category sweep then exposed work deferred to later navigation. After adding the unit text checks, all 96 tests in the second selection passed on each target. These selections overlap. The second also covers a reproduced lookup error for long s and dotted or dotless I. The Unicode pattern already recognized those unit words, but lowercasing them could produce a missing dictionary key.
+
+- A comparison of [all bundled spellings](development-recommendations.md#u4-jump-to-an-exact-search-result) matched all 6,487 literal queries, 328 additional queries with a trailing `=` removed and 380 unit, prefix and missing-query cases. Each literal jump reached the intended row. The opening resolver, first applied match, exact destination and filtered positions agreed across snapshots.
+- All 6,487 per-row prose alias sets and 876 additional word, phrase, symbol and boundary examples agreed. The [model](../tools/menu_benchmark/parity.py) and [screen](../tools/menu_benchmark/prose/screens.py) captures were byte-identical to the [P3 baseline](#p3-verification), covering 6,501 rows, 640 filter transitions and 24,605 screen records.
+- With the cursor at character 10 of `ffmpeg -ma "output file.mkv"`, both Bash and Zsh applied `bps` after clearing the initial query. Cancellation restored the line and cursor. Accepting the match produced `ffmpeg -b:v "output file.mkv"` at character 12 without execution. Both snapshots agreed.
+- Both configurations validated 76 profiles with 7 default and 55 example drivers. Strict numerical coverage passed 4,426 required records with 93 warnings and 11 informational diagnostics. Only the two modified runtime files needed [new fingerprints](numerical-inventory/review.json). Neither changed the numerical candidate hints.
+
+### Final P4 offline runs
+
+On December 19, 2026, the [prepared audit runner](development.md#prepared-offline-audits) ran one unsharded suite per target in parallel. Snapshot prefixes identify the checkout and target fixtures before the results were added. Wall times include preflight.
+
+| Target | Snapshot prefix | Passed | Skipped | Failed | Wall seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ubuntu 26.04.1, Python 3.14.4 | `69fb0e36476c` | 2,232 | 3 | 0 | 2,940.31 |
+| Ubuntu 24.04.5, Python 3.10.20 | `10b409dc55ac` | 2,234 | 1 | 0 | 3,269.23 |
+| Ubuntu 24.04.5, Python 3.12.3 | `10b409dc55ac` | 2,234 | 1 | 0 | 2,963.29 |
+
+All three targets ran the same 2,235 test IDs in order. The three new regressions passed everywhere. The [2,232 earlier cases](#final-u6-v5-and-h1a-offline-runs) retained their relative order, outcomes and skip reasons on each target. All targets skipped the Windows probe. The host also lacked a matching rsync 3.5.2 capture and had a different APT edition.
+
+Each suite and sandbox exited successfully. Each summary matched its event stream and independently parsed transcript. Fresh preflights matched all three runs. Local transcripts and comparisons are under `tests/reports/p4/` and run summaries are under `tests/reports/timing/`. These results cover the development checkout. The [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains separate.
+
+## P3 verification
+
+The [FFmpeg paragraph experiment](menu-cost-measurements.md#p3-ffmpeg-paragraph-cleanup) compared two copies of `63c8f64` with a single change to `cli_help/presentation.py` in the trial. The [reproduction steps](menu-cost-measurements.md#repeat-p3) list the seven focused modules. All 174 tests passed without skips on each copy under host Python 3.14.4. Coverage included the FFmpeg manual inventory, numerical semantics, conflicting sources, terminal rendering, tmux navigation and Bash editing.
+
+- The [model comparison](../tools/menu_benchmark/parity.py) matched byte for byte on 6,501 rows and 640 filter transitions. The 6,487 bundled rows spanned 76 menus. The other 14 covered custom overrides, discovered help and previews before and after an edit. The capture includes the full search string, notices, formatter evidence, Expanded Details at 60×16, category, selection and ordered matches.
+- The [screen comparison](../tools/menu_benchmark/prose/screens.py) matched 24,449 pages and 156 search frames, including cell attributes, for FFmpeg and Git worktree removal at 80×24 and 60×16 across Simple, Detailed and Expanded.
+- A separate 34 by 34 cross-product of summaries and details matched on all 1,156 synthetic rows and 12 query transitions. Cases included wrapped lines, fenced code, examples, exposed headings, terminal periods, conflicting evidence, Unicode and decimal rates.
+- In both Bash and Zsh, searching for `-map` inside the menu at character 10 of `ffmpeg -ma "output file.mkv"` preserved the original line and cursor on cancellation. Accepting the result returned `ffmpeg -map "output file.mkv"` at character 12 on both copies. The execution markers remained absent.
+
+The [startup controller](../tools/menu_benchmark/terminal.py) initially referenced the old favourites class. Smoke checks covered the shared list on `63c8f64`, the previous panel on `82263ec` and the default controller mode. A Bash smoke run also sampled a roughly 3 MiB shell while the Python helper was open. The corrected controller verifies the executable before recording the helper's memory in either shell. The [component profiler](../tools/menu_benchmark/phase1/components.py) now reports distinct cleanup inputs, the call sites inside `description_blocks` and the cost of formatting numerical values.
+
+The trial missed the 30% opening goal. No runtime, profile or installation change entered an integrated batch, so the three-target matrix was not repeated. The [previous full runs](#final-u6-v5-and-h1a-offline-runs) supplied the baseline for P4.
+
 ## U6 V5 and H1a verification
 
 The checkout based on `82263ec` combines [filterable favourites](usage.md#filter-either-list), [later Git color advice](usage.md#git-option-controls) and [opt-in recent options](usage.md#recent-options). It leaves the existing candidate and release version unchanged.
