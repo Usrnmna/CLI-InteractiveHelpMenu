@@ -1,6 +1,6 @@
 # v0.7.0-alpha — Find, save and review options in Bash and Zsh
 
-This [R4 local Linux candidate](release-candidate.md#v070-alpha-local-candidate) builds on the [published v0.6.0-alpha release](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha). It adds Linux Zsh, personal favourites, more precise search and a review step for ordered Git edits. [Full changelog](../CHANGELOG.md#version-070---alpha)
+This [R5 local Linux candidate](release-candidate.md#v070-alpha-local-candidate) builds on the [published v0.6.0-alpha release](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha). It adds Linux Zsh, personal favourites, more precise search and a review step for ordered Git edits. [Full changelog](../CHANGELOG.md#version-070---alpha)
 
 Alt-H opens help on an unfinished command. Enter in the browser edits the pending line. Review the result before pressing Enter at the prompt. Escape cancels a pending edit.
 
@@ -39,7 +39,7 @@ bash "$package" --verify &&
 bash "$package" install --shell zsh
 ```
 
-To upgrade an existing prefix, replace the install command with `bash "$package" update --prefix PATH`. R1, R3 and R4 share filenames. Use the [R4 manifest and checksums](release-candidate.md#v070-alpha-local-candidate) for this build.
+To upgrade an existing prefix, replace the install command with `bash "$package" update --prefix PATH`. R1, R3, R4 and R5 share filenames. Use the [R5 manifest and checksums](release-candidate.md#v070-alpha-local-candidate) for this build.
 
 **Restart the shell after updating.** The new widgets send each request through a pipe. An already loaded older widget still uses environment variables. Install the helper and widget together. A failed or malformed reply leaves the pending edit intact, including when a Zsh reply ends with extra newlines.
 

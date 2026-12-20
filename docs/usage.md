@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Documentation index](README.md)
 
-These controls apply to the [R4 build of v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate). Run commands from the repository root unless stated otherwise.
+These controls apply to the [R5 build of v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate). Run commands from the repository root unless stated otherwise.
 
 ## Requirements and quick start
 

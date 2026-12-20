@@ -42,22 +42,30 @@ preserves the two directly invoked Python helpers in both archives. The
 
 ## v0.7.0-alpha local candidate
 
-**R4 is the selected local candidate.** The [release notes](release-notes-v0.7.0-alpha.md) and [changelog](../CHANGELOG.md#version-070---alpha) cover the complete change since the published v0.6.0-alpha commit `7b2b9c5`. R4 includes the [runtime at `3127347`](completed-development.md#after-the-r3-build), updated terminal captures, repository policies, package exclusions and release documentation. The unpublished version remains `0.7.0-alpha`. R4 is a local identifier only.
+**R5 is the selected local candidate.** The [release notes](release-notes-v0.7.0-alpha.md) and [changelog](../CHANGELOG.md#version-070---alpha) cover the complete change since the published v0.6.0-alpha commit `7b2b9c5`. R5 includes the [runtime at `3127347`](completed-development.md#after-the-r3-build), the R4 terminal captures and package exclusions, and the [Ubuntu documentation retry fix](audit-history.md#ubuntu-documentation-retry) at `0fa143f`. The unpublished version remains `0.7.0-alpha`. R5 is a local identifier only.
 
 | Purpose | Local path |
 | --- | --- |
-| Only proposed upload set | `dist/candidate-v0.7.0-alpha-r4/` |
-| Independent rebuild | `dist/candidate-v0.7.0-alpha-r4-2/` |
-| Frozen tree, patch, digest lists, test evidence and handoff | `tests/reports/r4/` |
-| Exact-package and installed-prefix results | `tests/reports/r4/HANDOFF.md` |
+| Only proposed upload set | `dist/candidate-v0.7.0-alpha-r5/` |
+| Independent rebuild | `dist/candidate-v0.7.0-alpha-r5-2/` |
+| Frozen tree, patch, digest lists, test evidence and handoff | `tests/reports/r5/` |
+| Exact-package and installed-prefix results | `tests/reports/r5/HANDOFF.md` |
 
-Use the [verification procedure](#final-source-and-package-checks) and [exact-package runner](development.md#exact-package-inputs). The 2,273-case development baseline used temporary packages. R4 adds one repository policy regression for a total of 2,274 cases per target. Require all six mandatory candidate checks, identical retained results and accounted skips. The handoff is deliberately outside the hashed inputs so it can record final results and artifact hashes.
+Use the [verification procedure](#final-source-and-package-checks) and [exact-package runner](development.md#exact-package-inputs). Compare each target with the 2,274 R4 cases. Two new documentation retry tests bring the expected total to 2,276 per target. Require all six mandatory candidate checks, identical retained outcomes and accounted skips. Use the R4 gallery and performance evidence only while the underlying inputs match. The handoff is deliberately outside the hashed inputs so it can record final results and artifact hashes.
 
 Before tagging, match the proposed commit to the frozen tree, verify the first build against that commit and recheck all eleven files against the recorded digests. Confirm hosted checks and publication separately. [Maintainer actions](../ROADMAP.md#local-v070-alpha-candidate)
 
 ### Earlier v0.7.0-alpha builds
 
-R1 in `dist/candidate-v0.7.0-alpha/` and R3 in `dist/candidate-v0.7.0-alpha-r3/` predate R4. Retain their independent rebuilds and the local records under `tests/reports/v070/` and `tests/reports/r3/`. All three candidates share version strings and filenames. Keep the directories separate.
+R1, R3, R4 and R5 share the same version string and filenames. Keep each build and its independent rebuild separate.
+
+| Earlier build | First build directory | Local record |
+| --- | --- | --- |
+| R4 | `dist/candidate-v0.7.0-alpha-r4/` | `tests/reports/r4/HANDOFF.md` |
+| R3 | `dist/candidate-v0.7.0-alpha-r3/` | `tests/reports/r3/HANDOFF.md` |
+| R1 | `dist/candidate-v0.7.0-alpha/` | `tests/reports/v070/` |
+
+Commit `070907d` matches the R4 tree `47e72f810e6764dde712b08b6eb2063af8ca7166`. Both R4 builds matched all 1,258 packaged inputs, modes and eleven digests. The R4 offline matrix passed 6,817 cases with five expected skips and all 18 mandatory passes. The [documentation retry](audit-history.md#ubuntu-documentation-retry) changes the packaged sources and requires a fresh matrix.
 
 Commit `733fba6` matches the R3 tree `8c314f91016cb9d819456ddff489b14ca5b09cd3`.
 The source comparison passed for the first build and all eleven recorded
@@ -261,19 +269,19 @@ At both 80×24 and 60×16, cancellation restored the original screen, cursor, Re
 Use two fresh copies of the selected tree. The local snapshot procedure uses an isolated Git object directory and index, records the base and patch, writes a tree without committing and exports it twice with executable modes intact. For a committed revision use a clean checkout and set `ref` to its commit ID. Use new output directories when the named evidence already exists. Build the first set, check its digests and require an exact source match.
 
 ```bash
-python3 scripts/build_release.py --output dist/candidate-v0.7.0-alpha-r4
-(cd dist/candidate-v0.7.0-alpha-r4 && sha256sum -c SHA256SUMS.checksum)
-python3 -IB scripts/verify_release_source.py --ref "$ref" dist/candidate-v0.7.0-alpha-r4
+python3 scripts/build_release.py --output dist/candidate-v0.7.0-alpha-r5
+(cd dist/candidate-v0.7.0-alpha-r5 && sha256sum -c SHA256SUMS.checksum)
+python3 -IB scripts/verify_release_source.py --ref "$ref" dist/candidate-v0.7.0-alpha-r5
 ```
 
-Build again from a second clean copy of the same revision with the same toolchain in a fresh directory, such as `dist/candidate-v0.7.0-alpha-r4-2/`. Verify the manifest against the Git blobs and compare all 11 files byte for byte. Supply the first set and the historical installer to each offline sandbox before running its full suite. Use the [exact-package inputs](development.md#exact-package-inputs) to preflight and run the full suite once per target. Compare the recorded inputs again before retaining results.
+Build again from a second clean copy of the same revision with the same toolchain in a fresh directory, such as `dist/candidate-v0.7.0-alpha-r5-2/`. Verify the manifest against the Git blobs and compare all 11 files byte for byte. Supply the first set and the historical installer to each offline sandbox before running its full suite. Use the [exact-package inputs](development.md#exact-package-inputs) to preflight and run the full suite once per target. Compare the recorded inputs again before retaining results.
 The five artifacts, five individual checksum files, and aggregate checksum use
 the existing release format. No artifact is uploaded automatically.
 
 For focused debugging inside a disposable test environment, the harness also accepts explicit paths.
 
 ```bash
-export CLI_HELP_TEST_RELEASE_DIR="$PWD/dist/candidate-v0.7.0-alpha-r4"
+export CLI_HELP_TEST_RELEASE_DIR="$PWD/dist/candidate-v0.7.0-alpha-r5"
 export CLI_HELP_TEST_HISTORICAL_DIR="$PWD/releases/v0.1.1-alpha"
 python3 -B -m unittest discover -s tests -p test_release_snapshot.py -v
 python3 -B -m unittest discover -s tests -p test_release_terminal.py -v
@@ -322,7 +330,7 @@ Use disposable homes for registration tests. Use `--no-rc` for prefix-only
 checks. The following example runs from the repository root.
 
 ```bash
-candidate="$PWD/dist/candidate-v0.7.0-alpha-r4"
+candidate="$PWD/dist/candidate-v0.7.0-alpha-r5"
 scratch=$(mktemp -d)
 mkdir -p "$scratch/home" "$scratch/config" "$scratch/cache" "$scratch/data" "$scratch/tmp"
 env -i PATH="$PATH" HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/config" \

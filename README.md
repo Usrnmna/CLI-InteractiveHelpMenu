@@ -27,7 +27,7 @@ To obtain the public checkout, use `git clone https://github.com/Usrnmna/CLI-Int
 
 **Linux Zsh users** can run `bash install.sh --shell zsh` from this checkout, then open a new interactive Zsh session. For one session, run `source "$PWD/zsh/interactive-help.zsh"` in Zsh. [Zsh setup and shortcut conflicts](docs/installation.md#linux-zsh)
 
-The [R4 local candidate for v0.7.0-alpha](docs/release-candidate.md#v070-alpha-local-candidate) includes Linux Zsh, [personal favourites](docs/usage.md#personal-favourites) and [optional recents](docs/usage.md#recent-options). Restart the shell after updating both the helper and widget. The [published v0.6.0-alpha packages](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha) support Bash. See [changes since that release](CHANGELOG.md#version-070---alpha).
+The [R5 local candidate for v0.7.0-alpha](docs/release-candidate.md#v070-alpha-local-candidate) includes Linux Zsh, [personal favourites](docs/usage.md#personal-favourites) and [optional recents](docs/usage.md#recent-options). Restart the shell after updating both the helper and widget. The [published v0.6.0-alpha packages](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha) support Bash. See [changes since that release](CHANGELOG.md#version-070---alpha).
 
 ### Insert the first option
 

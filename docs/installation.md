@@ -8,9 +8,9 @@ of at least 60×16 cells are required. Linux Zsh integration requires Zsh 5.9+ w
 `sudo`. No packages are downloaded or installed by these scripts.
 Bash resize recovery also uses the standard Linux `stty` utility.
 
-## Upgrading to the R4 candidate
+## Upgrading to the R5 candidate
 
-Use the [verified installer procedure](releases.md#verify-and-install) from the selected R4 directory. Use `install` for a first installation and `update --prefix PATH` for an existing prefix. The [earlier local builds](release-candidate.md#earlier-v070-alpha-builds) have the same version and filenames. Compare `BUILD-INFO.json` and use the local installer for a same-version update. The GitHub updater only offers newer published versions.
+Use the [verified installer procedure](releases.md#verify-and-install) from the selected R5 directory. Use `install` for a first installation and `update --prefix PATH` for an existing prefix. The [earlier local builds](release-candidate.md#earlier-v070-alpha-builds) have the same version and filenames. Compare `BUILD-INFO.json` and use the local installer for a same-version update. The GitHub updater only offers newer published versions.
 
 **Update the helper and shell adapter together, then start a new interactive shell.** A widget loaded from v0.6 or the first local v0.7 candidate still uses environment variables until reloaded. New widgets require a helper that accepts [pipe requests](runtime-architecture.md#1-one-alt-h-request). Reopen the shell before checking Alt-H. With `rsync --ar` pending, Escape should return to the same text and cursor.
 

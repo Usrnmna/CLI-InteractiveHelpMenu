@@ -4,7 +4,7 @@
 
 ## Choose a task
 
-**Review the [R4 publication checklist](../ROADMAP.md#local-v070-alpha-candidate).** The [selected build](release-candidate.md#v070-alpha-local-candidate) includes the runtime at `3127347` and the release preparation changes. Match the intended commit and first-build hashes to the local handoff before publication. Keep further engineering changes separate from the frozen candidate.
+**Review the [R5 publication checklist](../ROADMAP.md#local-v070-alpha-candidate).** The [selected build](release-candidate.md#v070-alpha-local-candidate) includes the runtime at `3127347` and the Ubuntu documentation retry fix at `0fa143f`. Use the R5 artifacts and exact-package results together. R4 remains the comparison baseline. Match the intended commit and first-build hashes to the local handoff before publication. Keep further engineering changes separate from the frozen candidate.
 
 For the next engineering review, use the [terminal measurements](audit-history.md#search-navigation-and-git-guidance) to isolate the remaining cost of full discovery walks.
 

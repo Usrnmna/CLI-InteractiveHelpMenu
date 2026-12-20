@@ -11,7 +11,7 @@ establish complete option coverage or successful execution of the program's work
 
 ## Shell compatibility
 
-| Interactive shell | Scope in the R4 local build |
+| Interactive shell | Scope in the R5 local build |
 | --- | --- |
 | Linux Bash 4.4+ | Default Readline adapter, external commands and the documented Bash builtin topics |
 | Linux Zsh 5.9+ | [ZLE adapter](installation.md#linux-zsh) in Emacs or Vi insertion mode with multibyte input. External tools use the same profile and discovery rules. Bash builtin topics are rejected before lookup. |

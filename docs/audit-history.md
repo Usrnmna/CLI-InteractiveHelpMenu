@@ -4,6 +4,10 @@
 
 These records describe specific revisions, fixtures and environments. The newest local audits appear first. Earlier results establish the scope checked at the time.
 
+## Ubuntu documentation retry
+
+The [first R4 documentation job](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/actions/runs/50686070121/job/156402345600) at `070907d` stopped after eight Ubuntu manual pages and one package file list returned HTTP 503. The original rule allowed timeouts on those hosts but excluded their 503 responses. The [revised rule](development.md#continuous-integration) at `0fa143f` permits one retry and requires those links to recover. A local replay passed 4,112 references, including fresh HTTP 200 responses for all nine URLs. All 37 documentation and policy tests passed on each supported target. The local replay does not establish a hosted result.
+
 ## R4 candidate preparation
 
 The public v0.6.0-alpha tag pointed to `7b2b9c5`. All eleven local v0.6 files matched GitHub's asset digests. The 26-file change from `733fba6` through `3127347` matched the development patch byte for byte. R4 keeps those runtime, shell, profile and benchmark inputs. The [P5 and traversal measurements](menu-cost-measurements.md#p5-filtered-rows-within-a-frame) therefore apply without a new timing experiment.
@@ -12,7 +16,7 @@ The initial focused suite passed 133 tests on each target. Repository policy che
 
 The online documentation check found four unavailable Ubuntu archive listings and two retired binary URLs. The audit references now link to the package pages and the specific OpenSSL source revision. All ten replacement links passed with one request at a time per Ubuntu host.
 
-The [gallery replay](assets/README.md#capture-evidence) used synthetic commands. The redraw control still reproduces a stale suffix in plain Bash. [Ctrl-L recovery](terminal-resize-results.md#f-recovery) restored the visible line and preserved the editor state. See the [R4 handoff](release-candidate.md#v070-alpha-local-candidate) for the frozen build identity, exact-package results and publication limits.
+The [gallery replay](assets/README.md#capture-evidence) used synthetic commands. The redraw control still reproduces a stale suffix in plain Bash. [Ctrl-L recovery](terminal-resize-results.md#f-recovery) restored the visible line and preserved the editor state. See the [R4 handoff](release-candidate.md#earlier-v070-alpha-builds) for the frozen build identity, exact-package results and publication limits.
 
 ## Search navigation and Git guidance
 
@@ -78,7 +82,7 @@ on Noble Python 3.12. The final Git test checks preservation of a real
 marked option during names-only category jumps. It passed with the
 corresponding FFmpeg traversal test on the host.
 
-The development audit at `3127347` used ordinary temporary packages. It retained all 2,259 previous IDs with unchanged outcomes and added 14 passing cases. Across three targets, 6,814 passed and five skipped. Each target ran 2,273 cases. The local `tests/reports/u12/HANDOFF.md` records the environments, skip reasons and timings. [R3](release-candidate.md#earlier-v070-alpha-builds) and [R4](release-candidate.md#v070-alpha-local-candidate) have separate exact-package records.
+The development audit at `3127347` used ordinary temporary packages. It retained all 2,259 previous IDs with unchanged outcomes and added 14 passing cases. Across three targets, 6,814 passed and five skipped. Each target ran 2,273 cases. The local `tests/reports/u12/HANDOFF.md` records the environments, skip reasons and timings. [R3](release-candidate.md#earlier-v070-alpha-builds) and [R4](release-candidate.md#earlier-v070-alpha-builds) have separate exact-package records.
 
 ## Editor and package verification
 

@@ -67,7 +67,7 @@ These changes followed the original R1 build. The [R3 local build](release-candi
 
 ## After the R3 build
 
-The [R4 candidate](release-candidate.md#v070-alpha-local-candidate) incorporates the five changes at `3127347`. These were developed after [R3](release-candidate.md#earlier-v070-alpha-builds) and share its unpublished version.
+The [R4 candidate](release-candidate.md#earlier-v070-alpha-builds) incorporates the five changes at `3127347`. These were developed after [R3](release-candidate.md#earlier-v070-alpha-builds) and share its unpublished version.
 
 | Step | Delivered behavior | Evidence |
 | --- | --- | --- |
@@ -78,6 +78,8 @@ The [R4 candidate](release-candidate.md#v070-alpha-local-candidate) incorporates
 | P5 | The selected category's count and the action bar reuse that draw's filtered selection. | [Matched replays](menu-cost-measurements.md#p5-filtered-rows-within-a-frame) |
 
 The R4 preparation also refreshed [usage media](assets/README.md#capture-evidence), checked the published v0.6 baseline, extended private-file exclusions, aligned contributor guidance and added hosted source and installed ZLE checks. [R4 verification record](audit-history.md#r4-candidate-preparation)
+
+[R5](release-candidate.md#v070-alpha-local-candidate) adds a bounded retry for Ubuntu documentation HTTP 503s. The installed shell widgets and helper are unchanged. [Retry evidence](audit-history.md#ubuntu-documentation-retry)
 
 ## Release and CI evidence
 
@@ -93,7 +95,7 @@ The v0.7.0-alpha candidate moves from navigating help in Bash to reviewing and r
 
 | Release or candidate | Change to the working program | Evidence for inclusion |
 | --- | --- | --- |
-| v0.7.0-alpha (local R4 candidate) | Find, save and review options across Bash and Zsh. | [Candidate](release-candidate.md#v070-alpha-local-candidate) · [Release notes](release-notes-v0.7.0-alpha.md) |
+| v0.7.0-alpha (local R5 candidate) | Find, save and review options across Bash and Zsh. | [Candidate](release-candidate.md#v070-alpha-local-candidate) · [Release notes](release-notes-v0.7.0-alpha.md) |
 | v0.6.0-alpha (previous) | Navigate help and read option details across terminal sizes. | [Candidate](release-candidate.md#v060-alpha-local-candidate) · [Release notes](release-notes-v0.6.0-alpha.md) |
 | v0.5.0-alpha (previous) | Browse Ubuntu package-manager verbs, builtin topics and applicable shipped and optional command help. | [Accepted handoff](audit-history.md#ubuntu-coverage-handoff-acceptance) · [Exact-package verification](release-candidate.md#v050-alpha-local-candidate) |
 

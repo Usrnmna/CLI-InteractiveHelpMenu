@@ -122,7 +122,7 @@ and comparison. Omit both for ordinary checkout tests. Use real directories
 inside this checkout, without symlinks. Run once per target as described above.
 
 ```bash
-args=(--target host --release-dir dist/candidate-v0.7.0-alpha-r4
+args=(--target host --release-dir dist/candidate-v0.7.0-alpha-r5
       --historical-dir releases/v0.1.1-alpha)
 python3 -IB tests/offline_audit.py "${args[@]}" --run
 # Set events to the printed timing report for this target.

@@ -4,12 +4,11 @@
 
 ## Remaining work
 
-**The release target is the local R4 candidate for v0.7.0-alpha.** The [changelog](CHANGELOG.md#version-070---alpha) covers all changes since the published v0.6.0-alpha tag. The [completed work](docs/completed-development.md#after-the-r3-build) includes the five improvements that followed R3.
+**The release target is the local R5 candidate for v0.7.0-alpha.** The [changelog](CHANGELOG.md#version-070---alpha) covers all changes since the published v0.6.0-alpha tag. The [completed work](docs/completed-development.md#after-the-r3-build) includes the five improvements that followed R3.
 
 ### Recommended next steps
 
-1. Review the [R4 handoff and publication checklist](#local-v070-alpha-candidate). Keep the earlier same-version builds separate.
-
+1. Review the [R5 handoff and publication checklist](#local-v070-alpha-candidate). Keep the earlier same-version builds separate.
 2. For further testing improvements, [profile the remaining terminal waits](docs/development-recommendations.md#choose-a-task) before changing any checks. Retain the full unsharded suite, independent cases and [runtime cost limits](docs/development-recommendations.md#runtime-cost-limits).
 3. Revisit [provider findings](#unresolved-provider-findings) when the necessary source evidence is available. The current audit adds no provider or command grammar.
 
@@ -32,11 +31,9 @@ The maintainer controls commits, tags, publication and asset replacement. Verify
 
 ### Local v0.7.0-alpha candidate
 
-R4 includes the application changes at `3127347`, updated media and package exclusions. The [candidate record](docs/release-candidate.md#v070-alpha-local-candidate) identifies the two builds. Use `tests/reports/r4/HANDOFF.md` for final local results, digests and proposed release text. R1 and R3 remain historical.
+R5 includes the [Ubuntu documentation retry](docs/audit-history.md#ubuntu-documentation-retry) at `0fa143f` and the runtime, media and package exclusions from R4. The [candidate record](docs/release-candidate.md#v070-alpha-local-candidate) identifies the two builds. Use `tests/reports/r5/HANDOFF.md` for results, digests and proposed release text. Retain R4 at `070907d` as the [comparison baseline](docs/release-candidate.md#earlier-v070-alpha-builds).
 
-Commit `070907d` matches both frozen R4 builds. The [first documentation job](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/actions/runs/50686070121/job/156402345600) stopped without retrying eight Ubuntu manual pages and one package file list that returned HTTP 503. A local replay with the [updated retry policy](docs/development.md#continuous-integration) passed all 4,112 references, including fresh HTTP 200 responses for those nine URLs. The fix is separate from R4. Including it in a release requires a new build and verification.
-
-- [ ] Review the local report. Require matching builds, all six mandatory cases on each target and explanations for differences from the 2,273-case development baseline. Retain the [known Bash redraw workaround](docs/terminal-resize-results.md#f-recovery).
+- [ ] Review the local report. Require matching builds, all six mandatory cases on each target and explanations for differences from the 2,274-case R4 baseline. Retain the [known Bash redraw workaround](docs/terminal-resize-results.md#f-recovery).
 - [ ] Before any approved publication, confirm [shipping order](docs/versioning.md#assigning-the-next-number), match the intended commit to the frozen tree and executable modes and verify all eleven first-build digests. Rebuild and repeat affected checks if included inputs change.
 - [ ] Confirm hosted checks at the exact commit. Follow the [publication procedure](docs/releases.md#release-provenance-and-publication) for an annotated tag, prerelease body and eleven first-build assets. Check the published downloads and release text separately.
 

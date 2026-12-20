@@ -6,7 +6,7 @@ See [version numbering and planned releases](versioning.md) when choosing the ne
 
 ## Version 0.7.0 - Alpha
 
-The R4 candidate adds Linux Zsh, saved options, opt-in recents, two-phrase filtering, jumps between matching categories and Git edit review to the [published Bash release](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha). Bash and split view remain the defaults. The package examples use the local R4 files. [Changes since v0.6](../CHANGELOG.md#version-070---alpha) · [Candidate notes](release-notes-v0.7.0-alpha.md) · [Verification](release-candidate.md#v070-alpha-local-candidate)
+The R5 candidate adds Linux Zsh, saved options, opt-in recents, two-phrase filtering, jumps between matching categories and Git edit review to the [published Bash release](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha). Bash and split view remain the defaults. The package examples use the local R5 files. [Changes since v0.6](../CHANGELOG.md#version-070---alpha) · [Candidate notes](release-notes-v0.7.0-alpha.md) · [Verification](release-candidate.md#v070-alpha-local-candidate)
 
 ## Version 0.6.0 - Alpha
 

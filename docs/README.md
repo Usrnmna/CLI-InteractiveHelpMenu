@@ -12,7 +12,7 @@ Start with [installation](installation.md), then try the
 check [driver activation and supported paths](compatibility.md#enable-the-drivers)
 or [build a help collection](bulk-scan.md#first-collection-walkthrough).
 
-The guides describe the [R4 candidate for v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate), including [matching categories](usage.md#move-between-matching-categories), long filters and [Git mailmap guidance](usage.md#git-option-controls). The [changelog](../CHANGELOG.md#version-070---alpha) compares it with the published v0.6.0-alpha release.
+The guides describe the [R5 candidate for v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate), including [matching categories](usage.md#move-between-matching-categories), long filters and [Git mailmap guidance](usage.md#git-option-controls). The [changelog](../CHANGELOG.md#version-070---alpha) compares it with the published v0.6.0-alpha release.
 
 The [five Bash scenarios](menu-demo-storyboards.md) show both layouts, three detail levels and the resulting command lines. The [resize review](terminal-resize-results.md) shows the accepted behavior at layout boundaries. [Release notes](release-notes-v0.7.0-alpha.md)
 
