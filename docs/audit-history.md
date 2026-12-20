@@ -2,6 +2,28 @@
 
 The browser began as a way to choose a command option in Bash and return to an editable command line. The early reviews tested that editing boundary. Later audits checked which documented choices the bundled menus described and which options discovery recovered from fixed help and manual replies. The sections below follow that sequence through the three-level menu and release-candidate checks. [Remaining work](../ROADMAP.md#remaining-work)
 
+## U7 list guidance
+
+The [H1a routes](recent-option-usability.md#repeating-the-comparison) ran against `2aa6566` and the development checkout in disposable homes. All 180 selections per version returned identical spellings in the same number of actions, with the same store reads and no writes before emission. Each version covered 36 selections at five screen configurations. In private Bash and Zsh sessions all 12 rsync edits through search, recent options and favourites preserved the quoted suffix and expected cursor. Neither shell executed the command.
+
+All 197 [focused tests](development-recommendations.md#group-verification-by-changed-inputs) passed without skips on each of the three offline targets. [Regression tests](../tests/test_recent_options.py) cover empty and missing rows, stale removal, optional and remapped bindings, Git marks, storage failures and the distinction between saving and removing. The [terminal test](../tests/test_zsh.py) types a literal question mark in a list filter, opens F1, resizes across 79, 60 and 80 columns, recovers the match and checks the Git edit and both stores. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. The only [fingerprint change](numerical-inventory/review.json) was `cli_help/ui.py`, with unchanged empty candidate hints.
+
+The [first-time reader comparison](recent-option-usability.md#first-time-reader-comparison) remains open. Automated checks establish the available actions and the resulting edits. They do not measure comprehension.
+
+### Final U7 offline runs
+
+On December 19, 2026, the [prepared audit runner](development.md#prepared-offline-audits) ran the three unsharded suites in parallel. Snapshot prefixes identify the source and target fixtures before the results were added. Times include preflight.
+
+| Target | Snapshot prefix | Passed | Skipped | Failed | Wall seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ubuntu 26.04.1, Python 3.14.4 | `88988b6a9516` | 2,236 | 3 | 0 | 2,946.74 |
+| Ubuntu 24.04.5, Python 3.10.20 | `6ac4a868bc16` | 2,238 | 1 | 0 | 3,277.31 |
+| Ubuntu 24.04.5, Python 3.12.3 | `6ac4a868bc16` | 2,238 | 1 | 0 | 2,969.60 |
+
+All 2,239 test IDs ran once in the same order per target. The four additions passed everywhere. All [2,235 earlier cases](#final-p4-offline-runs) retained their relative order, outcomes and skip reasons. Each target skipped the Windows-only probe. The host also lacked an rsync 3.5.2 help capture and had a different installed APT edition.
+
+All suites and sandboxes exited successfully. Each summary matched the recorded events and an independent transcript parse. Fresh preflight checks matched all three snapshots. Local logs are under `tests/reports/u7/`, with timing evidence under `tests/reports/timing/`. These runs cover the development checkout.
+
 ## H1a usability review
 
 The [route comparison](recent-option-usability.md) used the development checkout at `36fee4d` and disposable homes. The [browser loop](../tests/test_functional_matrix.py) returned the expected spelling on all 180 scripted selections across five screen configurations. Separate checks covered list visibility, help, empty and stale entries, scope of removal, saving after a jump, disabled recency and restoring a previous filter. The [frequency calculation](recent-option-usability.md#would-frequency-help) used synthetic letters only.

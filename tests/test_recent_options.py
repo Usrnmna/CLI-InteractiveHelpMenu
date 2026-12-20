@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from test_numerical_presentation import BrowserLoop, CellScreen, ROOT, load_keys, ui
-from git_choices import GitEdit
+from git_choices import GitEdit, reviewed_choices
 
 if sys.platform.startswith("linux"):
     import favourites
@@ -159,6 +159,105 @@ class RecentOptionsTests(unittest.TestCase):
             self.assertEqual(self.invoke("--bash", selection=GitEdit(("--color",), "never"))[0], 0)
         self.assertEqual(self.path.read_bytes(), before)
         self.assertEqual(list(self.folder.iterdir()), [self.path])
+
+    def list_frames(self, events, keys=None, width=60, guided=False):
+        """Capture the real list, guide and underlying browser through a cancelled edit."""
+        screen = CellScreen(16, width, list(events))
+        frames = []
+        screen.refresh = lambda: frames.append(screen.text())
+        with patch.dict(os.environ, CLI_HELP_NARROW_MENU=str(int(guided))), BrowserLoop(screen):
+            self.assertIsNone(ui.run_browser(screen, self.profile, "", keys or load_keys(), recent=True,
+                                             choices=reviewed_choices(self.profile, (), ())))
+        self.assertFalse(screen.keys)
+        return frames
+
+    def test_empty_and_missing_rows_offer_recovery_instead_of_edits(self):
+        """Hints and the guide must agree on what can be done with no target."""
+        for key in "RF":
+            frames = self.list_frames(key + "?")
+            self.assertIn("one option" if key == "R" else "press f", frames[1])
+            self.assertIn("? keys", frames[1])
+            for frame in frames[1:3]:
+                self.assertNotIn("jump", frame.lower())
+                self.assertNotIn("remove", frame.lower())
+        self.assertFalse(self.path.exists())
+        favourites.record_recent(LOG, "--graph")
+        favourites.change(LOG, "--graph", save=True)
+        for key in "RF":
+            frames = self.list_frames(key + "/z\n?\x1b\x15")
+            self.assertIn("F1 keys", frames[3])
+            self.assertIn("Ctrl-U clear", frames[3])
+            self.assertIn("clear", frames[4])
+            for frame in frames[3:5]:
+                self.assertIn("spellings only", frame)
+                self.assertIn("descriptions and units", frame)
+            for frame in frames[3:6]:
+                self.assertNotIn("jump", frame.lower())
+                self.assertNotIn("remove", frame.lower())
+            self.assertIn("enter jump", frames[7])
+
+    def test_recent_review_distinguishes_saving_from_removing(self):
+        """Drawing guidance uses the existing snapshots and never saves on a jump."""
+        favourites.record_recent(LOG, "--graph")
+        before = self.path.read_bytes()
+        for width, guided in ((60, True), (60, False), (79, True), (80, False)):
+            with self.subTest(width=width, guided=guided), patch.object(
+                    favourites, "flags", wraps=favourites.flags) as reads:
+                frames = self.list_frames("R?\x1b\nq", width=width, guided=guided)
+                self.assertEqual(reads.call_count, 2)
+                self.assertIn("Enter to review", frames[1])
+                self.assertIn("f to save if Unsaved", frames[1])
+                self.assertIn("Remove from this list only", frames[2])
+                self.assertIn("Unsaved", frames[4])
+        self.assertEqual(favourites.flags(LOG), [])
+        self.list_frames("R\nfq")
+        self.assertEqual(favourites.flags(LOG), ["--graph"])
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertNotIn("to save if Unsaved", self.list_frames("R")[1])
+        self.list_frames("Rf")
+        self.assertEqual(favourites.flags(LOG), ["--graph"])
+        self.assertFalse(self.path.exists())
+
+    def test_stale_and_remapped_list_controls(self):
+        """Stale entries remain removable and printable help keys stay literal in search."""
+        favourites.record_recent(LOG, "--graph")
+        favourites.record_recent(LOG, "--gone")
+        keys = dict(load_keys(), accept=["+"], toggle_favourite=["-"], search=[";"],
+                    keyboard_help=["!", "f6"], clear_search=["~"])
+        frames = self.list_frames(["R", "!", "\x1b", "-", ";", "!", ui.curses.KEY_F6, "\x1b", "\n"], keys)
+        self.assertIn("[stale]", frames[1])
+        self.assertIn("- remove", frames[1])
+        self.assertIn("! keys", frames[1])
+        self.assertNotIn("jump", frames[1])
+        self.assertNotIn("Jump", frames[2])
+        self.assertIn("+ to review, then - to save", frames[4])
+        self.assertIn("Search: !", frames[6])
+        self.assertIn("F6 keys", frames[6])
+        self.assertIn("Filter spellings", frames[7])
+        self.assertIn("~ clear", frames[9])
+        del keys["toggle_favourite"]
+        keys["keyboard_help"] = ["!"]
+        frames = self.list_frames("R;", keys)
+        self.assertNotIn("remove", frames[1])
+        self.assertNotIn("to save", frames[1])
+        self.assertNotIn("! keys", frames[2])
+
+    def test_recent_guide_preserves_marks_and_unavailable_favourites(self):
+        """A failed favourites read must not suggest saving or block recent review."""
+        favourites.record_recent(LOG, "--graph")
+        original = favourites.flags
+
+        def unavailable(command, *, recent=False):
+            if not recent:
+                raise PermissionError
+            return original(command, recent=True)
+
+        with patch.object(favourites, "flags", side_effect=unavailable):
+            frames = self.list_frames("xR?\x1b\nX\x03", width=100)
+        self.assertNotIn("to save", frames[2])
+        self.assertIn("Favourites unavailable", frames[5])
+        self.assertIn("Review marked switches", frames[6])
+        self.assertIn("--oneline", frames[6])
 
     def test_recent_list_remaps_filters_review_and_independent_removal(self):
         config = self.home / "keys.json"

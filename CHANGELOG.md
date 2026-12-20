@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Favourites and recent options](docs/usage.md#filter-either-list) now explain empty lists, point missed filters back to main search and show the available help key. Unsaved recent entries explain how to review and save them. Stale entries still allow removal.
 - Applying [unit filters](docs/usage.md#jump-to-an-exact-result) such as `bps` in FFmpeg now skips unnecessary work when checking for an exact jump. Unicode unit spellings accepted by the search patterns no longer cause lookup errors.
 
 - Filter [favourites and recent options](docs/usage.md#filter-either-list) by spelling. [Recent options](docs/usage.md#recent-options) are opt-in for bundled commands and support per-command or complete clearing.

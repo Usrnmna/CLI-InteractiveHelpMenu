@@ -71,6 +71,13 @@ origin. Opening a list resolves current rows by exact spelling. A jump
 returns to ordinary review and insertion. The browser keeps each list's
 filter and selection separate from the underlying menu.
 
+The [list controls and guide](usage.md#filter-either-list) use the filtered
+selection and current spelling map to distinguish empty, stale and live rows.
+The recent list offers a save hint only when the existing favourites snapshot
+shows an unsaved live row and a toggle binding exists. Drawing and opening
+help perform no storage operations. Guidance uses the divider above the
+footer, preserving the page size of terminal height minus five rows.
+
 Only after validating and flushing the two-field response does the helper
 attempt to record a single option. A reviewed Git value records the row
 name only. Marks are excluded. The helper cannot confirm shell application

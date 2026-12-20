@@ -707,12 +707,19 @@ def keyboard_sections(browser, keys, page, preview, searching, panel=None):
             return [("Filter spellings", [("Enter / Esc", "Apply / restore the previous list"),
                                           ("Backspace / Ctrl-U", "Delete / clear text"),
                                           ("Ctrl-C", "Cancel the entire menu")])]
-        actions = [(labels("search"), "Filter spellings"), (labels("clear_search"), "Clear filter"),
-                   (labels("accept"), "Jump to the highlighted option")]
-        if "toggle_favourite" in keys:
+        actions = [(labels("search"), "Filter spellings only"), (labels("clear_search"), "Clear filter")]
+        if panel.selected_flag in panel.locations:
+            actions.append((labels("accept"), "Jump to the option for review"))
+        if panel.visible and "toggle_favourite" in keys:
             actions.append((labels("toggle_favourite"), "Remove from this list only"))
+        if panel.can_save_after_jump(browser, keys):
+            sequence = " then ".join(reference_label(keys[k][0]) for k in ("accept", "toggle_favourite"))
+            actions.append((sequence, "Review, then save if Unsaved"))
         actions.extend([("Esc", "Close this list"), ("Ctrl-C", "Cancel the entire menu")])
-        return [(panel.title, actions), ("Navigation", navigation)]
+        sections = [(panel.title, actions)]
+        if len(panel.visible) > 1:
+            sections.append(("Navigation", navigation))
+        return sections
     if page == "details":
         navigation = [(pair("previous_category", "focus"), "Back to Options")]
     elif page == "categories":
@@ -1396,6 +1403,16 @@ class OptionListPanel:
     def title(self):
         return "Recent options" if self.recent else "Favourites"
 
+    @property
+    def selected_flag(self):
+        """Return the highlighted spelling, including stale rows, or None for an empty view."""
+        return self.visible[self.index] if self.visible else None
+
+    def can_save_after_jump(self, browser, keys):
+        """Use the browser's existing snapshot without reading either store during redraw."""
+        return (self.recent and "toggle_favourite" in keys and self.selected_flag in self.locations
+                and browser.saved is not None and self.selected_flag not in browser.saved)
+
     @classmethod
     def open(cls, profile, *, recent=False):
         """Resolve current definitions independently of both filters and the old row order."""
@@ -1463,7 +1480,7 @@ class OptionListPanel:
         elif action == "clear_search":
             self.filter_rows("")
         elif self.visible:
-            flag = self.visible[self.index]
+            flag = self.selected_flag
             if action == "accept":
                 if flag not in self.locations:
                     self.notice = "Stale entry. This spelling is absent from the current menu."
@@ -1480,6 +1497,23 @@ class OptionListPanel:
                            "first": -len(self.visible), "last": len(self.visible)}
                 self.index = max(0, min(len(self.visible) - 1, self.index + offsets.get(action, 0)))
         return True
+
+    def controls(self, keys):
+        """Prioritize recovery on narrow screens and offer edits only for visible rows."""
+        if self.origin is not None:
+            return [("Enter", "apply"), ("Esc", "restore"), ("Ctrl-U", "clear")]
+        hints = [("Esc", "back")]
+        if self.query:
+            hints.append((reference_label(keys["clear_search"][0]), "clear"))
+        if self.selected_flag in self.locations:
+            hints.append((key_label(keys, "accept"), "jump"))
+        if self.visible and "toggle_favourite" in keys:
+            hints.append((key_label(keys, "toggle_favourite"), "remove" if self.query else "remove here"))
+        if self.flags:
+            hints.append((key_label(keys, "search"), "filter"))
+        if len(self.visible) > 1:
+            hints.append((key_pair(keys, "up", "down"), "move"))
+        return hints
 
     def draw(self, screen, browser, keys):
         """Keep the selected spelling and stale state visible at the minimum size."""
@@ -1514,25 +1548,33 @@ class OptionListPanel:
                   curses.A_REVERSE if selected else 0)
         if not self.flags:
             write(screen, 2, 0, f"No {self.title.lower()} for this command.", width)
-            if not self.recent and "toggle_favourite" in keys:
+            if self.recent:
+                write(screen, 3, 0, "Insert one option from this menu to record it here.", width)
+                write(screen, 4, 0, "Saving a favourite alone does not add it.", width)
+            elif "toggle_favourite" in keys:
                 key = key_label(keys, "toggle_favourite")
                 write(screen, 3, 0, f"Go back and press {key} on an option to save it.", width)
         elif not self.visible:
-            write(screen, 2, 0, "No matches. Clear the filter or go back.", width)
+            write(screen, 2, 0, "No matches. This filter checks spellings only.", width)
+            back = "Esc twice" if editing else "Esc"
+            search = key_label(keys, "search")
+            write(screen, 3, 0, f"{back}, then {search} to search descriptions and units.", width)
         count = f"{self.index + 1 if self.visible else 0} of {len(self.visible)}"
         if self.query or editing:
             count += f" · {len(self.flags)} total"
         status = f"{self.notice}  {count}" if self.notice else count
         write(screen, height - 3, 0, ellipsize_cells(status, width), width, curses.A_BOLD)
-        write(screen, height - 2, 0, "━" * width, width)
+        # Reuse the divider so guidance never reduces list or page capacity.
         if editing:
-            hints = [("Enter", "apply"), ("Esc", "restore"), ("Ctrl-U", "clear")]
+            guidance = "Filter by spelling. Printable shortcuts enter text."
+        elif self.can_save_after_jump(browser, keys):
+            accept = reference_label(keys["accept"][0])
+            toggle = key_label(keys, "toggle_favourite")
+            guidance = f"{accept} to review, then {toggle} to save if Unsaved."
         else:
-            hints = [("Esc", "back"), (key_label(keys, "accept"), "jump"), (key_label(keys, "search"), "filter")]
-            if "toggle_favourite" in keys:
-                hints.append((key_label(keys, "toggle_favourite"), "remove"))
-            hints.append((key_pair(keys, "up", "down"), "move"))
-        draw_hints(screen, height - 1, width, hints, browser.key_color)
+            guidance = "━" * width
+        write(screen, height - 2, 0, guidance, width)
+        draw_hints(screen, height - 1, width, self.controls(keys), browser.key_color, help_bindings(keys, editing))
         screen.refresh()
 
 

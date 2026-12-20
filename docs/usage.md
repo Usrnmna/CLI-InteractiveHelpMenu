@@ -297,8 +297,9 @@ Opening the list creates nothing. The first save creates a private directory (07
 In the development checkout, open **F** or **R** and press **/**. Type part
 of a spelling, such as `arch` for `--archive`. The list matches literal text
 without regard to case, including stale spellings. It keeps the original order
-and shows the position, match count and total. **F1** opens the list's
-keyboard reference. During typing, printable shortcuts are text.
+and shows the position, match count and total. The footer shows **? keys**
+in the list and **F1 keys** while typing with default bindings. Printable
+shortcuts enter text while typing. The guide follows [custom bindings](#configurable-keybindings).
 
 - **Enter** applies the list filter. **Esc** while typing restores the prior
   list and selection. **Backspace** deletes a character. **Ctrl-U** clears
@@ -311,7 +312,14 @@ keyboard reference. During typing, printable shortcuts are text.
 
 If a list search misses, press Esc while typing to restore the list, then
 Esc again to return to the menu. After applying a list filter, one Esc
-returns to the menu. Use **?** in the list or **F1** while typing for help.
+returns to the menu. Press **/** there to search descriptions and units.
+Clear any previous main query with Ctrl-U before entering a new one.
+For example, `bps` can find FFmpeg’s `-b:v` in the main menu even when
+the list reports no matching spelling.
+
+Empty lists and filters with no matches hide jump and removal shortcuts.
+On a **[stale]** entry, removal remains available. With a live spelling,
+the first Enter returns to the main option for review.
 
 ### Recent options
 
@@ -322,8 +330,8 @@ Bash or Zsh session with `export CLI_HELP_RECENT_OPTIONS=1`. Type
 `git log ` and press **R**. The list shows `--color` first. Press **Enter**
 to review it. The previous value is never filled in.
 
-**To keep a recent choice**, select it in **R**, press Enter to return to
-the option and check the status above the footer. If it says **Unsaved**,
+**To keep a recent choice**, look for the review and save hint above the
+footer in **R**. Press Enter to review the option. If it says **Unsaved**,
 press **f** to save it. Escape cancels the edit and keeps the favourite.
 Pressing **f** while still inside **R** removes the recent entry instead.
 

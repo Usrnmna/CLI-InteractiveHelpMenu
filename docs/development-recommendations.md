@@ -1,15 +1,15 @@
 # Development recommendations for v0.7.0-alpha and beyond
 
-**[P4](#p4-applying-a-unit-filter) speeds up applying unit filters in the development checkout.** [Filter saved options](#u6-filter-saved-options), review [opt-in recent options](#h1a-recent-options) and check [Git color overrides](#v5-explain-git-color-overrides). These changes postdate the v0.7.0-alpha candidate. [U6, V5 and H1a verification](audit-history.md#u6-v5-and-h1a-verification)
+**[U7](#u7-clarify-recent-options-and-favourites) clarifies recent options and favourites in the development checkout.** [P4](#p4-applying-a-unit-filter) speeds up applying unit filters. [Filter saved options](#u6-filter-saved-options), review [opt-in recent options](#h1a-recent-options) and check [Git color overrides](#v5-explain-git-color-overrides). These changes postdate the v0.7.0-alpha candidate. [U6, V5 and H1a verification](audit-history.md#u6-v5-and-h1a-verification)
 
 ## Choose a task
 
-The [H1a review](recent-option-usability.md) found a three-key path back to the newest choice and several places where the interface leaves the next action unclear. Improve those prompts before considering new data collection. The existing [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains open.
+The [H1a review](recent-option-usability.md) found a three-key path back to the newest choice and several places where the interface leaves the next action unclear. The new prompts are ready for a [first-time reader comparison](recent-option-usability.md#first-time-reader-comparison) before considering new data collection. The existing [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains open.
 
 | Order | Work | User outcome or decision |
 | --- | --- | --- |
 | Before publishing | [R2 · Release source check](#r2-verify-the-release-source) | Reconcile the source and permissions of the first build. |
-| Next interaction change | [U7 · Clarify recent options and favourites](#u7-clarify-recent-options-and-favourites) | Help users find, keep and remove options using existing controls. |
+| Next usability check | [U7 · First-time readers](recent-option-usability.md#first-time-reader-comparison) | Check whether readers can keep, remove and find options without shortcut hints. |
 | Evidence before collection | [H1b · Popularity and combinations](#h1b-popularity-and-combinations) | Test whether a frequency view saves work beyond recents, favourites and search. |
 | Separate later decision | [H1c · Command-line recall](#h1c-command-line-recall) | Evaluate native shell history first. |
 
@@ -17,7 +17,7 @@ Use the [coordinated verification plan](#group-verification-by-changed-inputs) t
 
 ### Current checkout
 
-The [P4 matrix](audit-history.md#final-p4-offline-runs) is the local reference for the next batch. Each full suite ran 2,235 tests with zero failures. The three new cases passed everywhere. All [2,232 earlier cases](audit-history.md#final-u6-v5-and-h1a-offline-runs) retained their outcomes and skip reasons. The host skipped three checks and each Noble interpreter skipped one.
+The [U7 matrix](audit-history.md#final-u7-offline-runs) is the local reference for the next batch. Each full suite ran 2,239 tests with zero failures. The four new cases passed everywhere. All [2,235 earlier cases](audit-history.md#final-p4-offline-runs) retained their outcomes and skip reasons. The host skipped three checks and each Noble interpreter skipped one.
 
 The [P4 verification](audit-history.md#p4-verification) covers unit filters, exact jumps and editor behavior. The [P3 comparison](audit-history.md#p3-verification) covers the benchmark tooling and an isolated formatter trial.
 
@@ -105,12 +105,12 @@ For a manual check, open **F**, apply a filter, select a match and begin a secon
 
 ### U7 Clarify recent options and favourites
 
-**Recommended next, unimplemented.** The [screen review](recent-option-usability.md#what-the-screen-reveals) found missing guidance in [the shared list panel and keyboard guide](../cli_help/ui.py). Keep the current two-step review, bindings, independent stores, list order and opt-in boundary.
+**Implemented, reader comparison pending.** The [shared list panel and keyboard guide](../cli_help/ui.py) address the [screen review findings](recent-option-usability.md#what-the-screen-reveals). The existing two-step review, bindings, independent stores, list order and opt-in boundary remain intact. [Verification](audit-history.md#u7-list-guidance)
 
-1. Give an empty recent list a short explanation of how an entry gets there. When a filter misses, explain that it matches spellings and point to main search for descriptions and units. Suppress jump and remove hints without a row. Keep removal on stale rows.
-2. Make the existing **?** and **F1** help visible where they work. Explain that **f** inside a list removes the entry from that list. On a live recent row, describe Enter to review and **f** on an unsaved option to keep it. Use configured labels, give recovery actions priority at 60 columns and keep printable keys literal during filtering.
+1. Empty recents explain single-option edits. A missed filter identifies spelling-only matching and shows how to reach main search. Empty views hide jump and removal. Stale spellings still allow removal.
+2. The footer shows the available guide key, normally **?** or **F1** during typing. On a live unsaved recent row the guide distinguishes **f** to remove from **Enter then f** to review and save. The prompts use configured keys and the existing favourites snapshot.
 3. Repeat the [scripted routes](recent-option-usability.md#repeating-the-comparison). Cover remaps, 60/79/80-column transitions, both layouts, disabled recording, inaccessible stores, stale rows, active filters, Git marks and cancel. Require the same returned spellings, no extra actions on successful paths and no new reads or writes. Use the [shared shell selection](#group-verification-by-changed-inputs) and one integrated matrix for a retained runtime change.
-4. Compare the current and proposed prompts with first-time readers using disposable state. Alternate which version appears first. Ask readers to repeat an edit, keep a recent option as a favourite, remove only the recent copy and find a flag by unit. Give no shortcut hints. Record task success, wrong-list removals, help requests and actions to recovery in aggregate. Check that readers can distinguish saving from editing before advancing.
+4. Run the [four reader tasks](recent-option-usability.md#first-time-reader-comparison) against the previous and new prompts. Record aggregate outcomes separately from automated results. Keep frequency collection deferred.
 
 ### H1 Option and command-line history
 
@@ -313,14 +313,14 @@ Run focused checks in [prepared sandboxes](development.md#prepared-offline-audit
 | Batch | Focused modules for `bash tests/run.sh --selected` | Exit evidence |
 | --- | --- | --- |
 | A · S4, T2 and R2 | `test_bash_pty test_zsh test_terminal_screen test_timed_unittest test_impacted_suite test_release_snapshot test_release_terminal test_release_source test_offline_audit` | Invalid replies leave both editors unchanged. Interrupted runs cannot appear complete. Report first-build drift before publication. |
-| B · U6, V5, H1a and proposed U7 | `test_favourites test_recent_options test_git_choices test_git_commit_log_packaged test_menu_levels test_bash_pty test_zsh test_core test_discovery.StartupTests test_expansion_development` | Preserve edit boundaries, keyboard help, saved data and search order. Check privacy and failure cases separately. Repeat the [list comparison](recent-option-usability.md#repeating-the-comparison) for U7. |
+| B · U6, V5, H1a and U7 | `test_favourites test_recent_options test_git_choices test_git_commit_log_packaged test_menu_levels test_bash_pty test_zsh test_core test_discovery.StartupTests test_expansion_development` | Preserve edit boundaries, keyboard help, saved data and search order. Check privacy and failure cases separately. Repeat the [list comparison](recent-option-usability.md#repeating-the-comparison) for U7. |
 | P4 · Applied filters | `test_menu_levels test_numerical_presentation test_presentation_descriptions test_core test_ffmpeg_manual_inventory test_bash_pty test_zsh test_favourites test_recent_options` | Verify all-row parity, alias work, navigation, cancellation and literal insertion. Run the [paired filter procedure](menu-cost-measurements.md#repeat-p4) in both shells. |
 
 For the unit matcher alone, run `test_menu_levels.MenuLevelTests test_numerical_presentation test_presentation_descriptions test_core.BrowserTests`.
 
 Keep timing comparisons separate from test load. Use the [P3 reproduction](menu-cost-measurements.md#repeat-p3) for formatter trials. Only a retained runtime change joins an integrated batch, with the [P1 controls](#p1-menu-opening-and-search-latency). H1b and H1c each require separate approval before collecting additional data.
 
-Freeze each ready batch once. Use [one full unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) on `host`, `noble310` and `noble312`. Compare IDs, outcomes and skip reasons against the most recent [integrated verification](audit-history.md#final-p4-offline-runs). For a release, attach the verified first build and historical upgrade fixture to that same run. The 91-case fzf selection cannot qualify shared shell or browser changes.
+Freeze each ready batch once. Use [one full unsharded matrix](../ROADMAP.md#how-to-audit-a-batch) on `host`, `noble310` and `noble312`. Compare IDs, outcomes and skip reasons against the most recent [integrated verification](audit-history.md#final-u7-offline-runs). For a release, attach the verified first build and historical upgrade fixture to that same run. The 91-case fzf selection cannot qualify shared shell or browser changes.
 
 **Earlier batches**
 

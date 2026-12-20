@@ -288,15 +288,28 @@ class ShellFavouritesTests(unittest.TestCase):
                     shell.keys(*(["Left"] * len(suffix)))
                     shell.open_menu()
                     if not zle:
+                        shell.keys("R")
+                        shell.wait_for(lambda s: "one option" in s.cells[3] and "? keys" in s.cells[-1]
+                                       and "remove" not in s.cells[-1] and "jump" not in s.cells[-1])
+                        shell.keys("R")
                         shell.keys("f")
                         shell.wait_for(lambda state: "Saved favourite." in "".join(state.cells))
                         self.assertFalse(recent.exists())
                     for key in (("F", "R") if zle else ("F",)):
-                        shell.keys(key, "/", "c", "o", "l")
-                        shell.wait_for(lambda s: "Search: col" in s.cells[1])
+                        shell.keys(key, "/", "c", "o", "l", "?")
+                        shell.wait_for(lambda s: "Search: col?" in s.cells[1] and "F1 keys" in s.cells[-1])
+                        shell.resize(79, 16)
+                        shell.wait_for(lambda s: "spellings only" in s.cells[2] and "Esc twice" in s.cells[3])
+                        shell.keys("F1")
+                        shell.wait_for(lambda s: "Keyboard reference" in s.cells[0])
                         shell.resize(60, 16)
-                        shell.wait_for(lambda s: "--color" in s.cells[2] and "1 total" in s.cells[-3])
-                        shell.keys("Enter", "Enter")
+                        shell.keys("Escape", "BSpace", "Enter")
+                        shell.wait_for(lambda s: "--color" in s.cells[2] and "1 total" in s.cells[-3]
+                                       and "Ctrl-U clear" in s.cells[-1] and "f remove" in s.cells[-1])
+                        shell.resize(80, 24)
+                        shell.wait_for(lambda s: "Filter: col" in s.cells[1] and "? keys" in s.cells[-1])
+                        shell.resize(60, 16)
+                        shell.keys("Enter")
                         shell.wait_for(lambda s: any("> --color=WHEN" in row for row in s.cells))
                     if zle:
                         shell.keys("Right")
