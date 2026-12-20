@@ -8,7 +8,7 @@ The [H1a routes](recent-option-usability.md#repeating-the-comparison) ran agains
 
 All 197 [focused tests](development-recommendations.md#group-verification-by-changed-inputs) passed without skips on each of the three offline targets. [Regression tests](../tests/test_recent_options.py) cover empty and missing rows, stale removal, optional and remapped bindings, Git marks, storage failures and the distinction between saving and removing. The [terminal test](../tests/test_zsh.py) types a literal question mark in a list filter, opens F1, resizes across 79, 60 and 80 columns, recovers the match and checks the Git edit and both stores. Strict numerical coverage passed all 4,426 required records with 93 warnings and 11 informational diagnostics. The only [fingerprint change](numerical-inventory/review.json) was `cli_help/ui.py`, with unchanged empty candidate hints.
 
-The [first-time reader comparison](recent-option-usability.md#first-time-reader-comparison) remains open. Automated checks establish the available actions and the resulting edits. They do not measure comprehension.
+U7 closed on the recorded engineering evidence. First-time reader testing was excluded from scope. The checks establish available actions and resulting edits. Human comprehension was not assessed.
 
 ### Final U7 offline runs
 

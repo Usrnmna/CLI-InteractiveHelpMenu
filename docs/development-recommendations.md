@@ -4,13 +4,12 @@
 
 ## Choose a task
 
-The [H1a review](recent-option-usability.md) found a three-key path back to the newest choice and several places where the interface leaves the next action unclear. The new prompts are ready for a [first-time reader comparison](recent-option-usability.md#first-time-reader-comparison) before considering new data collection. The existing [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains open.
+The [H1a review](recent-option-usability.md) found a three-key path back to the newest choice and several places where the interface leaves the next action unclear. U7 addressed those prompts. Current development excludes human trials, polls, surveys, background tests and substitute feedback collection. No additional usability results are required to consider H1b. The existing [release handoff](../ROADMAP.md#local-v070-alpha-candidate) remains open.
 
 | Order | Work | User outcome or decision |
 | --- | --- | --- |
 | Before publishing | [R2 · Release source check](#r2-verify-the-release-source) | Reconcile the source and permissions of the first build. |
-| Next usability check | [U7 · First-time readers](recent-option-usability.md#first-time-reader-comparison) | Check whether readers can keep, remove and find options without shortcut hints. |
-| Evidence before collection | [H1b · Popularity and combinations](#h1b-popularity-and-combinations) | Test whether a frequency view saves work beyond recents, favourites and search. |
+| Next design decision | [H1b · Popularity and combinations](#h1b-popularity-and-combinations) | Review the existing frequency comparison. Keep additional collection deferred. |
 | Separate later decision | [H1c · Command-line recall](#h1c-command-line-recall) | Evaluate native shell history first. |
 
 Use the [coordinated verification plan](#group-verification-by-changed-inputs) to combine compatible work. [Provider gaps](#command-coverage), [other shells](#later-improvements) and [older releases](#release-follow-ups) retain their existing conditions.
@@ -105,12 +104,11 @@ For a manual check, open **F**, apply a filter, select a match and begin a secon
 
 ### U7 Clarify recent options and favourites
 
-**Implemented, reader comparison pending.** The [shared list panel and keyboard guide](../cli_help/ui.py) address the [screen review findings](recent-option-usability.md#what-the-screen-reveals). The existing two-step review, bindings, independent stores, list order and opt-in boundary remain intact. [Verification](audit-history.md#u7-list-guidance)
+**Complete for the current scope.** The [shared list panel and keyboard guide](../cli_help/ui.py) address the [screen review findings](recent-option-usability.md#what-the-screen-reveals). The existing two-step review, bindings, independent stores, list order and opt-in boundary remain intact. [Verification](audit-history.md#u7-list-guidance)
 
 1. Empty recents explain single-option edits. A missed filter identifies spelling-only matching and shows how to reach main search. Empty views hide jump and removal. Stale spellings still allow removal.
 2. The footer shows the available guide key, normally **?** or **F1** during typing. On a live unsaved recent row the guide distinguishes **f** to remove from **Enter then f** to review and save. The prompts use configured keys and the existing favourites snapshot.
-3. Repeat the [scripted routes](recent-option-usability.md#repeating-the-comparison). Cover remaps, 60/79/80-column transitions, both layouts, disabled recording, inaccessible stores, stale rows, active filters, Git marks and cancel. Require the same returned spellings, no extra actions on successful paths and no new reads or writes. Use the [shared shell selection](#group-verification-by-changed-inputs) and one integrated matrix for a retained runtime change.
-4. Run the [four reader tasks](recent-option-usability.md#first-time-reader-comparison) against the previous and new prompts. Record aggregate outcomes separately from automated results. Keep frequency collection deferred.
+3. The [recorded comparison](audit-history.md#u7-list-guidance) preserved spelling, action count and storage access across 180 selections. First-time comprehension is unmeasured.
 
 ### H1 Option and command-line history
 
@@ -130,8 +128,8 @@ The [scripted evaluation](recent-option-usability.md#picking-a-route) supports k
 
 **Defer additional collection.** A [synthetic frequency sort](recent-option-usability.md#would-frequency-help) put more targets first in some sequences. Switching on every visit took more actions than recency alone in all five sequences. The H1a file contains distinct identities, so it cannot recover earlier frequencies or co-occurrence.
 
-1. **Test a mock view first.** Use synthetic identities only. Keep newest-first on open and offer a temporary frequency view inside recall. Break ties by recency. Compare the same tasks with a short curated list, normal navigation, main search and list filtering. Include repeated choices separated by unrelated work, changing tasks, rare flags, ties and eviction. Include the costs of switching, misses, returning to recency and saving favourites. Check whether users can explain why a suggestion appeared.
-2. **Decide whether it earns a place.** A proposed threshold is at least one fewer median action per successful return than the best existing route in two distinct repeat-use scenarios, with no increase in failed tasks or wrong edits when the task changes. Check with readers as well as scripted routes. If the gain depends on knowing the ranking in advance, keep the present lists.
+1. **Use the recorded comparison.** The model included the cost of switching views. Even in the stable sequence where selective switching saved six actions, an existing favourite saved nine. The model assumes knowledge of the cheaper route and cannot establish typical usage or user preferences.
+2. **Retain the current order.** The evidence supports keeping newest-first recall and independent favourites. No reader scores or replacement experiment are prerequisites. Any future design proposal should explain which unmet need justifies the extra controls and data.
 3. **Seek a separate decision before recording counts.** Specify an independent opt-in, eligible edits, caps, ageing, disclosure, per-command and global erasure, removal of a single identity and behavior on disable or downgrade. Prefer counting only successful single bundled emissions by exact command and spelling. Retain all [H1a exclusions](usage.md#recent-options). Never backfill from shell history or reinterpret old recency as usage counts. Test concurrent updates, resets, aliases, failures and privacy before a runtime trial. Leave main search, favourites and the pending command unchanged.
 4. **Keep combinations separate.** Adjacency across edits does not establish joint use. Any later, separately approved experiment should start with explicitly confirmed, reviewed multi-switch edits only. Count spellings, expire data, explain suggestions and check prerequisites, aliases and conflicts with existing syntax rules. Never infer validity from popularity, auto-apply a suggestion or reorder a line.
 

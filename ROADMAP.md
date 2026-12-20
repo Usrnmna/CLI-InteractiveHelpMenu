@@ -8,7 +8,7 @@ The [development recommendations](docs/development-recommendations.md#choose-a-t
 
 ### Recommended next milestones
 
-Compare the new list prompts with the previous version using [first-time readers](docs/recent-option-usability.md#first-time-reader-comparison). Keep recency opt-in and defer frequency collection pending evidence of a benefit over existing routes. The [release handoff](#local-v070-alpha-candidate) remains a separate decision. Use [one integrated verification run per ready batch](docs/development-recommendations.md#group-verification-by-changed-inputs).
+U7 is complete for the current scope. [H1b](docs/development-recommendations.md#h1b-popularity-and-combinations) can be considered using the existing evidence. Keep recency opt-in and defer frequency collection. The [release handoff](#local-v070-alpha-candidate) remains a separate decision. Use [one integrated verification run per ready batch](docs/development-recommendations.md#group-verification-by-changed-inputs).
 
 #### Separate experiments and decisions
 
@@ -16,8 +16,7 @@ Compare the new list prompts with the previous version using [first-time readers
 - [x] [P4 · Applying a unit filter](docs/development-recommendations.md#p4-applying-a-unit-filter). The exact-jump lookup now filters only categories with candidate spellings. Median Enter latency fell 89–95% for three FFmpeg unit queries in Bash and Zsh. Opening selection and match order stayed unchanged. The [offline matrix](docs/audit-history.md#final-p4-offline-runs) ran 2,235 tests per target with zero failures. [Measurements](docs/menu-cost-measurements.md#p4-applying-unit-filters) · [Verification](docs/audit-history.md#p4-verification)
 - [x] [H1a · Usability review](docs/recent-option-usability.md). The newest choice and first favourite each took three keys. Direct navigation, stable favourites and main search each won in other cases. [Scripted checks and limitations](docs/audit-history.md#h1a-usability-review)
 - [x] [U7 · Clarify recent options and favourites](docs/development-recommendations.md#u7-clarify-recent-options-and-favourites). The lists explain empty results, recovery, removal and saving after review. [All 180 scripted selections](docs/audit-history.md#u7-list-guidance) preserved spelling, key count and storage access. The [integrated matrix](docs/audit-history.md#final-u7-offline-runs) completed 2,239 tests per target with zero failures.
-- [ ] [U7 · First-time reader comparison](docs/recent-option-usability.md#first-time-reader-comparison). Alternate the old and new prompts using disposable examples. Check unaided recovery and wrong-list removals before moving on to H1b.
-- [ ] [H1b · Popularity and combinations](docs/development-recommendations.md#h1b-popularity-and-combinations). Defer collection. Compare a synthetic frequency view against the best existing routes including the cost of switching. Decide on bounded counts and multi-switch suggestions separately.
+- [ ] [H1b · Popularity and combinations](docs/development-recommendations.md#h1b-popularity-and-combinations). Defer collection. The [existing model](docs/recent-option-usability.md#would-frequency-help) found that switching on every visit added work in all five sequences. Decide on bounded counts and multi-switch suggestions separately.
 - [ ] [H1c · Command-line recall](docs/development-recommendations.md#h1c-command-line-recall). Compare native history with a separately approved session-only experiment. Resolve exposure, exclusions, erasure, explicit replacement and cancellation before handling real lines.
 
 ### B · Find and review options

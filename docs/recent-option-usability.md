@@ -49,20 +49,7 @@ Enter to review, then f to save if Unsaved.
 Esc back   enter jump   f remove here   / filter     ? keys
 ```
 
-The list guide distinguishes **f** from **Enter then f**. The latter goes through normal option review. The [automated comparison](audit-history.md#u7-list-guidance) checks returned spellings, key counts and storage access. Whether first-time readers can follow these prompts unaided remains open.
-
-### First-time reader comparison
-
-Use the [replay setup](#repeating-the-comparison) with a fresh disposable home for each version. Compare `2aa6566` and U7 in the same shell and at the same size. Alternate which version goes first across readers. Include a 60×16 session and a wider session. Start each task in an open menu, use synthetic choices only and clear each returned line without submitting it. Show only the task text to the reader. Keep the two versions anonymous.
-
-| Task text | Facilitator setup and success check |
-| --- | --- |
-| Repeat the option just chosen for rsync. | Put `--checksum` first in recent options. Verify the returned spelling. |
-| Keep that choice handy even after it drops off the recent list. Leave the command unchanged. | Start with the same recent item and no favourites. Verify a saved favourite, unchanged recent entry and cancelled edit. |
-| Remove only the recent copy. | Seed both lists with the same item. Check that the favourite remains. |
-| Find the video bitrate option by its unit, bps. | Start in FFmpeg recents with `-b:v` present. Check that the reader can recover from a spelling miss and find the option in main search. |
-
-For each version and task, tally attempts, unaided completions, wrong-list removals and help requests. Count recovery actions from a miss to a useful result. Ask readers to explain the difference between saving and inserting. Report aggregate outcomes and sample sizes only. Separate first exposure from repeat attempts to make learning effects visible. Revisit any ambiguous prompts before evaluating [frequency ranking](development-recommendations.md#h1b-popularity-and-combinations).
+The list guide distinguishes **f** from **Enter then f**. The latter goes through normal option review. The [automated comparison](audit-history.md#u7-list-guidance) checks returned spellings, key counts and storage access. U7 is complete within the current scope. No participant comparison took place, so discoverability and comprehension remain unmeasured.
 
 ## Would frequency help?
 
