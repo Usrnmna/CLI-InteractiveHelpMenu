@@ -29,8 +29,7 @@ sequenceDiagram
     Bash-->>User: Resume editing the pending command
 ```
 
-The interactive shell owns the pending line. In the development checkout,
-the key binding starts a fresh Python process and a concurrent shell builtin
+The interactive shell owns the pending line. The key binding starts a fresh Python process and a concurrent shell builtin
 writer for one request. The widget drops `CLI_HELP_LINE` and `CLI_HELP_POINT`
 in the launching subshell. The helper receives the pipe on descriptor 3 and
 `/dev/null` on standard input. Zsh disables `MULTIOS` locally so it cannot
@@ -49,7 +48,7 @@ pending line and cursor alone on failure.
 
 For compatibility with existing widgets and passive callers, direct `--bash`,
 `--zsh` and `--explain` without `--request-fd` retain their existing environment
-input in this checkout. That input can be visible to processes with access to
+input. That input can be visible to processes with access to
 the initial environment. Use the updated widget and matching helper together.
 [Passive pipe example](diagnostics.md#explain-a-command-context)
 
@@ -64,9 +63,12 @@ decimal cursor of one to twelve digits within the line's character length.
 The widget checks the complete reply before changing either variable.
 Empty output cancels silently. [Readline regressions](../tests/test_bash_pty.py)
 
-Zsh uses `BUFFER` and `CURSOR` with multibyte input. The widget waits for a
-successful helper exit, checks the two terminated fields and character bounds,
-then assigns the result directly and asks ZLE to redisplay. It never evaluates
+Zsh uses `BUFFER` and `CURSOR` with multibyte input. On success the widget
+appends a private `ok\0` inside command substitution. This prevents Zsh from
+stripping surplus trailing newlines before validation. The marker alone means
+cancel. An edit requires exactly two terminated fields followed by the marker
+and no further bytes. The [widget](../zsh/interactive-help.zsh) checks character
+bounds before assigning either variable and asking ZLE to redisplay. It never evaluates
 the response. Neither adapter accepts the line. A subsequent Enter at the shell
 prompt can execute it. Bash checks the terminal size before and after
 the helper and requests a Readline redraw if it changed. The optional native

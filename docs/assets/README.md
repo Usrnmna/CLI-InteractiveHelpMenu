@@ -4,7 +4,7 @@
 
 The [five Bash scenario demos](../menu-demo-storyboards.md) show APT, Bash, Git, rsync and FFmpeg across five terminal sizes. The rsync animation includes the two-second pause before a clipped summary starts scrolling.
 
-The seven screenshots show the v0.7.0-alpha candidate checkout on Ubuntu 26.04.1. The animation includes the later [search controls](../usage.md#narrow-a-search) in the development checkout. The older scenario recordings still illustrate navigation and the resulting edits. Their keyboard guide, narrow headers and action hints predate this candidate. The images contain the terminal’s actual text, highlights and cursor. Each caption describes the action at that point. See the [menu measurements](../menu-cost-measurements.md) for timings.
+The seven screenshots show the original v0.7.0-alpha candidate checkout on Ubuntu 26.04.1. The animation includes the later [search controls](../usage.md#narrow-a-search) included in the R3 build. The older scenario recordings still illustrate navigation and the resulting edits. Their keyboard guide, narrow headers and action hints predate this candidate. The images contain the terminal’s actual text, highlights and cursor. Each caption describes the action at that point. See the [menu measurements](../menu-cost-measurements.md) for timings.
 
 | Asset | What it shows |
 | --- | --- |

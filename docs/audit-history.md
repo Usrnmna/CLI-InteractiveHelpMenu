@@ -4,9 +4,38 @@
 
 These records describe specific revisions, fixtures and environments. The newest local audits appear first. Earlier results establish the scope checked at the time.
 
+## Editor and package verification
+
+The E4 regression reproduced four incorrect edits on the unchanged widget.
+A successful two-field reply with one or two surplus line feeds replaced
+the pending buffer in both Zsh emacs and installed vi insertion mode.
+The [ZLE tests](../tests/test_zsh.py) now require the original cursor and
+buffer on rejection. A [private success marker](runtime-architecture.md#1-one-alt-h-request)
+preserves all response bytes without another helper or a transport change.
+
+S6 tests copied synthetic lists and their temporary files into maintained
+directories. [Git policy](../tests/test_repository_config.py) and
+[actual builds](../tests/test_release_snapshot.py) check private exclusions
+and public controls independently of the source comparator. R3 aligns the
+four executable paths identified by the [original comparison](release-candidate.md#compare-the-release-source-with-git).
+
+A trial build passed [package preflight](development.md#exact-package-inputs)
+on all three targets. Host checks rejected the original stale build, a
+missing or substituted historical installer, an incorrect executable bit,
+a damaged installer, a rechecksummed mixed installer and an incomplete
+build before installation. The 301 focused cases passed without skips on
+each target. Elapsed times including setup were 334 s on the host, 355 s
+on Noble with Python 3.10 and 345 s on Noble with Python 3.12. Strict review
+covered all 4,426 required numerical records after the Zsh fingerprint update.
+
+These focused checks preceded the final documentation and duplicate
+manifest test. For final build identity, ordered suite outcomes, timing,
+skips and installed upgrade evidence, consult the [R3 local handoff](release-candidate.md#v070-alpha-local-candidate).
+The report lives outside packaged source to keep the verified artifacts reproducible.
+
 ## Search, ordering and privacy
 
-U8–U10, H1b.1, H1b.2 and S5 changed the checkout based on `ddd822c`. They postdate the local v0.7.0-alpha candidate. [Controls](usage.md#narrow-a-search) · [Pipe and storage boundaries](runtime-architecture.md#1-one-alt-h-request) · [Timing comparison](menu-cost-measurements.md#search-and-private-list-comparison)
+U8–U10, H1b.1, H1b.2 and S5 changed the checkout based on `ddd822c`. They postdate the original R1 build of v0.7.0-alpha. [Controls](usage.md#narrow-a-search) · [Pipe and storage boundaries](runtime-architecture.md#1-one-alt-h-request) · [Timing comparison](menu-cost-measurements.md#search-and-private-list-comparison)
 
 - [Search tests](../tests/test_menu_levels.py) compared the ordered intersection on FFmpeg. The `audio` phrase kept 207 candidates and adding `bps` left six. The 18 `bp` and nine `bps` matches across the full profile were disjoint. Editing, backspacing, switching scope and restoring a previous filter preserved the appropriate jump positions. [List tests](../tests/test_recent_options.py) checked spelling-only stale matches, live units, selection, removal and no storage reads during filtering.
 - [Placement tests](../tests/test_favourites.py) covered endpoint and unchanged moves, one write per confirmed change, dismissal, conflict refresh, interleaved writes to other commands, stale removal and failed writes. [Privacy checks](../tests/test_recent_options.py) used isolated stores, redacted markers, disabled recency, exact spelling selectors, malformed inputs, absent data and lock contention.

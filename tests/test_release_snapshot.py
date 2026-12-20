@@ -22,6 +22,7 @@ import installation
 import release_update
 import update_review
 import test_release_update as release_fixtures
+from verify_release_source import unique_keys
 
 
 REQUIRED_SOURCE = {
@@ -44,10 +45,23 @@ def expected_mode(name):
     return 0o755 if name.endswith(".sh") else 0o644
 
 
+def verify_historical(directory):
+    """Require the preserved upgrade installer even if a replacement has a matching sidecar."""
+    path = directory / "cli-interactive-help-v0.1.1-alpha-linux-x86_64.run"
+    digest = "e56049a17804041787915c8b063b180d7fc39a4be7fecb4a8e8b7183c6d8f1ae"
+    if (hashlib.sha256(path.read_bytes()).hexdigest() != digest or
+            (directory / (path.name + ".checksum")).read_bytes() != f"{digest}  {path.name}\n".encode()):
+        raise AssertionError("Historical v0.1.1-alpha installer or checksum differs")
+    return path
+
+
 def verify_candidate(directory):
     """Require current-source provenance and local checksums before testing a candidate."""
     version = (ROOT / "VERSION").read_text().strip()
-    info = json.loads((directory / "BUILD-INFO.json").read_text())
+    try:
+        info = json.loads((directory / "BUILD-INFO.json").read_bytes(), object_pairs_hook=unique_keys)
+    except ValueError:
+        raise AssertionError("Invalid or ambiguous candidate manifest") from None
     if info["version"] != version or not REQUIRED_SOURCE <= set(info["source_files"]):
         raise AssertionError("Candidate version or required source inventory differs")
     selected = {path.relative_to(ROOT).as_posix() for path in build_release.source_files(ROOT)}
@@ -166,7 +180,9 @@ class ReleaseInventoryTests(unittest.TestCase):
                 self.assertEqual({m.name.split("/", 1)[1] for m in archive} - {"cli-help"}, selected)
                 for member in archive:
                     self.assertNotIn(b"PRIVATE_PACKAGE_SENTINEL", archive.extractfile(member).read())
-        self.assertTrue(next(output.glob("*.run")).read_bytes().endswith(path.read_bytes()))
+        runtime = next(output.glob("*-linux-x86_64.tar.gz")).read_bytes()
+        self.assertEqual(next(output.glob("*.run")).read_bytes(),
+                         build_release.installer(runtime, "cli-interactive-help-v0.1.2-alpha"))
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "POSIX source-file boundaries")
     def test_maintained_links_and_special_files_are_rejected(self):
@@ -353,6 +369,15 @@ class CandidatePackageTests(unittest.TestCase):
         self.assertNotIn("PACKAGE_PRIVATE_SENTINEL", str(rejected.exception))
         self.assertEqual(installation.tree_state(directory), before)
 
+    def test_verifier_rejects_ambiguous_manifest_before_install(self):
+        """A second version key must not hide a conflicting identity, even with valid checksums."""
+        directory = self.home / "duplicate-version"
+        shutil.copytree(self.output, directory)
+        manifest = directory / "BUILD-INFO.json"
+        manifest.write_bytes(b'{"version":"PACKAGE_PRIVATE_SENTINEL",' + manifest.read_bytes()[1:])
+        self.rewrite_checksum(directory, manifest.name)
+        self.assert_passive_verification_rejects(directory)
+
     def test_verifier_rejects_a_rechecksummed_unrelated_installer(self):
         directory = self.home / "changed-installer"
         shutil.copytree(self.output, directory)
@@ -399,12 +424,9 @@ class CandidatePackageTests(unittest.TestCase):
     def historical_installer(self):
         directory = Path(os.environ.get("CLI_HELP_TEST_HISTORICAL_DIR", ROOT / "releases/v0.1.1-alpha"))
         path = directory / "cli-interactive-help-v0.1.1-alpha-linux-x86_64.run"
-        if not path.is_file():
+        if not path.is_file() and "CLI_HELP_TEST_HISTORICAL_DIR" not in os.environ:
             self.skipTest("Preserved v0.1.1-alpha artifact is unavailable; legacy package upgrade remains unverified")
-        digest, name = (directory / (path.name + ".checksum")).read_text().strip().split("  ", 1)
-        self.assertEqual(name, path.name)
-        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest)
-        return path
+        return verify_historical(directory)
 
     def test_archives_manifest_modes_and_current_source_agree(self):
         sources = {}

@@ -6,7 +6,7 @@ See [version numbering and planned releases](versioning.md) when choosing the ne
 
 ## Version 0.7.0 - Alpha
 
-This local candidate combines exact search jumps, saved options, reviewed Git edits, Linux Zsh support and safer replacements before existing arguments. Bash and the split layout remain the defaults. The filenames and commands below refer to the local candidate. [Candidate notes](release-notes-v0.7.0-alpha.md) · [Verification procedure](release-candidate.md#v070-alpha-local-candidate)
+The R3 local build adds search refinement, favourite ordering, optional recent choices and a private request pipe to the original candidate’s Linux Zsh and Bash editing support. Bash and the split layout remain the defaults. The filenames and commands below refer to the local candidate. [Candidate notes](release-notes-v0.7.0-alpha.md) · [Verification procedure](release-candidate.md#v070-alpha-local-candidate)
 
 ## Version 0.6.0 - Alpha
 
@@ -148,6 +148,14 @@ compiler executable; compiler command strings are not interpreted. The builder
 refuses an existing output directory or output beneath a maintained source
 directory. It excludes reserved private/generated names, credential/tool homes,
 recovery state, reports, Python caches, previous releases, and build outputs.
+Both the builder and Git ignore rules exclude `favourites.json`,
+`recent-options.json`, `.favourites.json-*` and `.recent-options.json-*` at
+any depth. These rules match filenames. Renamed data still requires review.
+The builder records `.sh` files, the launcher and the two directly invoked
+benchmark scripts (`tools/menu_benchmark/instrument.py` and
+`tools/menu_benchmark/phase1/helper.py`) as 0755. Other regular source
+files use 0644. [Compare permissions against Git](release-candidate.md#compare-the-release-source-with-git).
+
 Unexcluded maintained symlinks and special files are rejected. New source archives include the maintained
 documentation, test fixtures, CI configuration, and `tools/` media generator
 with its optional requirements. Those tools are absent from the preserved alpha

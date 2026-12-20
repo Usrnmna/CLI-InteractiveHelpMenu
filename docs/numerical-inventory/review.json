@@ -918,7 +918,7 @@
         "source||tests/fixtures/value-semantics/preservation-evidence.json": "3bdb53cba6c4d350d2a6bf20f16afc49fc7576a514ab624a55583cad03dd392e",
         "source||tests/fixtures/value-semantics/synthetic-profile.json": "20b91df5d741ac0a0d42afee2c8f87b9ddcc1cbce2df28f75f27550734200561",
         "source||tests/run.sh": "f9dbed2350962721e25f737298b00a32dda80dafad75c23ff663edf686daa99b",
-        "source||zsh/interactive-help.zsh": "5adde12f71035526cb30fd733cfaabaecaca6fd4e68800051de3c12839696e49"
+        "source||zsh/interactive-help.zsh": "d9f6362e6ab054bef0aef3e8cbfcfbdd79c574a6f8bd034a84bc467b50dc7456"
       },
       "evidence": "source-derived",
       "findings": [

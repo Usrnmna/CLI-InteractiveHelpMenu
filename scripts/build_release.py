@@ -26,12 +26,14 @@ PRIVATE_DIRECTORIES = frozenset({"cli-interactive-help-user", ".git", ".cache", 
     "generated-help", "node_modules", "htmlcov", ".review-backups", ".pytest_cache", ".mypy_cache", ".ruff_cache",
     ".aws", ".azure", ".ssh", ".gnupg", ".kube", ".docker", ".dotnet", ".nuget", ".bun", ".ansible", ".arduino15", ".npm"})
 PRIVATE_NAMES = frozenset({".import.lock", ".scan.lock", ".cli-help-install.json", ".git-credentials", ".netrc",
-    ".pypirc", ".bash_history", ".zsh_history", "favourites.json", ".python_history", ".lesshst", ".wget-hsts", ".lycheecache", ".coverage",
+    ".pypirc", ".bash_history", ".zsh_history", "favourites.json", "recent-options.json",
+    ".python_history", ".lesshst", ".wget-hsts", ".lycheecache", ".coverage",
     ".DS_Store", "Thumbs.db", "Desktop.ini"})
 PRIVATE_PATHS = ((".config", "gcloud"), (".config", "gh"), (".config", "cli-help"),
                  (".config", "containers"), (".local", "share", "containers"),
                  (".local", "share", "cli-interactive-help"))
 PRIVATE_PATTERNS = ("*.pyc", "*.pyo", "*.swp", "*.swo", "*~", ".coverage.*", ".cli-help-write-*.tmp",
+    ".favourites.json-*", ".recent-options.json-*",
     ".cli-help-rc-*", ".review-state-*", ".cli-help-stage-*", "*.install.lock", "*.update-backup-*",
     "*.update-review-backup-*", "*.release-update-*", "*.cli-help-backup-*")
 PRIVATE_DIRECTORY_PATTERNS = ("cli-help-installer.*",
@@ -149,6 +151,10 @@ def read_source(root, relative):
         raise ValueError(message) from None
 
 
+# The benchmark controllers invoke these two paths as CLI_HELP_PYTHON.
+EXECUTABLES = frozenset({"cli-help", "tools/menu_benchmark/instrument.py", "tools/menu_benchmark/phase1/helper.py"})
+
+
 def archive(files, top):
     """Create a reproducible gzip/tar payload with normalized modes and timestamps."""
     result = io.BytesIO()
@@ -157,7 +163,7 @@ def archive(files, top):
             for name, data in sorted(files.items()):
                 member = tarfile.TarInfo(top + "/" + name)
                 member.size = len(data)
-                member.mode = 0o755 if name.endswith(".sh") or name == "cli-help" else 0o644
+                member.mode = 0o755 if name.endswith(".sh") or name in EXECUTABLES else 0o644
                 member.mtime = 0
                 bundle.addfile(member, io.BytesIO(data))
     return result.getvalue()

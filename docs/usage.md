@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Documentation index](README.md)
 
-Commands in this guide are run from the repository root unless stated otherwise.
+These controls apply to the [R3 build of v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate) and matching source. Run commands from the repository root unless stated otherwise.
 
 ## Requirements and quick start
 
@@ -204,13 +204,13 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | Space | Next page of Details when text overflows. At the end, return to the top |
 | `[` / `]` | Scroll the selected explanation one line, including a clipped category title |
 | `/` | Edit the search filter |
-| `s` | In the development checkout, switch between option names and all fields outside the editor |
-| `&` | In the development checkout, [add a phrase](#narrow-a-search) after applying a main search |
+| `s` | Switch between option names and all fields outside the editor |
+| `&` | [Add a phrase](#narrow-a-search) after applying a main search |
 | Ctrl-U | Clear the current phrase while typing. Outside search, reset the filter and scope |
 | `e` | [Jump to an exact result](#jump-to-an-exact-result) after applying the filter |
 | Enter | Open the focused category, insert the selected option or review marked Git switches |
 | `f`, Shift+F | [Toggle a favourite or open this command’s favourites](#personal-favourites) |
-| Shift+R | Review [recent options](#recent-options) for this bundled command when enabled in the development checkout |
+| Shift+R | Review [recent options](#recent-options) for this bundled command when enabled |
 | `r`, `v`, `x`, Shift+X | [Git option controls](#git-option-controls) for related options, value choices, marking and review |
 | Escape, Ctrl-C, or `q` | Cancel without changing the pending input |
 
@@ -278,7 +278,7 @@ the layout, markers and emphasis in monochrome.
 
 ### Narrow a search
 
-In the development checkout, the main menu starts with **all fields**. Press **s** before typing or after applying a search to check only flag and keyword spellings. **Names** appears beside the filter. Press **s** again to restore all fields. Switching scope keeps the selected row when it still matches.
+The main menu starts with **all fields**. Press **s** before typing or after applying a search to check only flag and keyword spellings. **Names** appears beside the filter. Press **s** again to restore all fields. Switching scope keeps the selected row when it still matches.
 
 1. Open help after `ffmpeg `. Type `/audio` and press Enter.
 2. Press **&**, type `bits per second` and press Enter. Each result must match both phrases on the same option, possibly in different fields. Spaces stay part of the phrase. The divider explains both matches. The exact jump **e** looks for the last phrase within these results.
@@ -309,7 +309,7 @@ Opening the list creates nothing. The first save creates a private directory (07
 
 ### Reorder favourites
 
-Open **F** in the development checkout. Clear any applied filter with **Ctrl-U**. Highlight a row and press **K** to move it up, **J** down, **T** first or **B** last. Home and End still navigate before a move. A move beyond the end leaves the list unchanged.
+Open **F**. Clear any applied filter with **Ctrl-U**. Highlight a row and press **K** to move it up, **J** down, **T** first or **B** last. Home and End still navigate before a move. A move beyond the end leaves the list unchanged.
 
 The first move starts a preview. Repeat the move keys as needed. **Enter** saves the final placement once and stays in the list. **Esc** discards the preview. **Ctrl-C** cancels the menu. A confirmed order survives later cancellation. If another session changed this command’s list, review the refreshed order and retry. A busy lock or failed write leaves the previous file intact.
 
@@ -317,7 +317,7 @@ New saves append. A stale row can move or be removed. It cannot be inserted. Rec
 
 ### Filter either list
 
-In the development checkout, open **F** or **R** and press **/**. Type part
+Open **F** or **R** and press **/**. Type part
 of a spelling, such as `arch` for `--archive`. The list matches literal text
 without regard to case, including stale spellings. It keeps the original order
 and shows the position, match count and total. The footer shows **? keys**
@@ -346,7 +346,7 @@ the first Enter returns to the main option for review.
 
 ### Recent options
 
-**Off by default.** In the development checkout, enable recording for a
+**Off by default.** Enable recording for a
 Bash or Zsh session with `export CLI_HELP_RECENT_OPTIONS=1`. Type
 `git log --color`, press Alt-H, then **v**, **↓**, **Enter** to choose
 `--color=auto`. Clear the line without submitting it. Open Alt-H on
@@ -385,7 +385,7 @@ other menus before clearing to avoid a new edit repopulating the list.
 
 ### Inspect or clear saved options
 
-In the development checkout, `--privacy-status` prints JSON with the effective
+`--privacy-status` prints JSON with the effective
 recording policy, scope and limits. File availability stays `unchecked`. This
 command reads neither list and reports no identities or paths. Disabling
 recents retains existing data. Both stores remain usable for explicit
@@ -438,7 +438,7 @@ then check the **Insert** preview and press Enter.
 | `oneline`, `short`, `medium`, `full`, `fuller` | The name follows `=`, as in `--pretty=oneline`. The cursor moves past the separator. |
 | `format:`, `tformat:` | The cursor stays immediately after the colon in `--pretty=format:` or `--pretty=tformat:`. Finish the format and any quoting in the shell. |
 
-**Choose a color mode in the development checkout.** Open Alt-H on `git log --color`. Press **v**, move
+**Choose a color mode.** Open Alt-H on `git log --color`. Press **v**, move
 with ↑↓ and check **Insert** before pressing Enter. For example, Down once
 selects `--color=auto`. Each choice moves the cursor past the separator.
 Direct Enter on the ordinary row leaves the cursor after `--color=` for
@@ -452,7 +452,7 @@ manual entry. The choice affects Git output only.
 | `--color=never` | Plain | Plain |
 
 A later `--no-color` disables color. A later `--color=always` enables it.
-In the development checkout, place the cursor just after `--color` in
+Place the cursor just after `--color` in
 `git log --color --no-color HEAD`. Details and the chooser show
 **Later --no-color takes precedence.** Use **r** in the menu to inspect a
 linked row when available. The advisory follows the last recognized color
@@ -693,7 +693,7 @@ unavailable while typing. The same page and movement bindings work in the
 guide and the browser.
 
 The exact jump uses `jump_exact` (`e`). Favourites use `toggle_favourite` (`f`)
-and `show_favourites` (`F`). The development checkout adds `show_recent` (`R`).
+and `show_favourites` (`F`). Recent options use `show_recent` (`R`).
 Use `toggle_scope` (`s`) in the menu or a list, and `refine_search` (`&`) in the menu.
 Favourite placement uses `favourite_up` (`K`), `favourite_down` (`J`),
 `favourite_first` (`T`) and `favourite_last` (`B`). The configured `accept`

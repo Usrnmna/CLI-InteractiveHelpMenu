@@ -24,28 +24,38 @@ executable bit. Exit 0 means exact agreement, 1 means differences and 2
 indicates invalid or unreadable inputs. The compiled launcher is outside
 the Git source comparison. Continue to perform the [full package checks](#final-source-and-package-checks).
 
-For the local v0.7.0-alpha first build, `0db6250` matches 1,244 of 1,246
-source hashes. The roadmap and development recommendations contain H1 text
-added after freezing. Both archives also have four permission differences.
-The builder normalizes `tests/run.sh` and `update-from-github.sh` to 0755
-while Git records 0644. It stores `tools/menu_benchmark/instrument.py` and
-`tools/menu_benchmark/phase1/helper.py` as 0644 while Git records 0755.
-This is reproducible builder behavior. The comparison reports it even when
-two builds are identical. At `a671753`, 28 contents differ and the archives
-lack the new `cli_help/discovery_settings.py`.
+The **original R1 build** in `dist/candidate-v0.7.0-alpha/` differs from both
+reviewed trees. The manifest and both archives agreed on the content changes.
+Counts below apply to each archive.
 
-The maintainer must reconcile the intended source and mode policy before
-claiming an exact match. Preserve the first build and later work. Qualify
-any changed package inputs independently. The local comparison makes no
-claim about a hosted tag or download.
+| Git reference | Expected inputs | Missing | Changed bytes | Extra | Mode differences |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `0db6250` | 1,246 | 0 | 2 | 0 | 4 |
+| `846ad91` | 1,259 | 13 | 53 | 0 | 4 |
+
+The earlier builder normalized `tests/run.sh` and `update-from-github.sh` to
+0755 while Git recorded 0644. It stored `tools/menu_benchmark/instrument.py`
+and `tools/menu_benchmark/phase1/helper.py` as 0644 despite their executable
+bits in Git. R3 makes both shell entry points executable in source and
+preserves the two directly invoked Python helpers in both archives. The
+[mode tests](../tests/test_release_source.py) also check a deliberate mismatch.
 
 ## v0.7.0-alpha local candidate
 
-The working tree based on `e8a7756` combines [exact search and saved-option feedback](release-notes-v0.7.0-alpha.md) with the earlier edit safeguards and Linux Zsh adapter. The version comes from `VERSION`. The base commit alone lacks the candidate changes.
+Use `dist/candidate-v0.7.0-alpha-r3/` for the fresh first build and
+`dist/candidate-v0.7.0-alpha-r3-2/` for its independent rebuild. R3 retains
+the unpublished version in `VERSION`. Its [release notes](release-notes-v0.7.0-alpha.md)
+include the changes since R1. Distinguish these packages by manifest digest.
+The original build based on `e8a7756` and its `tests/reports/v070/HANDOFF.md`
+remain historical evidence only.
 
-Use `dist/candidate-v0.7.0-alpha/` for the first set and its `-2` sibling for the independent rebuild. The [final checks](#final-source-and-package-checks) compare all eleven files and exercise the first build with the preserved v0.1.1-alpha upgrade fixture. An additional adjacent upgrade uses the local v0.6.0-alpha installer. Check the installed adapters, startup bytes, saved identities, custom files and cancellation in disposable homes.
-
-The local record is `tests/reports/v070/HANDOFF.md`. Consult it for actual outcomes, skips, manifest identities and limitations. It stays outside the source archive so closing verification does not invalidate that archive. Check every packaged file against the intended commit before tagging. Hosted CI and publication are independent of the local checks.
+The [verification procedure](#final-source-and-package-checks) uses a frozen
+Git tree and the [exact-package runner](development.md#exact-package-inputs).
+Record the tree, toolchain, all eleven digests, per-target results, skips
+and installed upgrade checks in `tests/reports/r3/HANDOFF.md` outside the
+package. Use that local report to confirm which checks completed. Recheck
+the intended commit and artifacts before tagging. A local tree does not
+establish hosted CI, tag identity or publication.
 
 ## v0.6.0-alpha local candidate
 
@@ -234,22 +244,22 @@ At both 80×24 and 60×16, cancellation restored the original screen, cursor, Re
 
 ## Final source and package checks
 
-From a clean copy of the maintainer-confirmed revision, build the first set and check its digests:
+From a clean copy of the intended Git tree, set `ref` to that tree or commit ID. Build the first set, check its digests and require an exact source match.
 
 ```bash
-python3 scripts/build_release.py --output dist/candidate-v0.7.0-alpha
-(cd dist/candidate-v0.7.0-alpha && sha256sum -c SHA256SUMS.checksum)
+python3 scripts/build_release.py --output dist/candidate-v0.7.0-alpha-r3
+(cd dist/candidate-v0.7.0-alpha-r3 && sha256sum -c SHA256SUMS.checksum)
+python3 -IB scripts/verify_release_source.py --ref "$ref" dist/candidate-v0.7.0-alpha-r3
 ```
 
-Build again from a second clean copy of the same revision with the same toolchain in a fresh directory, such as `dist/candidate-v0.7.0-alpha-2/`. Verify the manifest against the Git blobs and compare all 11 files byte for byte. Supply the first set and the historical installer to each offline sandbox before running its full suite. The [v0.4.0-alpha record](#combined-candidate-verification) gives the fixture and launch procedure.
+Build again from a second clean copy of the same revision with the same toolchain in a fresh directory, such as `dist/candidate-v0.7.0-alpha-r3-2/`. Verify the manifest against the Git blobs and compare all 11 files byte for byte. Supply the first set and the historical installer to each offline sandbox before running its full suite. Use the [exact-package inputs](development.md#exact-package-inputs) to preflight and run the full suite once per target. Compare the recorded inputs again before retaining results.
 The five artifacts, five individual checksum files, and aggregate checksum use
 the existing release format. No artifact is uploaded automatically.
 
-The package regression harness can inspect and exercise these exact artifacts
-instead of building its own temporary candidate:
+For focused debugging inside a disposable test environment, the harness also accepts explicit paths.
 
 ```bash
-export CLI_HELP_TEST_RELEASE_DIR="$PWD/dist/candidate-v0.7.0-alpha"
+export CLI_HELP_TEST_RELEASE_DIR="$PWD/dist/candidate-v0.7.0-alpha-r3"
 export CLI_HELP_TEST_HISTORICAL_DIR="$PWD/releases/v0.1.1-alpha"
 python3 -B -m unittest discover -s tests -p test_release_snapshot.py -v
 python3 -B -m unittest discover -s tests -p test_release_terminal.py -v
@@ -257,7 +267,7 @@ python3 -B -m unittest discover -s tests -p test_zsh.py -v
 unset CLI_HELP_TEST_RELEASE_DIR CLI_HELP_TEST_HISTORICAL_DIR
 ```
 
-The three commands above are focused reproductions. For qualification set both variables on the ordinary full suite once per target. Supply Zsh 5.9+ on PATH or set `ZSH_TEST_BINARY` to the absolute test executable. Require the installed Zsh lifecycle test to run. With a release directory it verifies and installs that candidate, then checks ZLE cancellation, exact selection and favourite persistence.
+The three commands above are focused reproductions. The offline runner sets both variables for qualification. Supply Zsh 5.9+ on PATH or set `ZSH_TEST_BINARY` to the absolute test executable. Require the installed Zsh lifecycle test to run. With a release directory it verifies and installs that candidate, then checks ZLE cancellation, exact selection and favourite persistence.
 
 These two directory variables are test-harness inputs. The
 harness checks source inventory/hashes, all artifact checksums, archive members,
@@ -265,9 +275,7 @@ contents and metadata, standalone/runtime launcher agreement, version identity,
 and exact installer-wrapper/embedded-archive agreement before executing installers.
 Rechecksummed stale, duplicate, or unrelated payloads are rejected. These checks
 establish consistency with the reviewed local builder rather than publisher
-authentication. Run the harness only against trusted local builds. Historical
-upgrades explicitly skip when their preserved fixture is absent; a skipped upgrade
-does not establish historical compatibility. Retain the historical directory when
+authentication. Run the harness only against trusted local builds. Ordinary checkout runs may skip a missing historical fixture. An explicit historical directory must contain the pinned installer and its sidecar. Retain the historical directory when
 testing from a source snapshot, or provide its absolute path through the test input.
 
 | Evidence | Required contract |
@@ -288,13 +296,19 @@ Compose profile. The 7-Zip case uses installed bundled metadata. Other maintaine
 terminal tests cover editing modes, fragmented keys, and collection/review screens.
 Rendered cells and keyboard behavior do not establish screen-reader support.
 
+Repeat an adjacent upgrade from v0.6.0-alpha and an upgrade from the
+original R1 widgets in disposable homes. Compare the still-loaded widgets
+with fresh sessions. Check legacy direct calls, single fd 3 requests, older
+helper rejection without retry, Unicode cursors, cancellation, search
+refinement, favourite ordering, optional recents and retained data after removal.
+
 ## Isolated manual package inspection
 
 Use disposable homes for registration tests. Use `--no-rc` for prefix-only
 checks. The following example runs from the repository root.
 
 ```bash
-candidate="$PWD/dist/candidate-v0.7.0-alpha"
+candidate="$PWD/dist/candidate-v0.7.0-alpha-r3"
 scratch=$(mktemp -d)
 mkdir -p "$scratch/home" "$scratch/config" "$scratch/cache" "$scratch/data" "$scratch/tmp"
 env -i PATH="$PATH" HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/config" \

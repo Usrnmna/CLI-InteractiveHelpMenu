@@ -6,7 +6,7 @@ On November 24, 2026, the matched warm FFmpeg opening measured 518 ms before the
 
 ## Search and private list comparison
 
-The development checkout adds bounded pipe input, explicit search scopes, one extra phrase, list filtering and confirmed favourite moves. The baseline below is `ddd822c`. These changes add no long-lived process, second text index, usage counters, or new store. The widgets use a shell builtin writer once per request. With a 12-digit character offset and both delimiters the maximum request is 65,550 bytes. There are no request bytes per key.
+The measured checkout added bounded pipe input, explicit search scopes, one extra phrase, list filtering and confirmed favourite moves. The baseline below is `ddd822c`. These changes add no long-lived process, second text index, usage counters, or new store. The widgets use a shell builtin writer once per request. With a 12-digit character offset and both delimiters the maximum request is 65,550 bytes. There are no request bytes per key.
 
 **Decision.** Keep the bounded request and one confirmed write. The benefit is less exposure of pending input and predictable favourite order. The largest p95 opening increase was 7.57 ms (+2.42%) for the Zsh FFmpeg `B/s` case. The largest p95 increase on applying a filter was 0.41 ms. Returning to the verified editor increased by at most 1.33 ms at p95. The largest p95 RSS increase was 2.37 MiB (+4.17%) after Zsh list interaction at 13,500 entries, which included a new confirmed write. The largest median high-water increase was 2.59 MiB (+4.61%) on opening at that size. Recheck the near-limit workload before adding any more startup state. These comparisons cover the whole change and cannot assign the difference to an individual function.
 

@@ -12,6 +12,68 @@ import offline_audit as audit
 
 
 class AuditInputsTests(unittest.TestCase):
+    def test_exact_packages_use_only_the_reviewed_files_and_sandbox_paths(self):
+        """Record the captured bytes, modes and roles before allowing a package run."""
+        with tempfile.TemporaryDirectory() as folder, patch.object(audit.sandbox, "ROOT", Path(folder)):
+            root = Path(folder)
+            (root / "VERSION").write_text("1.2.3-alpha\n")
+            release, history = Path("dist/build one"), Path("releases/old")
+            (root / release).mkdir(parents=True)
+            (root / history).mkdir(parents=True)
+            old = root / history / "cli-interactive-help-v0.1.1-alpha-linux-x86_64.run"
+            old.write_bytes(b"old")
+            old.chmod(0o755)
+            (root / history / (old.name + ".checksum")).write_bytes(b"old checksum")
+            (root / history / "unrelated").touch()
+            for name in ("BUILD-INFO.json", "cli-help-v1.2.3-alpha-linux-x86_64",
+                         "cli-interactive-help-v1.2.3-alpha-source.tar.gz",
+                         "cli-interactive-help-v1.2.3-alpha-linux-x86_64.tar.gz",
+                         "cli-interactive-help-v1.2.3-alpha-linux-x86_64.run"):
+                artifact = root / release / name
+                artifact.write_bytes(b"new")
+                if name.endswith((".run", "-linux-x86_64")):
+                    artifact.chmod(0o755)
+                (root / release / (name + ".checksum")).write_bytes(b"sidecar")
+            with self.assertRaises(ValueError):
+                audit.package_inputs(release, history)
+            (root / release / "SHA256SUMS.checksum").touch()
+
+            def capture():
+                with patch.object(audit, "fixture_pins", return_value={}), patch.object(
+                        audit.sandbox.subprocess, "check_output", side_effect=[b"VERSION\0", b"tree", b"", b"sha1", b""]):
+                    return audit.inventory("host", io.BytesIO(), [], (root / release, history))
+
+            plan = capture()
+            self.assertFalse(plan["problems"])
+            self.assertEqual(len(plan["fixtures"]), 13)
+            self.assertNotIn("releases/old/unrelated", plan["fixtures"])
+            self.assertEqual(audit.package_environment(plan), ["env", "CLI_HELP_TEST_RELEASE_DIR=/tmp/src/dist/build one",
+                                                              "CLI_HELP_TEST_HISTORICAL_DIR=/tmp/src/releases/old"])
+            self.assertEqual(audit.package_environment({}), [])
+            artifact.chmod(0o644)
+            self.assertTrue(capture()["problems"])
+            artifact.chmod(0o755)
+            artifact.write_bytes(b"changed")
+            self.assertNotEqual(plan["fixtures"], capture()["fixtures"])
+            old.unlink()
+            with self.assertRaises(FileNotFoundError):
+                capture()
+            old.symlink_to(artifact)
+            with self.assertRaises(ValueError):
+                capture()
+            (root / release / "another-build").touch()
+            with self.assertRaises(ValueError):
+                audit.package_inputs(release, history)
+
+    def test_package_arguments_must_be_paired_and_explicit(self):
+        for args in (["--target", "host", "--release-dir", "dist/a"],
+                     ["--target", "host", "--historical-dir", "releases/b"],
+                     ["--summary", "events", "--release-dir", "a", "--historical-dir", "b"]):
+            with self.subTest(args=args), patch.object(audit.sys, "argv", ["audit", *args]), \
+                    patch.object(audit.sys, "stderr", io.StringIO()), self.assertRaises(SystemExit) as error:
+                audit.main()
+            self.assertEqual(error.exception.code, 2)
+
     def test_fixture_identity_unresolved_inputs_and_shared_changes(self):
         """Compare pinned bytes and permissions in the archive, independently of the checkout."""
         with tempfile.TemporaryDirectory() as folder, patch.object(audit.sandbox, "ROOT", Path(folder)):
@@ -107,10 +169,23 @@ class AuditSummaryTests(unittest.TestCase):
         result = self.report(self.events)
         plan = result["plan"]
         self.assertEqual(audit.compare_run(plan, result), [])
-        for key in ("target", "snapshot", "fixtures", "environment", "image"):
+        for key in ("target", "snapshot", "fixtures", "environment", "image", "packages"):
             self.assertEqual(audit.compare_run({**plan, key: "changed"}, result), ["changed " + key])
         self.assertTrue(audit.compare_run(plan, self.report(self.events[:-1])))
         self.assertTrue(audit.compare_run(plan, dict(result, selected=["module"])))
+
+    def test_package_skips_and_incomplete_full_runs_are_unverified(self):
+        """Allow unrelated focused checks, but never count partial package evidence as a full run."""
+        self.events[1]["plan"]["packages"] = {"release": "dist/a", "historical": "releases/b"}
+        with patch.object(audit, "PACKAGE_CASES", {"one"}):
+            self.assertTrue(self.report(self.events)["passed"])
+        with patch.object(audit, "PACKAGE_CASES", {"one", "missing"}):
+            self.assertFalse(self.report(self.events)["passed"])
+            self.events.pop(3)
+            self.events[0]["selected"] = ["some.module"]
+            self.assertTrue(self.report(self.events)["passed"])
+        with patch.object(audit, "PACKAGE_CASES", {"two"}):
+            self.assertIn("unverified package check: two", self.report(self.events)["problems"])
 
     def test_fixture_failure_subtest_and_bad_accounting(self):
         fixture = dict(event="fixture-outcome", status="error", test="setUpClass")

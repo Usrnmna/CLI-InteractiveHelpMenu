@@ -55,6 +55,10 @@ dist/
 .bash_history
 .zsh_history
 cli-interactive-help-user/
+favourites.json
+recent-options.json
+.favourites.json-*
+.recent-options.json-*
 .python_history
 .lesshst
 .wget-hsts

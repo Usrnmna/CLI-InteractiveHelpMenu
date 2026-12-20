@@ -10,7 +10,7 @@ or bytecode, change bindings, open a terminal browser, or edit pending input.
 Filesystem configuration and existing cache envelopes are inspected read-only.
 Executable availability does not establish executable versions or live operation.
 
-For a redacted summary of local storage settings in the development checkout,
+For a redacted summary of local storage settings,
 use `python3 -B cli_help/main.py --privacy-status`. This JSON-only mode skips
 profiles, probes and private files. See [private list controls](usage.md#inspect-or-clear-saved-options)
 for separate commands that intentionally disclose identities or erase entries.
@@ -104,7 +104,7 @@ for precedence, conflict rules, and preserving local changes.
 
 ## Explain a command context
 
-In the development checkout, `--explain --request-fd 3` accepts the same
+`--explain --request-fd 3` accepts the same
 [bounded request](runtime-architecture.md#1-one-alt-h-request) as the updated
 widgets. This Bash example uses a synthetic buffer and a character offset.
 

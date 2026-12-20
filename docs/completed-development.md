@@ -47,12 +47,12 @@ The phase numbers here refer to the former project roadmap. The table covers del
 
 ## After the candidate
 
-These outcomes postdate the local candidate even when `VERSION` is unchanged.
+These changes followed the original R1 build. The [R3 local build](release-candidate.md#v070-alpha-local-candidate) includes them under the same unpublished version.
 
 | ID | Outcome | Record |
 | --- | --- | --- |
 | V4, P2, T1 | Added reviewed Git log color values, deferred discovery imports for static menus and verified focused selection for 91 fzf cases. | [2,207 cases per target](audit-history.md#git-color-choices-startup-and-fzf-selection) |
-| S4, T2, R2 | Rejected malformed Bash replies before editing, made offline inputs reproducible and added source and mode comparisons. R2 exposed an unresolved candidate mismatch. | [2,221 cases per target](audit-history.md#s4-t2-and-r2-verification) |
+| S4, T2, R2 | Rejected malformed Bash replies before editing, made offline inputs reproducible and added source and mode comparisons. R2 exposed the original candidate mismatch. | [2,221 cases per target](audit-history.md#s4-t2-and-r2-verification) |
 | U6, V5, H1a | Added spelling filters to both lists, later Git color override guidance and opt-in recent identities for eligible bundled edits. | [2,232 cases per target](audit-history.md#u6-v5-and-h1a-verification) · [Recall comparison](recent-option-usability.md) |
 | P3 | Profiled FFmpeg paragraph preparation. Retained the measurement tools and declined the runtime change because opening improved only 6.4–7.5% against a 30% goal. | [Experiment](audit-history.md#p3-verification) |
 | P4 | Skipped unrelated prose work during exact-jump lookup. Median application time fell 89–95% for three FFmpeg unit queries in Bash and Zsh. | [2,235 cases per target](audit-history.md#p4-verification) |
@@ -60,6 +60,10 @@ These outcomes postdate the local candidate even when `VERSION` is unchanged.
 | U8–U10 | [Scope and refinement](usage.md#narrow-a-search) preserve literal phrases and unit aliases. Both [lists](usage.md#filter-either-list) support all-fields matches for current rows. | [Search and shell verification](audit-history.md#search-ordering-and-privacy) |
 | H1b.1–H1b.2 | [Manual favourite placement](usage.md#reorder-favourites) uses one confirmed update with conflict checking. [Privacy controls](usage.md#inspect-or-clear-saved-options) separate passive status, identity inspection and erasure. No change to storage format or automatic collection. | [Runtime costs](menu-cost-measurements.md#search-and-private-list-comparison) |
 | S5 | Updated Bash and Zsh widgets pass one bounded request through fd 3 before discovery. Legacy direct calls remain available. | [Protocol and limits](runtime-architecture.md#1-one-alt-h-request) · [Verification](audit-history.md#search-ordering-and-privacy) |
+| E4 | Reject excess Zsh reply bytes before updating the line or cursor, including trailing line feeds in both insertion maps. | [Protocol](runtime-architecture.md#1-one-alt-h-request) · [Regression](audit-history.md#editor-and-package-verification) |
+| S6 | Exclude copied option lists and interrupted writes from Git and package selection at any depth. | [Release inputs](releases.md) · [Package tests](../tests/test_release_snapshot.py) |
+| T3 | Accept an explicit build and pinned upgrade pair in offline audits. Refuse stale inputs and incomplete package results. | [Runner procedure](development.md#exact-package-inputs) |
+| R3 | Reconcile executable modes and prepare a fresh local v0.7.0-alpha candidate with the newer features. | [Source comparison and qualification record](release-candidate.md#v070-alpha-local-candidate) |
 
 ## Release and CI evidence
 

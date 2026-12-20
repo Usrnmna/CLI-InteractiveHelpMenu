@@ -4,31 +4,25 @@
 
 ## Remaining work
 
-**Fix Zsh reply validation first.** At `846ad91` the widget accepted a malformed reply with a trailing newline and replaced the pending line. The review also found a gap in the packaging exclusions for copied option lists. Both findings remain open. [Completed search, ordering and privacy work](docs/completed-development.md#after-the-candidate) · [Last checkout audit](docs/audit-history.md#final-search-and-privacy-runs) · [Resource comparison](docs/menu-cost-measurements.md#search-and-private-list-comparison)
+**Next up is [U11](docs/development-recommendations.md#u11-keep-the-edited-end-of-a-filter-visible).** Keep the end of long search text visible during edits and resize. The [editor and package work](docs/completed-development.md#after-the-candidate) is included in the [R3 local candidate](#local-v070-alpha-candidate). Its release still needs a final commit comparison and a separate publication decision.
 
 ### Recommended next steps
 
 | Order | Open work | Completion evidence |
 | --- | --- | --- |
-| 1 | [E4 · Reject surplus Zsh reply bytes](docs/development-recommendations.md#e4-reject-surplus-zsh-reply-bytes) | Reject trailing newlines in both insertion maps. Preserve the exact line and cursor on every failed edit and accept valid Unicode replies. |
-| 2 | [S6 · Protect copied private files](docs/development-recommendations.md#s6-keep-copied-option-lists-out-of-packages) | Exclude both saved lists and temporary copies from Git and release inputs. Keep public fixtures and media. |
-| 3 | [R3 · Qualify a fresh candidate](#local-v070-alpha-candidate) | Agree on source, version and executable paths. Verify reproducibility, exact source identity, both installed widgets and upgrades. |
-| 4 | [U11 · Keep typed text visible](docs/development-recommendations.md#u11-keep-the-edited-end-of-a-filter-visible) | Display the end of long queries in the browser and both lists across resize, restore and clear. |
-| 5 | [U12 · Move between matching categories](docs/development-recommendations.md#u12-move-between-matching-categories) | Reach the next populated category in one action. Preserve normal navigation, both phrases and the exact jump. |
-| 6 | [H1b.5 · Reviewed Git guidance](docs/development-recommendations.md#h1b5-reviewed-option-relationships) | Verify the four `git log` mailmap spellings against supported clients before adding advisory links. Keep every edit explicit. |
+| 1 | [U11 · Keep typed text visible](docs/development-recommendations.md#u11-keep-the-edited-end-of-a-filter-visible) | Display the end of long queries in the browser and both lists across resize, restore and clear. |
+| 2 | [U12 · Move between matching categories](docs/development-recommendations.md#u12-move-between-matching-categories) | Reach the next populated category in one action. Preserve normal navigation, both phrases and the exact jump. |
+| 3 | [H1b.5 · Reviewed Git guidance](docs/development-recommendations.md#h1b5-reviewed-option-relationships) | Verify the four `git log` mailmap spellings against supported clients before adding advisory links. Keep every edit explicit. |
 
-For E4, first extend the existing Zsh malformed-reply case with the [failing byte sequences](docs/development-recommendations.md#e4-reject-surplus-zsh-reply-bytes). The three [prepared host checks](docs/development.md#prepared-offline-audits) below passed without those cases. Reproduce the failure before changing the widget and repeat after the fix.
+Start U11 with the existing [prepared host checks](docs/development.md#prepared-offline-audits). Add long, wide and combining input cases before changing the drawing code.
 
 ```bash
 python3 -IB tests/offline_audit.py --target host --run --selected \
-  test_zsh.ShellFavouritesTests.test_bad_responses_never_replace_the_buffer \
-  test_bash_pty.BashIntegrationTests.test_complete_edit_replies_emacs \
-  test_bash_pty.BashIntegrationTests.test_complete_edit_replies_vi
+  test_menu_levels test_recent_options test_favourites
 ```
 
 ### Testing and performance
 
-- [T3 · Exact package inputs](docs/development-recommendations.md#t3-make-exact-package-runs-repeatable) would make the first build and upgrade fixture explicit in offline audit plans. Until then, use the [exact-package procedure](docs/release-candidate.md#final-source-and-package-checks) for R3.
 - [T4 · Shared terminal checks](docs/development-recommendations.md#t4-profile-the-shared-terminal-checks) is the first timing investigation. Two modules accounted for 45–46% of the last full runs. Isolate setup, polling and redraw costs while preserving complete terminal evidence.
 - [P5 · Repeated matching](docs/development-recommendations.md#p5-measure-repeated-matching-within-one-frame) merits a small replay before any runtime change. Prefer reuse within a draw when measurements justify it. Keep the [resource limits](docs/development-recommendations.md#runtime-cost-limits).
 
@@ -51,11 +45,10 @@ The maintainer controls commits, tags, publication and asset replacement. Verify
 
 ### Local v0.7.0-alpha candidate
 
-The local first build and `846ad91` both report `0.7.0-alpha`. Each archive is missing 13 files from that commit. Another 53 files differ in content and four differ in executable mode. Preserve the [original handoff](docs/release-candidate.md#v070-alpha-local-candidate) and `tests/reports/v070/HANDOFF.md`. Use [R3’s comparison and build steps](docs/development-recommendations.md#r3-qualify-a-fresh-candidate) for a release containing the newer features.
+R3 retains `0.7.0-alpha` for the unpublished candidate. Use the [fresh first build](docs/release-candidate.md#v070-alpha-local-candidate) and `tests/reports/r3/HANDOFF.md`. The earlier R1 package shares the version and has different contents. Keep both sets distinct.
 
-- [ ] Select the shipping revision, [version](docs/versioning.md#assigning-the-next-number) and mode policy. Resolve E4 and S6 for the current checkout. Align release notes and usage claims before freezing.
-- [ ] Compare two fresh builds and require zero differences against the chosen Git tree for the packaged sources and their modes. Run the [candidate audit](#how-to-audit-a-batch) with the verified first build and upgrade fixtures.
-- [ ] Record installed Bash and Zsh behavior before and after shell restart, expected skips and remaining limitations. Confirm hosted CI and public assets separately.
+- [ ] Before tagging, match the intended shipping commit to the qualified source and modes, confirm the [version in shipping order](docs/versioning.md#assigning-the-next-number) and verify all eleven digests. Rebuild and repeat affected checks if packaged inputs change.
+- [ ] Confirm hosted CI, release body and published downloads separately. Preserve earlier artifacts and their audit records.
 
 ### Earlier releases and CI
 
@@ -92,7 +85,7 @@ Use the [runtime cost review](docs/development.md#reviewing-runtime-costs) for a
 
 1. Start with passing host checks. Prepare the target fixtures, include new inputs and verify affected render and fixed-source cases on `host`, `noble310` and `noble312`. Count earlier focused results only when inputs and covered cases match. Use the local selector for covered families during iteration and include shared consumers for shared changes.
 2. Before freezing a provider or runtime batch, replay the two-edition Ubuntu inventory when its inputs changed, reconcile reviewed numerical facts and fingerprints, validate both collections and pass the strict numerical gate. Check documentation links and refresh affected media against the reviewed behavior. Evidence-only or prose-only closures use the applicable evidence and documentation checks. For published releases, use their existing exact-package results while the tag and artifacts still match.
-3. If the batch is a release candidate, set the version in shipping order and update the changelog before freezing. Freeze the source and record the target fixture identities. For a candidate, build twice, compare the outputs, and verify the first build and historical upgrade fixture before attaching them to the final runs. This lets the final matrix also cover the candidate's package tests. Run the applicable installed-prefix checks on the first build. [Versioning](docs/versioning.md#assigning-the-next-number) · [Exact-package verification](docs/release-candidate.md#final-source-and-package-checks)
+3. If the batch is a release candidate, set the version in shipping order and update the changelog before freezing. Freeze the source and record the target fixture identities. For a candidate, build twice, compare the outputs, and verify the first build and historical upgrade fixture before attaching them to the [exact-package runs](docs/development.md#exact-package-inputs). This lets the final matrix also cover the candidate's package tests. Run the applicable installed-prefix checks on the first build. [Versioning](docs/versioning.md#assigning-the-next-number) · [Exact-package verification](docs/release-candidate.md#final-source-and-package-checks)
 4. Run one ordinary unsharded `bash tests/run.sh` offline per target on the frozen inputs. Record the discovered IDs, outcomes, skip reasons, exit code and timing as each target finishes. Close when all targets pass with the expected skips accounted for. On failure, reproduce with a focused check before repeating expensive work. Retain completed target evidence only when source, fixtures and relevant execution inputs still match. A changed shared snapshot needs the affected verification on the corrected inputs. [Command-help audit procedure](docs/development.md#auditing-command-help) · [Offline target setup](docs/test-selection-plan.md#reproduce-the-paired-offline-baseline) · [Preflight, run and compare](docs/development.md#prepared-offline-audits)
 
 ## Recording progress and finishing the audit

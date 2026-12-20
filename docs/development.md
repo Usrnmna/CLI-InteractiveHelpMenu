@@ -115,6 +115,35 @@ and the host records `events.jsonl` and `summary.json` in a new ignored
 log to keep the ordinary transcript. Verify the ordered IDs, outcomes,
 fixture results, skip reasons, duration and both exit codes against it.
 
+#### Exact package inputs
+
+To qualify an existing build, pass both directories on every preflight, run
+and comparison. Omit both for ordinary checkout tests. Use real directories
+inside this checkout, without symlinks. Run once per target as described above.
+
+```bash
+args=(--target host --release-dir dist/candidate-v0.7.0-alpha-r3
+      --historical-dir releases/v0.1.1-alpha)
+python3 -IB tests/offline_audit.py "${args[@]}" --run
+# Set events to the printed timing report for this target.
+python3 -IB tests/offline_audit.py "${args[@]}" --compare "$events"
+```
+
+The candidate directory must contain exactly the [eleven build outputs](release-candidate.md#final-source-and-package-checks).
+Only the v0.1.1-alpha Linux installer and its checksum are needed from the
+historical directory. The plan records both paths under `packages` and the
+file digests and modes under `fixtures`. Before launching tests the sandbox
+checks the candidate against its archived source, verifies package contents
+and checksums, and checks the historical installer against a fixed digest.
+A stale build, incorrect executable bit or missing fixture stops the run.
+
+The runner sets `CLI_HELP_TEST_RELEASE_DIR` and `CLI_HELP_TEST_HISTORICAL_DIR`
+inside the sandbox for validation and testing. A full package run requires
+the [listed cases](../tests/offline_audit.py) for manifest agreement,
+both upgrade paths and installed Bash and Zsh to pass. A skipped required
+case invalidates the result. A focused run only checks selected cases and
+cannot establish full coverage.
+
 #### Interrupted or changed runs
 
 Set `events` to the reported `events.jsonl` path. Inspect a stream even when
@@ -129,7 +158,7 @@ python3 -IB tests/offline_audit.py "${args[@]}" --compare "$events"
 A partial stream, missing exit, duplicate or unmatched test, fixture-level
 outcome or nonzero suite exit cannot qualify a run. Review ordinary case skips
 against expected coverage even when the command succeeds. Comparison checks
-the target, snapshot digest, fixture set, environment banner and container
+the target, snapshot digest, package paths, fixture set, environment banner and container
 identity. It rejects focused runs. On the host, also account for changes to
 system packages outside the recorded tool versions. Restart interrupted
 targets and repeat affected runs after shared input changes. The runner never

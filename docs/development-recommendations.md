@@ -4,74 +4,15 @@
 
 ## Choose a task
 
-**Start with E4.** A malformed helper reply changed the pending Zsh line in an isolated replay. Address S6 before packaging, then qualify a fresh build if the [post-candidate changes](completed-development.md#after-the-candidate) are intended to ship. U11 is the first recommended browser change.
-
-The review used Git revision `846ad91` with 76 bundled profiles and 6,487 option rows. The [last full audit](audit-history.md#final-search-and-privacy-runs) ran 2,253 cases per target on its recorded snapshots with five expected skips across the three targets and no failures. The additional checks below used synthetic inputs and the local first build. They do not qualify a new package.
+**Start with [U11](#u11-keep-the-edited-end-of-a-filter-visible).** Keep the edited end of a long query visible in all three search prompts. The [completed work](completed-development.md#after-the-candidate) now includes strict Zsh replies, private file exclusions, a fresh [local candidate](release-candidate.md#v070-alpha-local-candidate) and [exact-package audits](development.md#exact-package-inputs). Follow the [release checklist](../ROADMAP.md#local-v070-alpha-candidate) before publishing.
 
 | Priority | Task | Outcome |
 | --- | --- | --- |
-| Fix first | [E4 · Zsh replies](#e4-reject-surplus-zsh-reply-bytes) | Only complete, successful replies can replace the pending edit. |
-| Before a build | [S6 · Private files](#s6-keep-copied-option-lists-out-of-packages) | Cover copied lists and interrupted writes outside their usual directory. |
-| Release preparation | [R3 · Fresh candidate](#r3-qualify-a-fresh-candidate) | Reconcile executable modes and verify one chosen source through installed upgrades. |
-| Verification tooling | [T3 · Package inputs](#t3-make-exact-package-runs-repeatable) | Make the selected first build explicit in offline runs. |
 | Browser usability | [U11 · Visible input](#u11-keep-the-edited-end-of-a-filter-visible) and [U12 · Matching categories](#u12-move-between-matching-categories) | See each newly typed character and reach sparse matches directly. |
 | Reviewed guidance | [H1b.5 · Git log](#h1b5-reviewed-option-relationships) | Explain one pair of opposing effects with their aliases. |
 | Measure first | [T4 · Terminal test time](#t4-profile-the-shared-terminal-checks) and [P5 · Repeated matching](#p5-measure-repeated-matching-within-one-frame) | Reduce time spent waiting for terminal tests and repeating searches within a redraw. |
 
-These are recommendations. Release selection, new shortcuts and implementation remain open. Current development excludes human trials, polls, surveys, background tests and substitute feedback collection. Revisit [provider findings](../ROADMAP.md#unresolved-provider-findings) only with matching evidence. Keep [learning deferred](#h1b-popularity-and-combinations). The [synthetic comparison](recent-option-usability.md#would-frequency-help) found a cost in switching routinely to frequency order in all five sequences.
-
-## Editor and release priorities
-
-### E4 Reject surplus Zsh reply bytes
-
-The [Zsh widget](../zsh/interactive-help.zsh) captures output with command substitution before splitting on NUL. Trailing line feeds disappear during capture. With the [terminal harness](../tests/test_zsh.py) and a disposable helper, Alt-H on `rsync --ar` gave the following results on Ubuntu 26.04.1. The cursor started at character 10. No pending command ran.
-
-| Successful helper output in escaped byte notation | Bash 5.3.9 | Zsh 5.9 | Required |
-| --- | --- | --- | --- |
-| `1\0x\0` | Edited to `x` | Edited to `x` | Accept at character 1 |
-| `1\0x\0\n` or `1\0x\0\n\n` | Preserved | Edited to `x` | Preserve line and cursor |
-| `1\0x\0extra` | Preserved | Preserved | Preserve line and cursor |
-
-1. Extend `test_bad_responses_never_replace_the_buffer` with `printf '1\0x\0\n'` and `printf '1\0x\0\n\n'` in the fixture helper. Include cancellation with empty output, truncated fields, an extra NUL, a valid reply with nonzero exit, and valid and invalid offsets before a quoted multibyte suffix. Use [Bash reply tests](../tests/test_bash_pty.py) as a control.
-2. Preserve the complete byte sequence through validation. One approach is a private, terminated status field appended inside the substitution, as in the [Bash widget](../bash/interactive-help.bash). Check the helper exit status, exact field count, terminators and character bounds before assigning either ZLE variable. Keep the [wire format](runtime-architecture.md#1-one-alt-h-request), cancellation and fd 3 request unchanged.
-3. Verify both Zsh insertion maps and the installed adapter. Reject surplus bytes even after a valid pair. Preserve the original buffer, cursor and terminal on failure. Use synthetic markers to verify no execution or exposure in helper and probe arguments or environments. Add no external encoder, extra helper invocation or retry.
-
-### S6 Keep copied option lists out of packages
-
-The regular `cli-interactive-help-user/` directory is already excluded. In a disposable source tree, [source selection](../scripts/build_release.py) excluded `docs/favourites.json` but selected `docs/recent-options.json` and both stores’ dot-prefixed temporary files. The [writer](../cli_help/favourites.py) appends a hyphen and 24 hexadecimal characters to the temporary name. None of these private filenames appeared in the checkout’s selected release inputs.
-
-1. Extend the builder’s reserved names and patterns to cover both final names, `.favourites.json-*` and `.recent-options.json-*` at any depth. Mirror these exclusions in [Git ignore rules](../.gitignore). Git ignores alone cannot constrain a filesystem walk.
-2. Add synthetic fixtures to [repository policy tests](../tests/test_repository_config.py) and [release snapshot tests](../tests/test_release_snapshot.py). Test each name inside and outside the private directory. Keep `tests/test_recent_options.py`, the usability guide, public templates and the aggregate timing CSV eligible.
-3. Check synthetic markers against the selected paths, manifest, both archives and embedded installer payload. Preserve existing link and special-file rejection. The [Git comparator](../scripts/verify_release_source.py) shares the builder’s exclusion function, so retain independent expected names. This is a filename safeguard with no change to storage, collection or menu startup.
-
-### R3 Qualify a fresh candidate
-
-Use a fresh build to ship current features. Preserve the [original first build](release-candidate.md#v070-alpha-local-candidate) for comparison. Both revisions below and the package report `0.7.0-alpha`. These read-only checks returned exit 1 as expected.
-
-```bash
-python3 -IB scripts/verify_release_source.py --ref 0db6250 dist/candidate-v0.7.0-alpha
-python3 -IB scripts/verify_release_source.py --ref 846ad91 dist/candidate-v0.7.0-alpha
-```
-
-| Git reference | Expected inputs | Missing from package | Different contents | Extra | Mode differences per archive |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Earlier comparison `0db6250` | 1,246 | 0 | 2 | 0 | 4 |
-| Reviewed checkout `846ad91` | 1,259 | 13 | 53 | 0 | 4 |
-
-The manifest and both archives agreed on the content differences. Compared with `846ad91`, the package lacks `cli_help/discovery_settings.py` and contains earlier copies of the helper and both widgets. Correcting permissions alone would still leave the program out of date.
-
-1. **Choose the release source.** Confirm the intended changes, [shipping order](versioning.md#assigning-the-next-number), version and executable paths with the maintainer. Align the changelog, installation and usage claims, release notes and media with that selection before freezing. Leave existing tags and artifacts untouched.
-2. **Reconcile modes.** The [builder](../scripts/build_release.py) sets `.sh` files and the launcher to 0755. Git records [tests/run.sh](../tests/run.sh) and [update-from-github.sh](../update-from-github.sh) as 0644. Recommend recording both as executable and explicitly packaging [instrument.py](../tools/menu_benchmark/instrument.py) and [phase1/helper.py](../tools/menu_benchmark/phase1/helper.py) as 0755. The [main](../tools/menu_benchmark/terminal.py) and [phase one](../tools/menu_benchmark/phase1/terminal_matrix.py) controllers invoke those files directly via `CLI_HELP_PYTHON`. Keep other Python files at 0644. Test exact paths, an unrelated non-executable file and a deliberate mode mismatch with the [independent comparator](../tests/test_release_source.py).
-3. **Verify identity before expensive runs.** Build twice in new directories from the chosen clean tree. Require eleven byte-identical outputs and a zero-difference comparison of the first build against that tree. Check both archives, checksums, embedded installer and launcher using the [package procedure](release-candidate.md#final-source-and-package-checks). Keep reports outside packaged paths. Rebuild after any packaged edit.
-4. **Verify installed behavior.** Exercise fresh installs, the preserved historical upgrade and an upgrade from the previous adapter in disposable homes. Check loaded old widgets separately from restarted shells. Verify direct legacy calls, updated fd 3 requests, older helpers rejecting unsupported requests without changing the edit, and no retry via the environment. Cover cancellation, Unicode cursor offsets, search refinement, list ordering, recency off and on, retained private data and uninstall. Apply the [candidate audit](../ROADMAP.md#how-to-audit-a-batch) to the verified first build. Hosted CI and publication require separate evidence.
-
-### T3 Make exact package runs repeatable
-
-The [offline runner](../tests/offline_audit.py) pins target fixtures. Its [fixture loader](../tests/sandbox/fixtures.bash) has no dedicated candidate selection. [Package tests](../tests/test_release_snapshot.py) can build a temporary candidate when `CLI_HELP_TEST_RELEASE_DIR` is unset. Adding files to the snapshot alone cannot demonstrate which installer ran.
-
-1. Offer explicit, optional first-build and historical fixture inputs. Stage only reviewed files, record their identities in the plan and set `CLI_HELP_TEST_RELEASE_DIR` and `CLI_HELP_TEST_HISTORICAL_DIR` inside the sandbox. Preserve ordinary checkout runs.
-2. Reject missing, stale, mixed or damaged inputs before running an installer. Confirm the [installed Bash tests](../tests/test_release_terminal.py) and [Zsh lifecycle](../tests/test_zsh.py) used that exact first build. A requested upgrade that skipped remains unverified.
-3. Extend [runner tests](../tests/test_offline_audit.py) for changed artifacts, modes, target images, interrupted runs and `--compare`. Report package identity alongside test counts and exit codes. Use the [existing exact-package procedure](release-candidate.md#final-source-and-package-checks) if automation is deferred.
+These are recommendations. New shortcuts and further implementation remain open. Current development excludes human trials, polls, surveys, background tests and substitute feedback collection. Revisit [provider findings](../ROADMAP.md#unresolved-provider-findings) only with matching evidence. Keep [learning deferred](#h1b-popularity-and-combinations). The [synthetic comparison](recent-option-usability.md#would-frequency-help) found a cost in switching routinely to frequency order in all five sequences.
 
 ## Browser improvements
 
@@ -182,7 +123,7 @@ For any future learning experiment, bound the number of retained pairs per comma
 ## Maintainer and agent workflow
 
 1. Read [AGENTS.md](../AGENTS.md) and the [roadmap](../ROADMAP.md). Inspect the checkout, current revision and `VERSION`. Distinguish review from implementation and preserve unrelated work. Obtain approval for architecture, ownership, deployment, grammar and collection changes before implementation or costly verification.
-2. Identify the exact behavior, evidence and decision owner. Record a decision as approved only when explicitly given. Reproduce the case on unchanged inputs and resolve any discrepancy with the historical result. Use the [engineering guide](development.md) for repository procedures and the [audit policy](../ROADMAP.md#how-to-audit-a-batch) for verification. Match the [recorded offline results](audit-history.md#search-ordering-and-privacy) to the exact source and fixture snapshot before using them as evidence.
+2. Identify the exact behavior, evidence and decision owner. Record a decision as approved only when explicitly given. Reproduce the case on unchanged inputs and resolve any discrepancy with the historical result. Use the [engineering guide](development.md) for repository procedures and the [audit policy](../ROADMAP.md#how-to-audit-a-batch) for verification. Match the [recorded offline results](audit-history.md#editor-and-package-verification) to the exact source and fixture snapshot before using them as evidence.
 3. Keep pending text out of diagnostics and discovery. Use [fixed probes](discovery-and-safety.md) and treat failures and timeouts as missing evidence. Respect [argument syntax](argument-syntax.md), quotes, attached values, required operands, `--` and child-command boundaries. Never execute the pending command. On rejection or cancellation preserve the editor buffer and character cursor.
 4. Use [open findings](../ROADMAP.md#unresolved-provider-findings) for provider changes and [release decisions](../ROADMAP.md#release-follow-ups) for packaging. Leave commits, tags, pushes and publication to the maintainer unless separately authorized.
 

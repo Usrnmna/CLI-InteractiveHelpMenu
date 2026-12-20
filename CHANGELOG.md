@@ -1,24 +1,22 @@
 # Changelog
 
-## Unreleased
+## Version 0.7.0 - Alpha
+
+[Candidate notes](docs/release-notes-v0.7.0-alpha.md) · [Local verification](docs/release-candidate.md#v070-alpha-local-candidate)
 
 - [Search](docs/usage.md#narrow-a-search) can switch between names and all fields or narrow an applied phrase with one more phrase. [Favourites and recent options](docs/usage.md#filter-either-list) can also match descriptions and units. The lists explain empty results, stale rows and how to review and save a recent choice.
 - [Reorder favourites](docs/usage.md#reorder-favourites) with a preview and a single confirmation. [Privacy controls](docs/usage.md#inspect-or-clear-saved-options) report policy without inspecting files and support exact inspection or clearing of either store.
 - Bash and Zsh now send pending text and the character cursor over a [bounded pipe](docs/runtime-architecture.md#1-one-alt-h-request). Update the helper and adapter together and restart the interactive shell to use it.
 - Applying [unit filters](docs/usage.md#jump-to-an-exact-result) such as `bps` in FFmpeg now skips unnecessary work when checking for an exact jump. Unicode unit spellings accepted by the search patterns no longer cause lookup errors.
-
 - [Recent options](docs/usage.md#recent-options) are opt-in for bundled commands.
 - [Git log color guidance](docs/usage.md#git-option-controls) identifies a later color switch in Details and the chooser when its position and meaning are clear. The insertion preview stays literal.
-- Bash now preserves the pending line and cursor when a helper exits unsuccessfully, truncates an edit, returns extra bytes or supplies an invalid character offset. [Shell edit protocol](docs/runtime-architecture.md)
+- Bash and Zsh preserve the pending line and cursor when a helper exits unsuccessfully, truncates an edit, returns extra bytes or supplies an invalid character offset. [Shell edit protocol](docs/runtime-architecture.md)
 - Maintainers can [check offline inputs and compare completed runs](docs/development.md#prepared-offline-audits) and [compare a release with a Git tree](docs/release-candidate.md#compare-the-release-source-with-git) before publishing.
 - In the bundled `git log` menu, press `v` on `--color` to [preview a color mode](docs/usage.md#git-option-controls). Direct Enter still inserts `--color=`.
 - [Static menus](docs/runtime-architecture.md) load discovery code only when resolution requires it. Startup still validates the profile collection and discovery settings.
 - The [local impacted suite](docs/test-selection-plan.md#fzf-selection) covers fzf with a checked Ubuntu client for each target.
-
-## Version 0.7.0 - Alpha
-
-[Candidate notes](docs/release-notes-v0.7.0-alpha.md) · [Local verification](docs/release-candidate.md#v070-alpha-local-candidate)
-
+- The [release builder](docs/releases.md) excludes copies of private option files and temporary writes wherever they appear. Executable permissions match the shell entry points and both benchmark helpers.
+- [Exact-package audits](docs/development.md#exact-package-inputs) verify the chosen build and historical installer before starting the installed tests.
 - After applying a filter, press `e` to [jump to its exact spelling](docs/usage.md#jump-to-an-exact-result) without inserting it or reordering matches.
 - Check the saved state and the next `f` action above the footer. A concurrent save or removal in another shell cannot reverse the displayed action.
 

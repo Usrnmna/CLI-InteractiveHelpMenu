@@ -1,6 +1,6 @@
 # v0.7.0-alpha — Find, save and review options in Bash and Zsh
 
-This local Linux candidate adds personal favourites and Zsh line editing to the Bash browser. Alt-H opens help on an unfinished command. Enter in the browser edits the pending line. Review the result before pressing Enter at the prompt. Escape cancels a pending edit.
+This [R3 local Linux candidate](release-candidate.md#v070-alpha-local-candidate) adds personal favourites and Zsh line editing to the Bash browser. Alt-H opens help on an unfinished command. Enter in the browser edits the pending line. Review the result before pressing Enter at the prompt. Escape cancels a pending edit.
 
 ## Try it
 
@@ -10,10 +10,16 @@ This local Linux candidate adds personal favourites and Zsh line editing to the 
 
 The [key guide](usage.md#keyboard-reference) follows custom bindings. Use **?** or F1 outside search and F1 during search. Escape during search restores the prior view. The split view remains the default. Set `CLI_HELP_NARROW_MENU=1` for separate screens at 60–79 columns.
 
+## Find and organize options
+
+- Press **s** to switch between names and all fields. Apply one phrase, then use **&** to [narrow the results](usage.md#narrow-a-search) with a second. Use **/** and **s** in either saved list.
+- Press **Shift+T** in an unfiltered favourites list to preview a move to the top. Confirm with Enter or cancel with Escape. [Reordering controls](usage.md#reorder-favourites)
+- [Recent options](usage.md#recent-options) are off by default. Enable them for eligible bundled edits to revisit option identities with **Shift+R**. [Privacy controls](usage.md#inspect-or-clear-saved-options) report the policy and let you inspect or clear each list.
+
 ## Other changes since 0.6
 
 - Both shells preserve a delimiter before another word and protect required values during replacements. The [editing rules](usage.md#editing-before-existing-arguments) describe the limits of the known syntax.
-- The bundled [Git menus](usage.md#git-option-controls) explain related flags. In `git log`, use **v** on `--pretty` to choose a layout or **x** on supported switches to mark an ordered edit. Shift+X opens review.
+- The bundled [Git menus](usage.md#git-option-controls) explain related flags. In `git log`, use **v** on `--pretty` to choose a layout or **x** on supported switches to mark an ordered edit. Shift+X opens review. Use **v** on `--color` to preview a color mode and check for later overrides.
 - Search explains matches in prose, units and hidden evidence. Large menus reuse formatted text. AWS option descriptions stop before example output.
 - [Text diagnostics](diagnostics.md#readable-reports) and [collection previews](collection-recovery.md#preview-collection-precedence) support read-only inspection. JSON remains the default diagnostic format.
 
@@ -28,6 +34,8 @@ bash "$package" --verify &&
 bash "$package" install --shell zsh
 ```
 
+**Restart the shell after updating.** The new widgets send each request through a pipe. An already loaded older widget still uses environment variables. Install the helper and widget together. A failed or malformed reply leaves the pending edit intact, including when a Zsh reply ends with extra newlines.
+
 Open a new interactive Zsh session. Type `rsync --ar`, press Alt-H, then Escape. The prompt should still contain `rsync --ar` with the cursor at the end. Clear the example before entering another command. Bash builtin help is specific to Bash.
 
 For a default installation, remove the managed registration and unchanged files with the installed script.
@@ -36,4 +44,4 @@ For a default installation, remove the managed registration and unchanged files 
 bash "${XDG_DATA_HOME:-$HOME/.local/share}/cli-interactive-help/uninstall.sh"
 ```
 
-Updates and removal preserve favourites and custom files. Read the [installation guide](installation.md#linux-zsh) for existing Bash registrations, alternate startup files and shortcut conflicts. The [package guide](releases.md#verify-and-install) covers updates and archive formats. Checksums establish file consistency. Verify the source of the package separately.
+Updates and removal preserve favourites, recent options and custom files. Clear unwanted lists before uninstalling. Read the [installation guide](installation.md#linux-zsh) for existing Bash registrations, alternate startup files and shortcut conflicts. The [package guide](releases.md#verify-and-install) covers updates and archive formats. Checksums establish file consistency. Verify the source of the package separately.

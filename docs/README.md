@@ -12,11 +12,11 @@ Start with [installation](installation.md), then try the
 check [driver activation and supported paths](compatibility.md#enable-the-drivers)
 or [build a help collection](bulk-scan.md#first-collection-walkthrough).
 
-The operating guides describe the v0.7.0-alpha candidate. They cover [exact search](usage.md#jump-to-an-exact-result). Other additions include the [Linux Zsh adapter](installation.md#linux-zsh), [personal favourites](usage.md#personal-favourites), [Git option controls](usage.md#git-option-controls), [readable reports](diagnostics.md#readable-reports) and [backup preview](collection-recovery.md#preview-a-backup). See the [release guide](releases.md#version-070---alpha) and [changelog](../CHANGELOG.md).
+The operating guides describe the [R3 build of v0.7.0-alpha](release-candidate.md#v070-alpha-local-candidate). They cover [exact search](usage.md#jump-to-an-exact-result). Other additions include the [Linux Zsh adapter](installation.md#linux-zsh), [personal favourites](usage.md#personal-favourites), [Git option controls](usage.md#git-option-controls), [readable reports](diagnostics.md#readable-reports) and [backup preview](collection-recovery.md#preview-a-backup). See the [release guide](releases.md#version-070---alpha) and [changelog](../CHANGELOG.md).
 
 The [five Bash scenarios](menu-demo-storyboards.md) show both layouts, three detail levels and the resulting command lines. The [resize review](terminal-resize-results.md) shows the accepted behavior at layout boundaries. [Release notes](release-notes-v0.7.0-alpha.md)
 
-The [terminal gallery](assets/README.md) includes the development checkout’s updated keyboard guide and the earlier candidate screenshots. The [Ubuntu coverage audit](ubuntu-coverage-audit.md) lists shipped commands, builtin editions, kernel companions and ranked optional packages. The [audit history](audit-history.md) follows the development cycle from source review through repairs and terminal verification. The [visual and configuration review](media-and-configuration-review.md) records earlier captures and policy checks.
+The [terminal gallery](assets/README.md) includes the updated keyboard guide and the earlier candidate screenshots. The [Ubuntu coverage audit](ubuntu-coverage-audit.md) lists shipped commands, builtin editions, kernel companions and ranked optional packages. The [audit history](audit-history.md) follows the development cycle from source review through repairs and terminal verification. The [visual and configuration review](media-and-configuration-review.md) records earlier captures and policy checks.
 
 ## Browser use
 
@@ -30,7 +30,7 @@ The [terminal gallery](assets/README.md) includes the development checkout’s u
 | Verify current source provenance, package lifecycles, and installed terminal behavior | [Local release candidate validation](release-candidate.md) |
 | Check GitHub releases, verify downloads, and upgrade with guided conflict review | [Updating from GitHub releases](github-updates.md) |
 | Requirements, loading, navigation, search, and custom shortcuts | [Setup, browser controls, and keybindings](usage.md) |
-| Narrow a search or manage saved options in the development checkout | [Two phrases and scopes](usage.md#narrow-a-search) · [Reordering](usage.md#reorder-favourites) · [List filters](usage.md#filter-either-list) · [Recency](usage.md#recent-options) · [Privacy controls](usage.md#inspect-or-clear-saved-options) |
+| Narrow a search or manage saved options | [Two phrases and scopes](usage.md#narrow-a-search) · [Reordering](usage.md#reorder-favourites) · [List filters](usage.md#filter-either-list) · [Recency](usage.md#recent-options) · [Privacy controls](usage.md#inspect-or-clear-saved-options) |
 | Discovery modes, subcommands, cache settings, and insertion limits | [Discovery and execution boundaries](discovery-and-safety.md) |
 | Runtime checks and redacted context explanations in text or JSON | [Passive diagnostics and troubleshooting](diagnostics.md) |
 | Editable option definitions and loadable command adapters | [Help profiles and compatibility drivers](profiles-and-drivers.md) |

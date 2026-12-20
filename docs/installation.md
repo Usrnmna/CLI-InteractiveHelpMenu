@@ -8,7 +8,7 @@ are required. Run the scripts as the account that will use the browser, without
 `sudo`. No packages are downloaded or installed by these scripts.
 Bash resize recovery also uses the standard Linux `stty` utility.
 
-When updating to the development checkout, install the helper and shell
+When updating to the [R3 build](release-candidate.md#v070-alpha-local-candidate) or current source, install the helper and shell
 adapter together and start a fresh interactive shell. Already loaded widgets
 retain the older environment transport until reloaded. The new widgets
 require a helper that accepts [pipe requests](runtime-architecture.md#1-one-alt-h-request).
