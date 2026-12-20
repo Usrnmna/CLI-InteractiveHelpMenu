@@ -577,13 +577,21 @@ The initial check has 35 minutes within a
 45-minute job. A diagnostic file identifies the run and attempt if the checker
 is interrupted before a report is available. The final gate replaces that file
 with the Lychee report once available.
-Workflow and badge endpoints are checked
-alongside other external links. CI retries the full check once when every failure
-is a timeout at `manpages.ubuntu.com`, `packages.ubuntu.com`, `anongit.mindrot.org`
-or `www.gnu.org`, an HTTP 429 from `www.gnu.org`, or an HTTP 503 from a GitHub
-source file page. A cached error is eligible only when the same report records
-an eligible timeout for the exact URL, including its query and fragment. The initial
-GitHub 503s appear as warnings. The final gate reads Lychee's exit code,
+Workflow and badge endpoints are checked alongside other external links.
+CI waits at least 60 seconds and retries the full check once when every
+failure is an HTTPS request covered by this table.
+
+| Host | Eligible failures |
+| --- | --- |
+| `manpages.ubuntu.com`, `packages.ubuntu.com` | Timeout or HTTP 503 |
+| `anongit.mindrot.org` | Timeout |
+| `www.gnu.org` | Timeout or HTTP 429 |
+| `github.com` | HTTP 503 on a source file page |
+
+A cached error is eligible only when the same report records an eligible
+timeout for the exact URL, including its query and fragment. Ubuntu links
+must pass the second Lychee check. Initial GitHub 503s appear as warnings.
+The final gate reads Lychee's exit code,
 publishes the job summary and emits an error if verification fails.
 If the same GitHub file URL returns 503 on both attempts, the final gate uses
 the workflow's read-only token to query the GitHub Contents API at the linked

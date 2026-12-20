@@ -25,7 +25,8 @@ RETRY_AFTER_MARGIN_SECONDS = 5
 HEADER_TIMEOUT_SECONDS = 20
 RETRY_TIMEOUT_SECONDS = 180
 API_BUDGET_SECONDS = 120
-TIMEOUT_HOSTS = {"anongit.mindrot.org", "manpages.ubuntu.com", "packages.ubuntu.com", "www.gnu.org"}
+UBUNTU_DOC_HOSTS = {"manpages.ubuntu.com", "packages.ubuntu.com"}
+TIMEOUT_HOSTS = UBUNTU_DOC_HOSTS | {"anongit.mindrot.org", "www.gnu.org"}
 # Keep GNU diagnostics consistent with the GNU-only header in lychee.toml.
 GNU_USER_AGENT = "CLI-InteractiveHelpMenu-link-check (+https://github.com/Usrnmna/CLI-InteractiveHelpMenu)"
 REPORT_DIRECTORY = Path("tests/reports")
@@ -78,6 +79,9 @@ def retryable_failures(report):
         if target.scheme != "https":
             return None
         if status in ("TIMEOUT", "CACHED_ERROR") and url in timeouts and target.netloc in TIMEOUT_HOSTS:
+            continue
+        # Ubuntu 503s must clear on the second Lychee pass. Only GitHub has an API fallback.
+        if status == "503" and target.netloc in UBUNTU_DOC_HOSTS:
             continue
         if status == "429" and target.netloc == "www.gnu.org":
             if url not in gnu_urls:

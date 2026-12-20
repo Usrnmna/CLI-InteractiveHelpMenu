@@ -26,6 +26,8 @@ retry = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(retry)
 GNU_URL = "https://www.gnu.org/software/coreutils/manual/html_node/env-invocation.html"
 GITHUB_SOURCE = "https://github.com/openssh/openssh-portable/blob/V_10_2_P1/ssh.c"
+UBUNTU_MANUAL = "https://manpages.ubuntu.com/manpages/noble/man1/gcc.1.html"
+UBUNTU_PACKAGE = "https://packages.ubuntu.com/noble/all/yq/filelist"
 
 
 def failure_report(*entries):
@@ -77,7 +79,8 @@ class DocumentationRetryTests(unittest.TestCase):
             retry.retry_delay([116])
 
     def test_only_unique_gnu_https_429_links_are_probed(self):
-        report = failure_report(("429", GNU_URL), ("429", GNU_URL), ("503", GITHUB_SOURCE))
+        report = failure_report(("429", GNU_URL), ("429", GNU_URL), ("503", GITHUB_SOURCE),
+                                ("503", UBUNTU_MANUAL), ("503", UBUNTU_PACKAGE))
         self.assertEqual(retry.retryable_failures(report), [GNU_URL])
 
     def test_manual_timeouts_use_the_separate_lychee_timeout_count(self):
@@ -187,6 +190,37 @@ class DocumentationRetryTests(unittest.TestCase):
         self.assertIn(f"::warning::Initial HTTP 503 for {GITHUB_SOURCE}", log.getvalue())
         self.assertNotIn("::error::", log.getvalue())
         self.assertIn("Passed after retry", final.with_name("summary.md").read_text())
+
+    def test_ubuntu_503s_get_one_retry_and_require_recovery(self):
+        """Reproduce the two Ubuntu hosts in run 50686070121 without network access."""
+        report = ("| Total | 2 |\n| ⏳ Timeouts | 0 |\n| 🚫 Errors | 2 |\n"
+                  f"* [503] <{UBUNTU_MANUAL}> (at 9:279) | Rejected status code: 503 Service Unavailable\n"
+                  f"* [503] <{UBUNTU_PACKAGE}> (at 15:58) | Rejected status code: 503 Service Unavailable\n")
+        for remaining in (None, UBUNTU_MANUAL, UBUNTU_PACKAGE):
+            second_report = github_report(("503", remaining)) if remaining else github_report()
+            expected = 2 if remaining else 0
+            with self.subTest(remaining=remaining), patch.object(retry, "urlopen") as get:
+                code, first, second, final, run, sleep = self.run_gate(
+                    first_report=report, second_code=expected, second_report=second_report)
+                self.assertEqual(code, expected)
+                self.assertEqual(first.read_text(), report)
+                self.assertEqual(second.read_text(), second_report)
+                self.assertEqual(final.read_text(), second_report)
+                self.assertEqual(run.call_count, 2)  # Version check and one Lychee retry.
+                sleep.assert_called_once_with(60)
+                get.assert_not_called()
+
+    def test_ubuntu_retry_excludes_other_statuses_hosts_and_insecure_urls(self):
+        for other in (("404", UBUNTU_MANUAL), ("429", UBUNTU_PACKAGE),
+                      ("503", UBUNTU_MANUAL.replace("https:", "http:")),
+                      ("503", UBUNTU_PACKAGE.replace(".com/", ".com.example/")),
+                      ("503", "https://archive.ubuntu.com/ubuntu/")):
+            with self.subTest(other=other):
+                report = failure_report(("503", UBUNTU_PACKAGE), other)
+                code, _, _, _, run, sleep = self.run_gate(first_report=report)
+                self.assertNotEqual(code, 0)
+                run.assert_not_called()
+                sleep.assert_not_called()
 
     def test_retry_checks_same_markdown_as_initial_action_and_retains_both_reports(self):
         code, first, second, final, run, sleep = self.run_gate()
