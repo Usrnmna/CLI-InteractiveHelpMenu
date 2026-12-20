@@ -16,7 +16,7 @@ Press **Alt-H** in an unfinished Bash or Zsh command to find a flag, check what 
 
 ### Install for the current user
 
-From the checkout you want to install, run the following as your own user. A new interactive Bash session picks up the binding automatically. The second command enables it immediately in the current shell.
+From the checkout or extracted source archive you want to install, run the following as your own user. A new interactive Bash session picks up the binding automatically. The second command enables it immediately in the current shell.
 
 ```bash
 bash install.sh
@@ -27,7 +27,7 @@ To obtain the public checkout, use `git clone https://github.com/Usrnmna/CLI-Int
 
 **Linux Zsh users** can run `bash install.sh --shell zsh` from this checkout, then open a new interactive Zsh session. For one session, run `source "$PWD/zsh/interactive-help.zsh"` in Zsh. [Zsh setup and shortcut conflicts](docs/installation.md#linux-zsh)
 
-The [R3 local build of v0.7.0-alpha](docs/release-candidate.md#v070-alpha-local-candidate) includes Linux Zsh, [personal favourites](docs/usage.md#personal-favourites) and [optional recents](docs/usage.md#recent-options). Restart the shell after updating both the helper and widget. The earlier v0.6.0-alpha packages provide Bash integration.
+The [R4 local candidate for v0.7.0-alpha](docs/release-candidate.md#v070-alpha-local-candidate) includes Linux Zsh, [personal favourites](docs/usage.md#personal-favourites) and [optional recents](docs/usage.md#recent-options). Restart the shell after updating both the helper and widget. The [published v0.6.0-alpha packages](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha) support Bash. See [changes since that release](CHANGELOG.md#version-070---alpha).
 
 ### Insert the first option
 
@@ -48,6 +48,7 @@ Linux, Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with standard-library `curse
 | Check shortcuts | **?** or **F1** | Open the [keyboard reference](docs/usage.md#keyboard-reference) for the current screen. During search use F1. Esc returns to the menu or search. |
 | Find an option or unit | **/**, type, **Enter** | Filter by spelling, description or value such as `KiB/s`. Move with ↑↓ to see [why each option matched](docs/usage.md#why-an-option-matched). |
 | [Jump to an exact result](docs/usage.md#jump-to-an-exact-result) | **e** after applying a filter | Highlight the literal flag or keyword without changing match order or inserting it. |
+| [Move between matching categories](docs/usage.md#move-between-matching-categories) | **n** or **Shift+N** in filtered Options | Skip empty categories in either direction. Stop at the first or last match without wrapping. |
 | Cancel a search | **Esc** while typing the filter | Return to the previous filter, selection and reading position. Press **Esc** again to return to the shell. |
 | [Save or revisit a favourite](docs/usage.md#personal-favourites) | **f** or **Shift+F** | Check **Saved** or **Unsaved** above the footer. Save or remove the option, or open this command’s list. Enter jumps to the option for review. |
 | Read the selected option | **Shift+D** | Cycle Simple → Detailed → Expanded while keeping the same selection and filter. |
@@ -58,11 +59,11 @@ Linux, Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with standard-library `curse
 
 Press **s** to switch between names and all fields. After applying a search, press **&** to [narrow the results with a second phrase](docs/usage.md#narrow-a-search). In **F** or **R**, **/** starts with spellings and **s** includes descriptions and units. In an unfiltered **F** list, press **T** to preview a favourite at the top, then Enter to [save its position](docs/usage.md#reorder-favourites).
 
-In the current checkout, long searches keep the last typed characters visible. In Options, use **n** or **Shift+N** to [move between matching categories](docs/usage.md#move-between-matching-categories). In `git log`, **r** also links opposing mailmap options. These additions follow the R3 local build.
+Long searches show the end of the phrase being edited. Hidden text still counts toward the match. While editing, printable shortcuts such as **n** enter text.
 
-[Recent options](docs/usage.md#recent-options) are off by default. Set `export CLI_HELP_RECENT_OPTIONS=1` to keep up to 20 distinct spellings per bundled command. Favourites and recents are separate local plaintext lists. [Check privacy settings or clear entries](docs/usage.md#inspect-or-clear-saved-options) independently. Updated Bash and Zsh widgets send the pending line through a [one-use pipe](docs/runtime-architecture.md#1-one-alt-h-request).
+[Recent options](docs/usage.md#recent-options) are off by default. Set `export CLI_HELP_RECENT_OPTIONS=1` to keep up to 20 distinct spellings per bundled command and 1,000 overall. Favourites and recents are separate local plaintext lists. [Check privacy settings or clear entries](docs/usage.md#inspect-or-clear-saved-options) independently. Updated Bash and Zsh widgets send the pending line through a [one-use pipe](docs/runtime-architecture.md#1-one-alt-h-request).
 
-[Git option controls](docs/usage.md#git-option-controls) can take you to a prerequisite with **r**. In `git log`, press **v** on `--pretty` for a layout or on `--color` for a color mode. The chooser flags later color overrides. Press **x** to mark supported switches. Press **Shift+X** to review the exact text and **Enter** to apply it once.
+[Git option controls](docs/usage.md#git-option-controls) can take you to a prerequisite with **r**. In `git log`, press **v** on `--pretty` for a layout or on `--color` for a color mode. The chooser flags later color overrides. Use **r** to compare opposite mailmap settings. Details shows which takes precedence when the argument boundaries are clear. Press **x** to mark supported switches. Press **Shift+X** to review the exact text and **Enter** to apply it once.
 
 ### Read the value before you insert it
 

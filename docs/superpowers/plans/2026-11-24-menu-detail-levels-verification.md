@@ -1,36 +1,36 @@
 # Rendered terminal verification
 
-Captured from the Bash shortcut in a private tmux session. Each frame shows the same FFmpeg option, `-b:v BITRATE`, in the Stream codecs category. Blank lines are terminal rows. On November 25, 2026, a fresh local `0.4.0-alpha` build reproduced every displayed row in all six frames using its unpacked Bash adapter and runtime.
+The R4 replay uses the runtime at `3127347` and a private Bash/tmux session. With `ffmpeg ` pending, press Alt-H, Right and Down four times to highlight `-b:v BITRATE`. Press Shift+D twice to compare the three levels. Escape restores the original command and cursor. These are actual terminal rows, including blank rows. [Side-by-side comparison](2026-11-24-menu-detail-levels-preview.png)
 
 <a id="simple-80x24"></a>
 
 ## 80 × 24 · Simple
 
 ```text
-Interactive help | ffmpeg                                Simple   D change view
+Interactive help | ffmpeg                          Simple   Shift+D change view
 Category 2/42 | Stream codecs
-Filter:
-CATEGORIES              │ OPTIONS *                                        5/10
-  Files and selection   │ -b:v/-b:a: bare N in bits/second (bps)
-> Stream codecs         │   -c:v CODEC             Choose the codec for video …
-  Help and components   │
-  Formats and mapping   │   -c:a CODEC             Choose the codec for audio …
-  Seeking and timestamps│
-  Rates & limits        │   -c:v:0 CODEC           Choose the codec for the fi…
-  Filters and bitstreams│
-  Video and frame timing│   -c:a:0 CODEC           Choose the codec for the fi…
-  Audio and subtitles   │
-  Encoding and hardware │ > -b:v BITRATE           Set video bitrate
-  Progress & logs       │
-  Alternate spellings   │   -b:a BITRATE           Set audio bitrate
-  Inverse switches      │
-  Codec parameters      │   -filter:v FILTERGRAPH  Filter video before encoding
-  Container I/O         │
-  Video scaler          │   -filter:a FILTERGRAPH  Filter audio before encoding
-  Audio resampler       │
-  Video codecs A–F      │   -vn                    Exclude video from an input…
-up/down move  left/right category  tab focus  / search
-enter insert  esc cancel
+
+CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5/10
+                        │ -b:v/-b:a: bare N in bits/second (bps)
+  Files and selection   │   -c:v CODEC             Choose the codec for video …
+                        │
+> Stream codecs         │   -c:a CODEC             Choose the codec for audio …
+                        │
+  Help and components   │   -c:v:0 CODEC           Choose the codec for the fi…
+                        │
+  Formats and mapping   │   -c:a:0 CODEC           Choose the codec for the fi…
+                        │
+  Seek & time           │ > -b:v BITRATE           Set video bitrate
+                        │
+  Rates & limits        │   -b:a BITRATE           Set audio bitrate
+                        │
+  Stream filters        │   -filter:v FILTERGRAPH  Filter video before encoding
+                        │
+  Frame timing          │   -filter:a FILTERGRAPH  Filter audio before encoding
+                        │
+  Audio and subtitles   │   -vn                    Exclude video from an input…
+Unsaved · f save  F favourites
+↑↓ move   enter insert   esc cancel   ←→ category   / search             ? keys
 ```
 
 <a id="detailed-80x24"></a>
@@ -38,30 +38,30 @@ enter insert  esc cancel
 ## 80 × 24 · Detailed
 
 ```text
-Interactive help | ffmpeg                              Detailed   D change view
+Interactive help | ffmpeg                        Detailed   Shift+D change view
 Category 2/42 | Stream codecs
-Filter:
-CATEGORIES              │ OPTIONS *                                        5/10
-  Files and selection   │ -b:v/-b:a: bare N in bits/second (bps)
-> Stream codecs         │   -c:a CODEC             Choose the codec for audio …
-  Help and components   │
-  Formats and mapping   │   -c:v:0 CODEC           Choose the codec for the fi…
-  Seeking and timestamps│
-  Rates & limits        │   -c:a:0 CODEC           Choose the codec for the fi…
-  Filters and bitstreams│
-  Video and frame timing│ > -b:v BITRATE           Set video bitrate
-  Audio and subtitles   │
-  Encoding and hardware │   -b:a BITRATE           Set audio bitrate
-  Progress & logs       │
-  Alternate spellings   │   -filter:v FILTERGRAPH  Filter video before encoding
-  Inverse switches      │
-  Codec parameters      │   -filter:a FILTERGRAPH  Filter audio before encoding
-  Container I/O         │
+
+CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5/10
+                        │ -b:v/-b:a: bare N in bits/second (bps)
+  Files and selection   │   -c:a CODEC             Choose the codec for audio …
+                        │
+> Stream codecs         │   -c:v:0 CODEC           Choose the codec for the fi…
+                        │
+  Help and components   │   -c:a:0 CODEC           Choose the codec for the fi…
+                        │
+  Formats and mapping   │ > -b:v BITRATE           Set video bitrate
+                        │
+  Seek & time           │   -b:a BITRATE           Set audio bitrate
+                        │
+  Rates & limits        │   -filter:v FILTERGRAPH  Filter video before encoding
+                        │
+  Stream filters        │   -filter:a FILTERGRAPH  Filter audio before encoding
 -b:v BITRATE ─────────────────────────────────────────────────────────────────
 Use 2M for 2,000,000 bits/s.
+
 Enter the number and suffix without /s.
-up/down move  left/right category  tab focus  / search
-enter insert  esc cancel
+Unsaved · f save  F favourites
+↑↓ move   enter insert   esc cancel   ←→ category   / search             ? keys
 ```
 
 <a id="expanded-80x24"></a>
@@ -69,20 +69,21 @@ enter insert  esc cancel
 ## 80 × 24 · Expanded
 
 ```text
-Interactive help | ffmpeg                              Expanded   D change view
+Interactive help | ffmpeg                        Expanded   Shift+D change view
 Category 2/42 | Stream codecs
-Filter:
-CATEGORIES              │ OPTIONS *                                        5/10
-  Files and selection   │ -b:v/-b:a: bare N in bits/second (bps)
-> Stream codecs         │   -c:a:0 CODEC           Choose the codec for the fi…
-  Help and components   │
-  Formats and mapping   │ > -b:v BITRATE           Set video bitrate
-  Seeking and timestamps│
-  Rates & limits        │   -b:a BITRATE           Set audio bitrate
--b:v BITRATE ──────────────────────────────────────────────────── Lines 1–11/29
+
+CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5/10
+                        │ -b:v/-b:a: bare N in bits/second (bps)
+  Files and selection   │   -c:a:0 CODEC           Choose the codec for the fi…
+                        │
+> Stream codecs         │ > -b:v BITRATE           Set video bitrate
+                        │
+  Help and components   │   -b:a BITRATE           Set audio bitrate
+-b:v BITRATE ──────────────────────────────────────────────────── Lines 1–11/37
 Use 2M for 2,000,000 bits/s.
 Input             Result (bps)
 N                 N
+  N: Numeric target bitrate in bits/second; encoder constraints apply
 NK or Nk          N × 1,000
 NM                N × 1,000,000
 NG                N × 1,000,000,000
@@ -90,9 +91,8 @@ NKi               N × 1,024
 NMi               N × 1,048,576
 NGi               N × 1,073,741,824
 NB                N × 8
-NKB or NkB        N × 8,000
-up/down move  left/right category  tab focus  / search
-enter insert  esc cancel  [/] scroll details
+Unsaved · f save  F favourites
+↑↓ move   enter insert   esc cancel   Space next   ←→ category           ? keys
 ```
 
 <a id="simple-60x16"></a>
@@ -100,22 +100,22 @@ enter insert  esc cancel  [/] scroll details
 ## 60 × 16 · Simple
 
 ```text
-Interactive help | ffmpeg            Simple   D change view
+Interactive help | ffmpeg      Simple   Shift+D change view
 Category 2/42 | Stream codecs
-Filter:
-CATEGORIES        │ OPTIONS *                          5/10
-  File selection  │ -b:v/-b:a: bare N in bits/second (bps)
-> Stream codecs   │   -c:v:0 CODEC     Choose the codec fo…
-  Help & parts    │
-  Formats & maps  │   -c:a:0 CODEC     Choose the codec fo…
-  Seek & time     │
-  Rates & limits  │ > -b:v BITRATE     Set video bitrate
-  Stream filters  │
-  Frame timing    │   -b:a BITRATE     Set audio bitrate
-  Audio & subs    │
-  Encoding & HW   │   -filter:v FILT…  Filter video before…
-up/down move  left/right category  tab focus  / search
-enter insert  esc cancel
+
+CATEGORIES ━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━ 5/10
+                  │ -b:v/-b:a: bare N in bits/second (bps)
+  File selection  │   -c:v:0 CODEC     Choose the codec fo…
+                  │
+> Stream codecs   │   -c:a:0 CODEC     Choose the codec fo…
+                  │
+  Help & parts    │ > -b:v BITRATE     Set video bitrate
+                  │
+  Formats & maps  │   -b:a BITRATE     Set audio bitrate
+                  │
+  Seek & time     │   -filter:v FILT…  Filter video before…
+Unsaved · f save  F favourites
+↑↓ move   enter insert   esc cancel   ←→ category    ? keys
 ```
 
 <a id="detailed-60x16"></a>
@@ -123,22 +123,22 @@ enter insert  esc cancel
 ## 60 × 16 · Detailed
 
 ```text
-Interactive help | ffmpeg          Detailed   D change view
+Interactive help | ffmpeg    Detailed   Shift+D change view
 Category 2/42 | Stream codecs
-Filter:
-CATEGORIES        │ OPTIONS *                          5/10
-  File selection  │ -b:v/-b:a: bare N in bits/second (bps)
-> Stream codecs   │   -c:a:0 CODEC     Choose the codec fo…
-  Help & parts    │
-  Formats & maps  │ > -b:v BITRATE     Set video bitrate
-  Seek & time     │
-  Rates & limits  │   -b:a BITRATE     Set audio bitrate
-  Stream filters  │
+
+CATEGORIES ━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━ 5/10
+                  │ -b:v/-b:a: bare N in bits/second (bps)
+  File selection  │   -c:a:0 CODEC     Choose the codec fo…
+                  │
+> Stream codecs   │ > -b:v BITRATE     Set video bitrate
+                  │
+  Help & parts    │   -b:a BITRATE     Set audio bitrate
 -b:v BITRATE ─────────────────────────────────────────────
 Use 2M for 2,000,000 bits/s.
+
 Enter the number and suffix without /s.
-up/down move  left/right category  tab focus  / search
-enter insert  esc cancel
+Unsaved · f save  F favourites
+↑↓ move   enter insert   esc cancel   ←→ category    ? keys
 ```
 
 <a id="expanded-60x16"></a>
@@ -146,22 +146,22 @@ enter insert  esc cancel
 ## 60 × 16 · Expanded
 
 ```text
-Interactive help | ffmpeg          Expanded   D change view
+Interactive help | ffmpeg    Expanded   Shift+D change view
 Category 2/42 | Stream codecs
-Filter:
-CATEGORIES        │ OPTIONS *                          5/10
-  File selection  │ -b:v/-b:a: bare N in bits/second (bps)
-> Stream codecs   │ > -b:v BITRATE     Set video bitrate
-  Help & parts    │   -b:a BITRATE     Set audio bitrate
--b:v BITRATE ───────────────────────────────── Lines 1–6/34
+
+CATEGORIES ━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━ 5/10
+                  │ -b:v/-b:a: bare N in bits/second (bps)
+  File selection  │ > -b:v BITRATE     Set video bitrate
+                  │
+> Stream codecs   │   -b:a BITRATE     Set audio bitrate
+-b:v BITRATE ───────────────────────────────── Lines 1–5/43
 Use 2M for 2,000,000 bits/s.
 Input             Result (bps)
 N                 N
-NK or Nk          N × 1,000
-NM                N × 1,000,000
-NG                N × 1,000,000,000
-up/down move  left/right category  tab focus  / search
-enter insert  esc cancel  [/] scroll details
+  N: Numeric target bitrate in bits/second; encoder
+  constraints apply
+Unsaved · f save  F favourites
+↑↓ move   enter insert   esc cancel   Space next     ? keys
 ```
 
 ## Category titles and controls
@@ -182,6 +182,8 @@ Counts describe the captured FFmpeg selection. They change with selected content
 wrapping, and the space required by shared guidance.
 
 ## Color and performance checks
+
+The measurements and regression results below belong to the original November 2026 review. The refreshed screens above use the R4 runtime.
 
 In tmux, the same unselected ls flag produced ANSI cyan with a reported black
 background and ANSI blue with a reported light background. The captured screens

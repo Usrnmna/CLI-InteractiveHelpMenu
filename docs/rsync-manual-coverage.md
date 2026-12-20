@@ -262,7 +262,7 @@ The mode column describes the initiating process. A client connecting to a modul
 
 ## Packaged observations
 
-The Resolute sandbox used the host's packaged executable. The two prebuilt Noble images omit rsync. Each received the same Ubuntu amd64 executable and Noble shared libraries in its disposable snapshot. The rsync package SHA-256 was `8f952895697d19a6f1caa71f17c7d4e8c1f1fb485eb824ffe3e4c77dd587b338`. Package hashes were checked against the Ubuntu archive index before extraction. No installation or daemon startup was needed. [Noble package archive](https://archive.ubuntu.com/ubuntu/pool/main/r/rsync/)
+The Resolute sandbox used the host's packaged executable. The two prebuilt Noble images omit rsync. Each received the same Ubuntu amd64 executable and Noble shared libraries in its disposable snapshot. The rsync package SHA-256 was `8f952895697d19a6f1caa71f17c7d4e8c1f1fb485eb824ffe3e4c77dd587b338`. Package hashes were checked against the Ubuntu archive index before extraction. No installation or daemon startup was needed. [Noble rsync package](https://packages.ubuntu.com/noble/rsync)
 
 Unmodified standard output from `LC_ALL=C rsync --help` and `LC_ALL=C rsync --daemon --help` is preserved separately for each release. Both Noble targets produced byte-identical captures. The older three-row discovery fixture is representative input for the discovery parser. [Noble client](../tests/fixtures/rsync/noble-client.txt) · [Noble daemon](../tests/fixtures/rsync/noble-daemon.txt) · [Resolute client](../tests/fixtures/rsync/resolute-client.txt) · [Resolute daemon](../tests/fixtures/rsync/resolute-daemon.txt) · [Discovery fixture](../tests/fixtures/help/rsync.txt)
 

@@ -21,7 +21,7 @@ A one-character dot acted as a regular expression on Noble and a literal on the 
 
 ## Observed fzf behavior
 
-The packaged fzf 0.44.1 and 0.67.0 executables ran in offline sandboxes against fixed, disposable input. Interactive fixtures used private tmux sockets and a preview that only printed a field. [Ubuntu package archive](https://archive.ubuntu.com/ubuntu/pool/universe/f/fzf/)
+The packaged fzf 0.44.1 and 0.67.0 executables ran in offline sandboxes against fixed, disposable input. Interactive fixtures used private tmux sockets and a preview that only printed a field. [Noble fzf package](https://packages.ubuntu.com/noble/fzf) · [Resolute fzf package](https://packages.ubuntu.com/resolute/fzf)
 
 | Fixture | Observed result |
 | --- | --- |

@@ -7,8 +7,10 @@ Link a related issue when available. Use synthetic arguments in examples. -->
 
 <!-- List commands actually run and their results. Distinguish fixtures, live
 fixed help/version probes, rendered terminal checks, package checks, and hosted CI.
-For terminal changes, cover visible cells, cursor, and relevant resize/scrollback
-behavior. For compatibility changes, identify the implementation/version, driver
+For terminal changes, cover Bash Readline and Linux Zsh ZLE, visible cells, cursor,
+cancellation, relevant resize/scrollback and preservation of pending arguments.
+For saved options, verify recents off and opt-in, independent lists, no shell
+history access, and no raw option data in diagnostics or packages. For compatibility changes, identify the implementation/version, driver
 activation, and insertion boundaries. Configuration changes need ignore/attribute
 checks and workflow lint when applicable. See the contribution and development
 guides for focused checks. For an impacted sandbox run, give the target,
@@ -35,7 +37,8 @@ checksum evidence; local preparation does not establish publication. -->
 
 <!-- For Ubuntu coverage, identify the affected image, provider revision,
 invocation and argument boundary. For candidate verification, link the frozen
-source, reproducibility result and per-target outcomes for the same packages. -->
+source, both builds, all eleven digests, exact-package outcomes and skip reasons
+per target. Check installed Bash and Zsh and the pinned historical upgrade. -->
 
 <!-- Before submitting, inspect the diff for credentials, private paths, complete
 pending buffers, raw captures, tool homes, staging files, and recovery backups.

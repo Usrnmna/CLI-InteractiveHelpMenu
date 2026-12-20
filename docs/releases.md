@@ -6,11 +6,11 @@ See [version numbering and planned releases](versioning.md) when choosing the ne
 
 ## Version 0.7.0 - Alpha
 
-The R3 local build adds search refinement, favourite ordering, optional recent choices and a private request pipe to the original candidate’s Linux Zsh and Bash editing support. Bash and the split layout remain the defaults. The filenames and commands below refer to the local candidate. [Candidate notes](release-notes-v0.7.0-alpha.md) · [Verification procedure](release-candidate.md#v070-alpha-local-candidate)
+The R4 candidate adds Linux Zsh, saved options, opt-in recents, two-phrase filtering, jumps between matching categories and Git edit review to the [published Bash release](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha). Bash and split view remain the defaults. The package examples use the local R4 files. [Changes since v0.6](../CHANGELOG.md#version-070---alpha) · [Candidate notes](release-notes-v0.7.0-alpha.md) · [Verification](release-candidate.md#v070-alpha-local-candidate)
 
 ## Version 0.6.0 - Alpha
 
-The local navigation release includes the opt-in narrow layout, keyboard scrolling preview, resize-aware Details and edition-specific APT option explanations. The packaged documentation includes all five Bash recordings. [Release notes](release-notes-v0.6.0-alpha.md) · [Candidate verification](release-candidate.md#v060-alpha-local-candidate)
+The published navigation release includes the opt-in narrow layout, keyboard scrolling preview, resize-aware Details and edition-specific APT option explanations. The packaged documentation includes all five Bash recordings. [Release notes](release-notes-v0.6.0-alpha.md) · [Candidate verification](release-candidate.md#v060-alpha-local-candidate)
 
 ## Version 0.5.0 - Alpha
 
@@ -37,7 +37,7 @@ checksums. Source hashes identify inputs; checksums do not authenticate a publis
 The [GitHub updater](github-updates.md) uses version ordering and never treats
 different contents at an equal version as an upgrade.
 
-The Linux installer requires Bash 4.4+. Interactive use requires Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with `curses` and a UTF-8 terminal. See [Zsh setup](installation.md#linux-zsh).
+The Linux installer requires Bash 4.4+. Interactive use requires Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with `curses` and a UTF-8 terminal of at least 60×16 cells. See [Zsh setup](installation.md#linux-zsh).
 The native launcher targets Linux x86_64. Its libc requirement depends on the build environment. The launcher forwards
 literal arguments to the adjacent Python or Bash runtime; it does not embed
 Python and is not a Windows executable. Other Linux architectures can use the
@@ -148,7 +148,7 @@ compiler executable; compiler command strings are not interpreted. The builder
 refuses an existing output directory or output beneath a maintained source
 directory. It excludes reserved private/generated names, credential/tool homes,
 recovery state, reports, Python caches, previous releases, and build outputs.
-Both the builder and Git ignore rules exclude `favourites.json`,
+Both the builder and Git ignore rules exclude raw `.cast` recordings, named scenario workspaces, Zsh history and completion caches, `favourites.json`,
 `recent-options.json`, `.favourites.json-*` and `.recent-options.json-*` at
 any depth. These rules match filenames. Renamed data still requires review.
 The builder records `.sh` files, the launcher and the two directly invoked

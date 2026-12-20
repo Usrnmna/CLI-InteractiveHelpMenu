@@ -1,7 +1,8 @@
 # Maintain CI action pins and the optional documentation-media dependencies.
 # The application runtime uses only the Python standard library.
 # Ubuntu reference editions track the audited package revisions in the coverage
-# ledgers. The tools/ group below supplies the checkout screenshot recorder.
+# ledgers. /tools/requirements-media.txt supplies both terminal recorders.
+# Keep optional recorder dependencies separate from workflow action pins.
 # Third-party compatibility tools are isolated local test installations, not
 # runtime dependencies; their observed versions belong in validation evidence.
 version: 2

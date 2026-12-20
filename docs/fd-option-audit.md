@@ -21,7 +21,7 @@ The `fd-find` package supplied `fdfind(1)` on Ubuntu. The separate `fd(1)` page 
 
 ## Behavior observed on disposable trees
 
-Tests unpacked the corresponding Ubuntu amd64 package into offline scratch space and ran its `fdfind` executable. Fixtures included an initialized Git repository, separate Git and fd ignore files, hidden paths, mixed-case extensions, a directory ending in `.TXT`, a symlink, an executable and a filename containing a newline. [Ubuntu package archive](https://archive.ubuntu.com/ubuntu/pool/universe/r/rust-fd-find/)
+Tests unpacked the corresponding Ubuntu amd64 package into offline scratch space and ran its `fdfind` executable. Fixtures included an initialized Git repository, separate Git and fd ignore files, hidden paths, mixed-case extensions, a directory ending in `.TXT`, a symlink, an executable and a filename containing a newline. [Noble fd-find package](https://packages.ubuntu.com/noble/fd-find) · [Resolute fd-find package](https://packages.ubuntu.com/resolute/fd-find)
 
 | Fixture | Ubuntu 24.04 · fdfind 9.0.0 | Ubuntu 26.04 · fdfind 10.3.0 |
 | --- | --- | --- |

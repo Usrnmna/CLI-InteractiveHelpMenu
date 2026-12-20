@@ -21,7 +21,7 @@ The quoted output template `'-o*'` worked across the audited editions. Upstream 
 
 ## Behavior observed on disposable archives
 
-Real Ubuntu package binaries ran against a generated ZIP containing `sub/file.txt` in a private offline sandbox. The tests exercised both `7z` and `7zz` at **23.01** on Ubuntu 24.04 and **26.00** on Ubuntu 26.04. The [Ubuntu packages](https://archive.ubuntu.com/ubuntu/pool/universe/7/7zip/) were unpacked into scratch space.
+Real Ubuntu package binaries ran against a generated ZIP containing `sub/file.txt` in a private offline sandbox. The tests exercised both `7z` and `7zz` at **23.01** on Ubuntu 24.04 and **26.00** on Ubuntu 26.04. The [Noble package](https://packages.ubuntu.com/noble/7zip) and [Resolute package](https://packages.ubuntu.com/resolute/7zip) were unpacked into scratch space.
 
 | Check | Result on all four executable/version combinations |
 | --- | --- |

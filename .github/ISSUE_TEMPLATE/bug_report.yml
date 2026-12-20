@@ -7,14 +7,15 @@ body:
       value: |
         Reports should use synthetic filenames, hosts, and argument values.
         Credentials, private paths, full command history, and unredacted buffers
-        or probe output must be omitted. Diagnostic reports can contain local
-        configuration paths; review and redact those paths before sharing.
+        or probe output must be omitted. Keep favourites and recent lists private.
+        Review diagnostic reports and redact local paths before sharing.
   - type: dropdown
     id: area
     attributes:
       label: Affected area
       options:
         - Browser controls, display, or responsiveness
+        - Favourites, recent options, or privacy controls
         - Command recognition or option insertion
         - Help discovery or compatibility
         - Ubuntu package reference, APT, dpkg, or Bash builtin
@@ -36,21 +37,21 @@ body:
     id: package
     attributes:
       label: Package or local candidate
-      description: For packaging or update problems, identify source/native/installer format, artifact name, checksum result, source-manifest agreement, and install/update/review exit status. Omit private paths, raw manifests, receipts, and backup contents.
+      description: For packaging or update problems, identify source/native/installer format, artifact name, checksum result, source-manifest agreement, and install/update/review exit status. For same-version builds, include the SHA-256 of BUILD-INFO.json. Omit private paths, raw manifests, receipts, and backup contents.
     validations:
       required: false
   - type: textarea
     id: environment
     attributes:
       label: Environment
-      description: Include Linux distribution or WSL, Bash and Python versions, terminal emulator, TERM, tmux version, Readline editing mode/keymap, and any CLI_HELP_ESCAPE_DELAY override when relevant. Omit private paths.
+      description: Include Linux distribution or WSL, Bash or Zsh version, Python version, terminal size and emulator, TERM, tmux version, Readline or ZLE keymap, and relevant shortcut or narrow layout overrides. Omit private paths.
     validations:
       required: true
   - type: textarea
     id: configuration
     attributes:
       label: Driver and profile setup
-      description: Give the discovery mode and driver selection. For Ubuntu help, include the image or edition, public executable path or builtin spelling, package revision and any usage message. Omit private paths and configuration contents.
+      description: Give the discovery mode, driver selection and whether recents were enabled, where relevant. For Ubuntu help, include the image or edition, public executable path or builtin spelling, package revision and any usage message. Omit private paths and configuration contents.
     validations:
       required: false
   - type: textarea

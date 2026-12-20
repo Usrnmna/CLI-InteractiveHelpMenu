@@ -4,7 +4,7 @@
 
 The [five Bash scenario demos](../menu-demo-storyboards.md) show APT, Bash, Git, rsync and FFmpeg across five terminal sizes. The rsync animation includes the two-second pause before a clipped summary starts scrolling.
 
-The seven screenshots show the original v0.7.0-alpha candidate checkout on Ubuntu 26.04.1. The animation includes the later [search controls](../usage.md#narrow-a-search) included in the R3 build. The older scenario recordings still illustrate navigation and the resulting edits. Their keyboard guide, narrow headers and action hints predate this candidate. The images contain the terminal’s actual text, highlights and cursor. Each caption describes the action at that point. See the [menu measurements](../menu-cost-measurements.md) for timings.
+The R4 gallery shows the terminal output of the runtime at `3127347`. It includes the [search controls](../usage.md#narrow-a-search), favourite actions, keyboard guide, [five recorded scenarios](../menu-demo-storyboards.md), [resize examples](../terminal-resize-results.md) and [six FFmpeg views](../superpowers/plans/2026-11-24-menu-detail-levels-verification.md). The Ubuntu coverage chart uses the separate image census.
 
 | Asset | What it shows |
 | --- | --- |
@@ -58,24 +58,9 @@ For an unpacked candidate, pass its runtime root with `--runtime-root`. Omit `--
 
 ## Capture evidence
 
-The U8–U10 refresh changed only the fourth frame of the main animation. The
-second keyboard reference page now shows `s` and `&`. Two independent captures
-produced identical files. The other 25 decoded frames, all frame durations and
-the five regenerated PNGs matched the preceding capture. The separate Ubuntu
-and historical scenario captures were outside this refresh.
+The R4 replay used Ubuntu 26.04.1, Bash 5.3.9, tmux 3.6, Python 3.14.4, Pillow 13.0.0, pyte 0.8.2 and wcwidth 0.9.2. The seven README and Ubuntu stills and the 26-frame animation matched the previous files byte for byte. The recorder regenerated all 30 scenario stills and the 15-frame bandwidth demonstration. The resize examples and six-view comparison use the same browser, including the compact 60-column title and restored reading position. The historical comparison with repeated zero rules was retired.
 
-The [Git controls](../usage.md#git-option-controls) refresh changed five
-worktree screenshots. The recorder checks the missing prerequisite, jumps
-with `r`, verifies the Readline edit and checks the updated status on reopening.
-The expiration and final command frames remained byte-identical.
-
-The U3 refresh updated the four narrow rsync stills and the 15-frame bandwidth animation. The other 26 scenario PNGs were byte-identical. The [layout comparison](../terminal-resize-review.md#u3-narrow-navigation-comparison) uses separate Bash/tmux captures from the development checkout. The version label still identifies the preceding release.
-
-The December 17 U2 refresh added a four-second keyboard reference frame to the main animation. The recorder checks that closing the guide restores the previous cells. Updated footers show the guide key in five main screenshots, 24 scenario screenshots and both animations. The other eight PNGs matched their preceding captures byte for byte. Local recordings, decoded frame checks and timing evidence are under `tests/reports/u2-VpNG4sS2/`.
-
-The December 17 U1 refresh changed three filtered frames in the animation. The other 18 decoded frames remained pixel-identical. The 1148×702 dimensions and 40.5-second duration are unchanged. A second capture reproduced the updated frames and timings. The [scenario gallery](../menu-demo-storyboards.md) also includes six refreshed APT and Git screenshots. Local recordings and comparisons are under `tests/reports/u1-rYWMu4RB/`.
-
-The November 27 navigation candidate recording used Bash 5.3.9, APT 3.2.1ubuntu0.1, Python 3.14.4, Pillow 13.0.0, pyte 0.8.2 and wcwidth 0.9.2. The recorder identified 225 source files, including the two Ubuntu reference editions. The seven PNGs and 21 animation frames were inspected. Raw recordings, displayed cells, input positions, and source and image digests are retained locally under `tests/reports/v060/gallery/`. The five scenario sessions add 30 PNGs and one timed GIF. Their original cells and animation timings are retained separately. [Scenario walkthroughs](../menu-demo-storyboards.md) · [Package verification](../release-candidate.md#v060-alpha-local-candidate)
+Raw sessions and local digests remain in `tests/reports/r4/`. The [capture program](../../tools/capture_readme_media.py) and [scenario recorder](../../tools/capture_scenario_demos.py) use synthetic pending commands. Their assertions cover the recorded terminal, cursor positions and input. Physical display and assistive-technology behavior remain unverified.
 
 ### November 25 historical capture
 

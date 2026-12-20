@@ -4,9 +4,19 @@
 
 These records describe specific revisions, fixtures and environments. The newest local audits appear first. Earlier results establish the scope checked at the time.
 
+## R4 candidate preparation
+
+The public v0.6.0-alpha tag pointed to `7b2b9c5`. All eleven local v0.6 files matched GitHub's asset digests. The 26-file change from `733fba6` through `3127347` matched the development patch byte for byte. R4 keeps those runtime, shell, profile and benchmark inputs. The [P5 and traversal measurements](menu-cost-measurements.md#p5-filtered-rows-within-a-frame) therefore apply without a new timing experiment.
+
+The initial focused suite passed 133 tests on each target. Repository policy checks then exposed raw casts, Zsh state and temporary recorder and test directories under maintained paths. Git and the builder now exclude them. The CI change invalidated one reviewed workflow fingerprint. Reconciliation found the same 10,086 identities and no other source changes in the inventory. After updating that fingerprint, 50 focused host tests passed. Strict numerical coverage remained 4,426 of 4,426 with 93 warnings and 11 informational diagnostics. Both collections validated 76 profiles with 7 and 55 drivers respectively.
+
+The online documentation check found four unavailable Ubuntu archive listings and two retired binary URLs. The audit references now link to the package pages and the specific OpenSSL source revision. All ten replacement links passed with one request at a time per Ubuntu host.
+
+The [gallery replay](assets/README.md#capture-evidence) used synthetic commands. The redraw control still reproduces a stale suffix in plain Bash. [Ctrl-L recovery](terminal-resize-results.md#f-recovery) restored the visible line and preserved the editor state. See the [R4 handoff](release-candidate.md#v070-alpha-local-candidate) for the frozen build identity, exact-package results and publication limits.
+
 ## Search navigation and Git guidance
 
-This checkout starts at `733fba6`, after the [R3 package](release-candidate.md#v070-alpha-local-candidate).
+The changes at `3127347` started at `733fba6`, after the [R3 package](release-candidate.md#earlier-v070-alpha-builds).
 The unchanged host passed 115 focused checks. Regressions reproduced
 clipped query endings, missing category jumps and missing mailmap links.
 The [browser](../tests/test_menu_levels.py), [list](../tests/test_recent_options.py)
@@ -68,14 +78,7 @@ on Noble Python 3.12. The final Git test checks preservation of a real
 marked option during names-only category jumps. It passed with the
 corresponding FFmpeg traversal test on the host.
 
-The [full offline audit](development.md#prepared-offline-audits) uses
-ordinary development builds on `host`, `noble310` and `noble312`. The
-comparison baseline has 2,259 IDs per target. Check the same ordered
-outcomes and skip reasons for those IDs plus the 14 new tests. The
-local record in `tests/reports/u12/HANDOFF.md` holds the frozen snapshot
-identities, final suite timings, exit codes, skips and comparisons.
-The [qualified R3 build](release-candidate.md#v070-alpha-local-candidate)
-has a separate exact-package record.
+The development audit at `3127347` used ordinary temporary packages. It retained all 2,259 previous IDs with unchanged outcomes and added 14 passing cases. Across three targets, 6,814 passed and five skipped. Each target ran 2,273 cases. The local `tests/reports/u12/HANDOFF.md` records the environments, skip reasons and timings. [R3](release-candidate.md#earlier-v070-alpha-builds) and [R4](release-candidate.md#v070-alpha-local-candidate) have separate exact-package records.
 
 ## Editor and package verification
 
@@ -103,7 +106,7 @@ covered all 4,426 required numerical records after the Zsh fingerprint update.
 
 These focused checks preceded the final documentation and duplicate
 manifest test. For final build identity, ordered suite outcomes, timing,
-skips and installed upgrade evidence, consult the [R3 local handoff](release-candidate.md#v070-alpha-local-candidate).
+skips and installed upgrade evidence, consult the [R3 local handoff](release-candidate.md#earlier-v070-alpha-builds).
 The report lives outside packaged source to keep the verified artifacts reproducible.
 
 ## Search, ordering and privacy
@@ -313,7 +316,7 @@ The two reviewed runtime fingerprints changed for navigation and persistence. Ne
 
 ### Focused verification
 
-The [shared selection](milestone-checks.md#group-verification-by-changed-inputs) ran the same 237 IDs in order on all three targets with static Zsh 5.9. Each passed 236 and skipped the Windows-only probe. Host, Noble Python 3.10 and Noble Python 3.12 took 315.231, 323.180 and 312.611 seconds respectively. The [candidate record](release-candidate.md#v070-alpha-local-candidate) identifies the separate local handoff for the full offline matrix and installed packages.
+The [shared selection](milestone-checks.md#group-verification-by-changed-inputs) ran the same 237 IDs in order on all three targets with static Zsh 5.9. Each passed 236 and skipped the Windows-only probe. Host, Noble Python 3.10 and Noble Python 3.12 took 315.231, 323.180 and 312.611 seconds respectively. The [candidate record](release-candidate.md#earlier-v070-alpha-builds) identifies the separate local handoff for the full offline matrix and installed packages.
 
 ## Edit safeguards and shell integration
 

@@ -32,7 +32,7 @@ The audit distinguished an otherwise valid chain from depth handling during a ce
 
 ## Executable verification
 
-The Ubuntu 26.04 sandbox used its system OpenSSL 3.5.5. The two Noble images lack the CLI, so their disposable snapshots included OpenSSL 3.0.13 and its matching Ubuntu shared libraries extracted from the 24.04 packages. No packages were installed. Each target generated a short-lived certificate, disposable keys and a message file. TLS checks connected only to a private loopback server. [Noble CLI package](https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/openssl_3.0.13-0ubuntu3.16_amd64.deb) · [Noble libraries](https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl3t64_3.0.13-0ubuntu3.16_amd64.deb)
+The Ubuntu 26.04 sandbox used its system OpenSSL 3.5.5. The two Noble images lack the CLI, so their disposable snapshots included OpenSSL 3.0.13 and its matching Ubuntu shared libraries extracted from the 24.04 packages. No packages were installed. Each target generated a short-lived certificate, disposable keys and a message file. TLS checks connected only to a private loopback server. [Audited revision 3.0.13-0ubuntu3.16](https://launchpad.net/ubuntu/+source/openssl/3.0.13-0ubuntu3.16) · [Noble CLI package](https://packages.ubuntu.com/noble/openssl) · [Noble libraries](https://packages.ubuntu.com/noble/libssl3t64)
 
 | Fixture | Result on the three targets |
 | --- | --- |

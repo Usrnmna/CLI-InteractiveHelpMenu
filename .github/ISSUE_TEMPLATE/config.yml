@@ -7,6 +7,9 @@ contact_links:
   - name: Setup, usage, and compatibility documentation
     url: https://github.com/Usrnmna/CLI-InteractiveHelpMenu/blob/main/docs/README.md
     about: Browse installation instructions, supported command paths, and troubleshooting.
+  - name: Saved options and privacy
+    url: https://github.com/Usrnmna/CLI-InteractiveHelpMenu/blob/main/docs/usage.md#inspect-or-clear-saved-options
+    about: Check the recents setting and how to inspect or clear one list locally.
   - name: Browser controls and examples
     url: https://github.com/Usrnmna/CLI-InteractiveHelpMenu/blob/main/docs/usage.md#browser-controls
-    about: Check the detail levels, unit searches, focus markers and keyboard controls.
+    about: Check filter scope, matching categories, Git guidance, focus markers and keyboard controls.

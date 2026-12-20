@@ -20,6 +20,8 @@ htmlcov/
 # Raw media recordings, scene/cursor assertions, and replay reports belong in
 # tests/reports/; public documentation GIFs and PNGs under docs/assets/ stay tracked.
 **/tests/reports/
+# Raw terminal sessions can include prompt and command data.
+*.cast
 generated-help/
 .cache/
 # Protect known private homes in both root and nested isolated environments.
@@ -53,7 +55,13 @@ dist/
 .netrc
 .pypirc
 .bash_history
+.bash_history.*
 .zsh_history
+.zsh_history.*
+.zsh_history_new
+.zhistory
+.zcompdump*
+.zsh_sessions/
 cli-interactive-help-user/
 favourites.json
 recent-options.json
@@ -65,6 +73,13 @@ recent-options.json
 
 # Application/test sessions when TMPDIR points anywhere inside the checkout.
 cli-help-media-*/
+cli-help-aws-screen-*/
+cli-help-sanitizer-cache-*/
+menu-apt-*/
+menu-bash-*/
+menu-git-*/
+menu-rsync-*/
+menu-ffmpeg-*/
 cli-help-probe-*/
 cli-help-review-*/
 cli-help-screen-*/

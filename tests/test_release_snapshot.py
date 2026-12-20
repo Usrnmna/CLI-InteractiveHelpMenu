@@ -134,6 +134,8 @@ class ReleaseInventoryTests(unittest.TestCase):
 
     def test_private_nested_inputs_are_excluded_and_public_inputs_remain(self):
         private = {
+            "tools/home/.zsh_history.LOCK", "docs/demo.cast", "tools/home/.zcompdump-system-5.9",
+            "docs/menu-ffmpeg-session/buffer.txt", "tests/cli-help-aws-screen-session/private.txt",
             "zsh/.zsh_history", "tests/cli-interactive-help-user/favourites.json",
             "cli_help/.env", "cli_help/.env.local", "docs/.cache/private.md", "tools/.aws/credentials",
             "config/.ssh/id_ed25519", "tests/.venv/bin/private", "tests/reports/private.json",

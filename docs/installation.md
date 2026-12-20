@@ -3,18 +3,18 @@
 [Project overview](../README.md) · [Documentation index](README.md)
 
 The installer provides a per-user runtime copy and optional Bash or Zsh startup
-registration. Linux, Bash 4.4+, Python 3.10+ with `curses`, and a UTF-8 terminal
-are required. Run the scripts as the account that will use the browser, without
+registration. Linux, Bash 4.4+, Python 3.10+ with `curses` and a UTF-8 terminal
+of at least 60×16 cells are required. Linux Zsh integration requires Zsh 5.9+ with ZLE. Run the scripts as the account that will use the browser, without
 `sudo`. No packages are downloaded or installed by these scripts.
 Bash resize recovery also uses the standard Linux `stty` utility.
 
-When updating to the [R3 build](release-candidate.md#v070-alpha-local-candidate) or current source, install the helper and shell
-adapter together and start a fresh interactive shell. Already loaded widgets
-retain the older environment transport until reloaded. The new widgets
-require a helper that accepts [pipe requests](runtime-architecture.md#1-one-alt-h-request).
-Before a downgrade or uninstall, use the newer helper to [clear private
-lists](usage.md#inspect-or-clear-saved-options) if desired. Neither operation
-erases those files.
+## Upgrading to the R4 candidate
+
+Use the [verified installer procedure](releases.md#verify-and-install) from the selected R4 directory. Use `install` for a first installation and `update --prefix PATH` for an existing prefix. The [earlier local builds](release-candidate.md#earlier-v070-alpha-builds) have the same version and filenames. Compare `BUILD-INFO.json` and use the local installer for a same-version update. The GitHub updater only offers newer published versions.
+
+**Update the helper and shell adapter together, then start a new interactive shell.** A widget loaded from v0.6 or the first local v0.7 candidate still uses environment variables until reloaded. New widgets require a helper that accepts [pipe requests](runtime-architecture.md#1-one-alt-h-request). Reopen the shell before checking Alt-H. With `rsync --ar` pending, Escape should return to the same text and cursor.
+
+For a downgrade or removal, [clear private lists](usage.md#inspect-or-clear-saved-options) first if desired. Both operations preserve those files. Recent options stay off unless explicitly enabled.
 
 These procedures apply to the checkout and the [v0.7.0-alpha candidate](release-notes-v0.7.0-alpha.md). Linux Zsh and favourites require a newer build than v0.6.0-alpha. The installer copies the Noble and Resolute command references into `config/ubuntu-reference/` inside the prefix. Optional command packages remain a separate installation choice. [Ubuntu coverage](compatibility.md#ubuntu-default-coverage)
 

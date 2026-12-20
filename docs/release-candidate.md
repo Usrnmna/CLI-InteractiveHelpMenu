@@ -42,12 +42,22 @@ preserves the two directly invoked Python helpers in both archives. The
 
 ## v0.7.0-alpha local candidate
 
-Use `dist/candidate-v0.7.0-alpha-r3/` for the fresh first build and
-`dist/candidate-v0.7.0-alpha-r3-2/` for its independent rebuild. R3 retains
-the unpublished version in `VERSION`. Its [release notes](release-notes-v0.7.0-alpha.md)
-include the changes since R1. Distinguish these packages by manifest digest.
-The original build based on `e8a7756` and its `tests/reports/v070/HANDOFF.md`
-remain historical evidence only.
+**R4 is the selected local candidate.** The [release notes](release-notes-v0.7.0-alpha.md) and [changelog](../CHANGELOG.md#version-070---alpha) cover the complete change since the published v0.6.0-alpha commit `7b2b9c5`. R4 includes the [runtime at `3127347`](completed-development.md#after-the-r3-build), updated terminal captures, repository policies, package exclusions and release documentation. The unpublished version remains `0.7.0-alpha`. R4 is a local identifier only.
+
+| Purpose | Local path |
+| --- | --- |
+| Only proposed upload set | `dist/candidate-v0.7.0-alpha-r4/` |
+| Independent rebuild | `dist/candidate-v0.7.0-alpha-r4-2/` |
+| Frozen tree, patch, digest lists, test evidence and handoff | `tests/reports/r4/` |
+| Exact-package and installed-prefix results | `tests/reports/r4/HANDOFF.md` |
+
+Use the [verification procedure](#final-source-and-package-checks) and [exact-package runner](development.md#exact-package-inputs). The 2,273-case development baseline used temporary packages. R4 adds one repository policy regression for a total of 2,274 cases per target. Require all six mandatory candidate checks, identical retained results and accounted skips. The handoff is deliberately outside the hashed inputs so it can record final results and artifact hashes.
+
+Before tagging, match the proposed commit to the frozen tree, verify the first build against that commit and recheck all eleven files against the recorded digests. Confirm hosted checks and publication separately. [Maintainer actions](../ROADMAP.md#local-v070-alpha-candidate)
+
+### Earlier v0.7.0-alpha builds
+
+R1 in `dist/candidate-v0.7.0-alpha/` and R3 in `dist/candidate-v0.7.0-alpha-r3/` predate R4. Retain their independent rebuilds and the local records under `tests/reports/v070/` and `tests/reports/r3/`. All three candidates share version strings and filenames. Keep the directories separate.
 
 Commit `733fba6` matches the R3 tree `8c314f91016cb9d819456ddff489b14ca5b09cd3`.
 The source comparison passed for the first build and all eleven recorded
@@ -59,17 +69,11 @@ python3 -IB scripts/verify_release_source.py --ref 733fba6 dist/candidate-v0.7.0
 (cd dist/candidate-v0.7.0-alpha-r3 && sha256sum -c ../../tests/reports/r3/all-1.sha256)
 ```
 
-The [verification procedure](#final-source-and-package-checks) uses a frozen
-Git tree and the [exact-package runner](development.md#exact-package-inputs).
-Record the tree, toolchain, all eleven digests, per-target results, skips
-and installed upgrade checks in `tests/reports/r3/HANDOFF.md` outside the
-package. Use that local report to confirm which checks completed. Recheck
-the intended commit and artifacts before tagging. A local tree does not
-establish hosted CI, tag identity or publication.
+The original R3 verification, timing, skips and installed upgrade checks are recorded in `tests/reports/r3/HANDOFF.md`.
 
 ## v0.6.0-alpha local candidate
 
-The navigation candidate uses the working tree based on `e6dee01` and the version in `VERSION`. The first build is `dist/candidate-v0.6.0-alpha/`. The independent rebuild uses the sibling directory ending in `-2`. The eleven-file upload set comprises the installer, Linux bundle, source archive, native launcher, build manifest, five individual checksums and the aggregate checksum. The manifest identifies the packaged bytes, including the README, terminal snapshots and the five scenario demos. Before tagging, compare the planned commit's packaged source contents to that manifest.
+The navigation candidate used the working tree based on `e6dee01` and the version in `VERSION`. The first build is `dist/candidate-v0.6.0-alpha/`. The independent rebuild uses the sibling directory ending in `-2`. The eleven-file upload set comprises the installer, Linux bundle, source archive, native launcher, build manifest, five individual checksums and the aggregate checksum. The manifest identifies the packaged bytes, including the README, terminal snapshots and the five scenario demos. Before tagging, compare the planned commit's packaged source contents to that manifest.
 
 The local verification record is `tests/reports/v060/HANDOFF.md`. It identifies the frozen snapshot, byte comparisons, target-specific fixtures and exact-package test results. The historical matrix below belongs to the Ubuntu coverage release. [Release notes](release-notes-v0.6.0-alpha.md) · [Installation and archive formats](releases.md#version-060---alpha) · [Scenario gallery](menu-demo-storyboards.md)
 
@@ -95,21 +99,21 @@ All 2,066 normalized test IDs and outcomes matched across the three targets. The
 
 ### Files for the existing GitHub prerelease
 
-The complete upload set comes from the first build. The directory is `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/`. The independent rebuild is its `-2` sibling. GitHub asset comparisons below use the digest and byte length returned by the release API.
+The complete upload set comes from the first build. The directory is `dist/v0.5.0-alpha-9274a1a/`. The independent rebuild is its `-2` sibling. GitHub asset comparisons below use the digest and byte length returned by the release API.
 
-| Absolute file path | Bytes | SHA-256 | Existing asset |
+| Path from repository root | Bytes | SHA-256 | Existing asset |
 | --- | ---: | --- | --- |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/BUILD-INFO.json` | 129,475 | `ec72a16b6fdfd16e8c72bd7c449ee67eeba2d7425750e2f7efd6c8f57c96d510` | Replace |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/BUILD-INFO.json.checksum` | 82 | `46393731146c0e0ca0304fdc6f580f5ed7fc597b7ff147c333b8c6bee944366c` | Replace |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/SHA256SUMS.checksum` | 534 | `f63c07eeac464a1cb55a5d0b56cb3211edbafb80d1f9470aa90b91e3e81a3530` | Replace |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/cli-help-v0.5.0-alpha-linux-x86_64` | 14,384 | `7e6babb6e6c394dce6e9af7e52c53b2b59144ccd8efae59d9736655338fb2614` | Identical |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/cli-help-v0.5.0-alpha-linux-x86_64.checksum` | 101 | `80c1d337e444029376aa7d7911c658d2ac5da5a33db443c0e22f23e925594211` | Identical |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-linux-x86_64.run` | 7,723,170 | `f43d03b3a7c29bbb3cbee06f277e8322c99d6eecbb6520eeab904cf1b8d56883` | Replace |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-linux-x86_64.run.checksum` | 117 | `209bff7452fea551ca805a2a083e88ae45d8c21dc4d6660a3b17683bd49f7f06` | Replace |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-linux-x86_64.tar.gz` | 7,722,011 | `97ec2f92342c4ba4010a2442dbf09a2e307cb29a2c4d2c968530979958d1468b` | Replace |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-linux-x86_64.tar.gz.checksum` | 120 | `009b92e6fb907d205a9e9410716aa4d6088b3a5a92bc27f40ee4cc964100e6e9` | Replace |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-source.tar.gz` | 7,719,381 | `8f30ab62a9bc8628a82a2fb549ee2bb26ce1a83c0bf603f5ddca9e38e4b06862` | Replace |
-| `/home/graham/Documents/CLI-InteractiveHelpMenu/dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-source.tar.gz.checksum` | 114 | `206420c7d329626bdb913254a3a18bb6bab98a07da7456a64f80bc870cb2f375` | Replace |
+| `dist/v0.5.0-alpha-9274a1a/BUILD-INFO.json` | 129,475 | `ec72a16b6fdfd16e8c72bd7c449ee67eeba2d7425750e2f7efd6c8f57c96d510` | Replace |
+| `dist/v0.5.0-alpha-9274a1a/BUILD-INFO.json.checksum` | 82 | `46393731146c0e0ca0304fdc6f580f5ed7fc597b7ff147c333b8c6bee944366c` | Replace |
+| `dist/v0.5.0-alpha-9274a1a/SHA256SUMS.checksum` | 534 | `f63c07eeac464a1cb55a5d0b56cb3211edbafb80d1f9470aa90b91e3e81a3530` | Replace |
+| `dist/v0.5.0-alpha-9274a1a/cli-help-v0.5.0-alpha-linux-x86_64` | 14,384 | `7e6babb6e6c394dce6e9af7e52c53b2b59144ccd8efae59d9736655338fb2614` | Identical |
+| `dist/v0.5.0-alpha-9274a1a/cli-help-v0.5.0-alpha-linux-x86_64.checksum` | 101 | `80c1d337e444029376aa7d7911c658d2ac5da5a33db443c0e22f23e925594211` | Identical |
+| `dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-linux-x86_64.run` | 7,723,170 | `f43d03b3a7c29bbb3cbee06f277e8322c99d6eecbb6520eeab904cf1b8d56883` | Replace |
+| `dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-linux-x86_64.run.checksum` | 117 | `209bff7452fea551ca805a2a083e88ae45d8c21dc4d6660a3b17683bd49f7f06` | Replace |
+| `dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-linux-x86_64.tar.gz` | 7,722,011 | `97ec2f92342c4ba4010a2442dbf09a2e307cb29a2c4d2c968530979958d1468b` | Replace |
+| `dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-linux-x86_64.tar.gz.checksum` | 120 | `009b92e6fb907d205a9e9410716aa4d6088b3a5a92bc27f40ee4cc964100e6e9` | Replace |
+| `dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-source.tar.gz` | 7,719,381 | `8f30ab62a9bc8628a82a2fb549ee2bb26ce1a83c0bf603f5ddca9e38e4b06862` | Replace |
+| `dist/v0.5.0-alpha-9274a1a/cli-interactive-help-v0.5.0-alpha-source.tar.gz.checksum` | 114 | `206420c7d329626bdb913254a3a18bb6bab98a07da7456a64f80bc870cb2f375` | Replace |
 
 The maintainer can now replace the nine differing assets, retain the two identical files, apply the release body and verify the published set against this table. Retain the existing tag and prerelease setting. The opt-in narrow browser, scrolling summaries, richer APT option text and later resize behavior belong to the development checkout. Its three-target matrix at `266e756` is recorded separately. [Development resize verification](terminal-resize-review.md#phase-4--verify-the-accepted-changes-together)
 
@@ -254,22 +258,22 @@ At both 80×24 and 60×16, cancellation restored the original screen, cursor, Re
 
 ## Final source and package checks
 
-From a clean copy of the intended Git tree, set `ref` to that tree or commit ID. Build the first set, check its digests and require an exact source match.
+Use two fresh copies of the selected tree. The local snapshot procedure uses an isolated Git object directory and index, records the base and patch, writes a tree without committing and exports it twice with executable modes intact. For a committed revision use a clean checkout and set `ref` to its commit ID. Use new output directories when the named evidence already exists. Build the first set, check its digests and require an exact source match.
 
 ```bash
-python3 scripts/build_release.py --output dist/candidate-v0.7.0-alpha-r3
-(cd dist/candidate-v0.7.0-alpha-r3 && sha256sum -c SHA256SUMS.checksum)
-python3 -IB scripts/verify_release_source.py --ref "$ref" dist/candidate-v0.7.0-alpha-r3
+python3 scripts/build_release.py --output dist/candidate-v0.7.0-alpha-r4
+(cd dist/candidate-v0.7.0-alpha-r4 && sha256sum -c SHA256SUMS.checksum)
+python3 -IB scripts/verify_release_source.py --ref "$ref" dist/candidate-v0.7.0-alpha-r4
 ```
 
-Build again from a second clean copy of the same revision with the same toolchain in a fresh directory, such as `dist/candidate-v0.7.0-alpha-r3-2/`. Verify the manifest against the Git blobs and compare all 11 files byte for byte. Supply the first set and the historical installer to each offline sandbox before running its full suite. Use the [exact-package inputs](development.md#exact-package-inputs) to preflight and run the full suite once per target. Compare the recorded inputs again before retaining results.
+Build again from a second clean copy of the same revision with the same toolchain in a fresh directory, such as `dist/candidate-v0.7.0-alpha-r4-2/`. Verify the manifest against the Git blobs and compare all 11 files byte for byte. Supply the first set and the historical installer to each offline sandbox before running its full suite. Use the [exact-package inputs](development.md#exact-package-inputs) to preflight and run the full suite once per target. Compare the recorded inputs again before retaining results.
 The five artifacts, five individual checksum files, and aggregate checksum use
 the existing release format. No artifact is uploaded automatically.
 
 For focused debugging inside a disposable test environment, the harness also accepts explicit paths.
 
 ```bash
-export CLI_HELP_TEST_RELEASE_DIR="$PWD/dist/candidate-v0.7.0-alpha-r3"
+export CLI_HELP_TEST_RELEASE_DIR="$PWD/dist/candidate-v0.7.0-alpha-r4"
 export CLI_HELP_TEST_HISTORICAL_DIR="$PWD/releases/v0.1.1-alpha"
 python3 -B -m unittest discover -s tests -p test_release_snapshot.py -v
 python3 -B -m unittest discover -s tests -p test_release_terminal.py -v
@@ -318,7 +322,7 @@ Use disposable homes for registration tests. Use `--no-rc` for prefix-only
 checks. The following example runs from the repository root.
 
 ```bash
-candidate="$PWD/dist/candidate-v0.7.0-alpha-r3"
+candidate="$PWD/dist/candidate-v0.7.0-alpha-r4"
 scratch=$(mktemp -d)
 mkdir -p "$scratch/home" "$scratch/config" "$scratch/cache" "$scratch/data" "$scratch/tmp"
 env -i PATH="$PATH" HOME="$scratch/home" XDG_CONFIG_HOME="$scratch/config" \

@@ -67,6 +67,21 @@ class RepositoryIgnoreTests(unittest.TestCase):
             "tools/home/.git-credentials", "tools/home/.bash_history",
         ], True)
 
+    def test_local_shell_state_and_raw_recordings_stay_private(self):
+        """Exercise Git and package selection on nested synthetic shell and recording files."""
+        paths = ["tools/demo/session.cast", "docs/home/.zsh_history.new", "tests/term/.zsh_history.LOCK",
+                 "config/local/.zhistory", "tools/demo/.zcompdump-host-5.9", "tests/home/.bash_history.old",
+                 "tools/home/.zsh_sessions/terminal.history", "tests/home/.zsh_history_new"]
+        self.assert_policy(paths, True)
+        policy = release_source_policy()
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertTrue(policy.excluded_source(Path(path)))
+        for path in ("zsh/interactive-help.zsh", "docs/assets/scenarios/rsync-bandwidth.gif",
+                     "docs/assets/resize-review/phase2/terminal-cells.json"):
+            self.assertFalse(policy.excluded_source(Path(path)))
+            self.assert_policy([path], False)
+
     def test_reports_caches_and_owned_temporary_artifacts_are_ignored(self):
         self.assert_policy([
             "tests/reports/review/diagnostics.json", ".cache/tool/archive.tar.gz", ".lycheecache",
@@ -133,7 +148,8 @@ class RepositoryIgnoreTests(unittest.TestCase):
         prefixes = ("cli-help-commit-log", "cli-help-fd", "cli-help-git-direct", "cli-help-git-show",
                     "cli-help-grep", "cli-help-ls", "cli-help-native-posix", "cli-help-native-terminal",
                     "cli-help-openssh", "cli-help-rsync", "discovered-menu", "ffmpeg-media",
-                    "fzf-check", "git-stash-list")
+                    "fzf-check", "git-stash-list", "cli-help-aws-screen", "cli-help-sanitizer-cache",
+                    "menu-apt", "menu-bash", "menu-git", "menu-rsync", "menu-ffmpeg")
         paths = [f"tests/{prefix}-session/private.txt" for prefix in prefixes]
         self.assert_policy(paths, True)
         policy = release_source_policy()
@@ -156,7 +172,8 @@ class RepositoryIgnoreTests(unittest.TestCase):
                 attributes = {output[index + 1]: output[index + 2] for index in range(0, len(output) - 1, 3)}
                 self.assertEqual(attributes, {"binary": "set", "text": "unset", "diff": "unset", "merge": "unset"})
         for name in ("cli_help/main.py", "docs/usage.md", "tests/fixtures/help/workflow-sed.txt", "profiles/rsync.json",
-                     "recording.cast", "capture.jsonl", "tests/fixtures/ffmpeg/av-codec-source.tsv",
+                     "VERSION", "tests/sandbox/Containerfile", "docs/menu-cost-comparison.csv",
+                     "zsh/interactive-help.zsh", "recording.cast", "capture.jsonl", "tests/fixtures/ffmpeg/av-codec-source.tsv",
                      "tests/fixtures/ffmpeg/help/noble-runtime.sha256", "tools/menu_benchmark/prose/candidate.patch"):
             with self.subTest(path=name):
                 output = subprocess.check_output(["git", "-C", str(self.folder), "check-attr", "-z", "text", "eol", "--", name],

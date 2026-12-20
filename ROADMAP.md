@@ -4,11 +4,12 @@
 
 ## Remaining work
 
-**The next decision is which source to ship.** [Long search prompts, matching-category navigation, Git mailmap guidance and the two measured optimizations](docs/completed-development.md#after-the-r3-build) are in the checkout after R3. The [development verification](docs/audit-history.md#search-navigation-and-git-guidance) and [R3 package qualification](docs/release-candidate.md#v070-alpha-local-candidate) cover different inputs.
+**The release target is the local R4 candidate for v0.7.0-alpha.** The [changelog](CHANGELOG.md#version-070---alpha) covers all changes since the published v0.6.0-alpha tag. The [completed work](docs/completed-development.md#after-the-r3-build) includes the five improvements that followed R3.
 
 ### Recommended next steps
 
-1. Select the [qualified R3 build](#local-v070-alpha-candidate) at `733fba6` or request a fresh candidate that includes the checkout changes. Keep all earlier artifacts separate. A fresh candidate needs independent builds and exact-package verification.
+1. Review the [R4 handoff and publication checklist](#local-v070-alpha-candidate). Keep the earlier same-version builds separate.
+
 2. For further testing improvements, [profile the remaining terminal waits](docs/development-recommendations.md#choose-a-task) before changing any checks. Retain the full unsharded suite, independent cases and [runtime cost limits](docs/development-recommendations.md#runtime-cost-limits).
 3. Revisit [provider findings](#unresolved-provider-findings) when the necessary source evidence is available. The current audit adds no provider or command grammar.
 
@@ -31,10 +32,11 @@ The maintainer controls commits, tags, publication and asset replacement. Verify
 
 ### Local v0.7.0-alpha candidate
 
-R3 retains `0.7.0-alpha` for the unpublished candidate. Use the [fresh first build](docs/release-candidate.md#v070-alpha-local-candidate) and `tests/reports/r3/HANDOFF.md`. The source and executable modes match `733fba6` and all eleven recorded digests were rechecked. The earlier R1 package shares the version and has different contents. Keep both sets distinct.
+R4 includes the application changes at `3127347`, updated media and package exclusions. The [candidate record](docs/release-candidate.md#v070-alpha-local-candidate) identifies the two builds. Use `tests/reports/r4/HANDOFF.md` for final local results, digests and proposed release text. R1 and R3 remain historical.
 
-- [ ] Before tagging, match the intended shipping commit to the qualified source and modes, confirm the [version in shipping order](docs/versioning.md#assigning-the-next-number) and verify all eleven digests. Rebuild and repeat affected checks if packaged inputs change.
-- [ ] Confirm hosted CI, release body and published downloads separately. Preserve earlier artifacts and their audit records.
+- [ ] Review the local report. Require matching builds, all six mandatory cases on each target and explanations for differences from the 2,273-case development baseline. Retain the [known Bash redraw workaround](docs/terminal-resize-results.md#f-recovery).
+- [ ] Before any approved publication, confirm [shipping order](docs/versioning.md#assigning-the-next-number), match the intended commit to the frozen tree and executable modes and verify all eleven first-build digests. Rebuild and repeat affected checks if included inputs change.
+- [ ] Confirm hosted checks at the exact commit. Follow the [publication procedure](docs/releases.md#release-provenance-and-publication) for an annotated tag, prerelease body and eleven first-build assets. Check the published downloads and release text separately.
 
 ### Earlier releases and CI
 

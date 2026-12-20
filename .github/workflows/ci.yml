@@ -55,10 +55,13 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - name: Install rendered-screen test dependency
+      - name: Install and check terminal test dependencies
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends tmux zsh
+          tmux -V
+          zsh --version
+          zsh -fn zsh/interactive-help.zsh
       - name: Check repository artifact policy
         if: matrix.shard <= 1
         shell: bash
@@ -253,9 +256,15 @@ jobs:
           export CLI_HELP_TEST_HISTORICAL_DIR="$GITHUB_WORKSPACE/releases/v0.1.1-alpha"
           python3 scripts/build_release.py --output "$CLI_HELP_TEST_RELEASE_DIR" 2>&1 | tee tests/reports/ci/release-candidate.log
           (cd "$CLI_HELP_TEST_RELEASE_DIR" && sha256sum -c SHA256SUMS.checksum) | tee tests/reports/ci/release-checksums.txt
+          python3 -IB scripts/verify_release_source.py --ref HEAD "$CLI_HELP_TEST_RELEASE_DIR" | tee -a tests/reports/ci/release-candidate.log
           cp -- "$CLI_HELP_TEST_RELEASE_DIR/BUILD-INFO.json" tests/reports/ci/release-build-info.json
           python3 -B -m unittest discover -s tests -p test_release_snapshot.py -v 2>&1 | tee -a tests/reports/ci/release-candidate.log
           python3 -B -m unittest discover -s tests -p test_release_terminal.py -v 2>&1 | tee -a tests/reports/ci/release-candidate.log
+          # Exercise both ZLE keymaps on this build in addition to the ordinary checkout tests.
+          PYTHONPATH=tests python3 -B -m unittest -v \
+            test_zsh.ShellFavouritesTests.test_installed_zsh_favourites_and_lifecycle \
+            test_zsh.ShellFavouritesTests.test_installed_vi_replies_preserve_pending_edit \
+            2>&1 | tee -a tests/reports/ci/release-candidate.log
       - name: Retain test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

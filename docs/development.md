@@ -122,7 +122,7 @@ and comparison. Omit both for ordinary checkout tests. Use real directories
 inside this checkout, without symlinks. Run once per target as described above.
 
 ```bash
-args=(--target host --release-dir dist/candidate-v0.7.0-alpha-r3
+args=(--target host --release-dir dist/candidate-v0.7.0-alpha-r4
       --historical-dir releases/v0.1.1-alpha)
 python3 -IB tests/offline_audit.py "${args[@]}" --run
 # Set events to the printed timing report for this target.
@@ -432,7 +432,7 @@ The repository supplies one root [.gitignore](../.gitignore) and one root [.gita
 | Where the rule applies | Practical effect |
 | --- | --- |
 | Working-tree visibility | Reports under `tests/reports/` (including timing, numerical inventories and raw recordings), local tool homes, credentials, caches, `dist/`, `generated-help/`, locks, backups and unversioned launchers are ignored. Tracked files stay tracked. Example environment templates, versioned historical artifacts, maintained fixtures, public media and curated review decisions remain eligible for tracking. Use an ignored location for private output. |
-| Checkout and diff | Text uses LF, including shell scripts, Python, JSON, Markdown, manual text and terminal capture metadata. Python and C use Git’s built-in function diff patterns. Images, gzip and xz fixtures, installers and native launchers are binary. Attribute rules preserve significant trailing whitespace in fixture text, TSV and benchmark patches. The curated numerical review JSON has `linguist-generated` unset so its changes remain visible in review. |
+| Checkout and diff | Text uses LF, including shell scripts, Python, JSON, Markdown, manual text and terminal capture metadata. Python and C use Git’s built-in function diff patterns. `VERSION`, the sandbox Containerfile and the measured CSV use LF. The reviewed CSV and terminal cell records remain visible in diffs. Images, gzip and xz fixtures, installers and native launchers are binary. Attribute rules preserve significant trailing whitespace in fixture text, TSV and benchmark patches. The curated numerical review JSON has `linguist-generated` unset so its changes remain visible in review. |
 | Editing | [.editorconfig](../.editorconfig) preserves Markdown hard breaks, captured fixture padding, trailing TSV fields and unified-diff context lines. It disables text transformations for binary assets and the listed generated directories. Git attributes describe checkout handling, while a file’s current bytes depend on its working copy. |
 | Sandbox snapshot | Tracked working-tree bytes and explicit regular files enter the snapshot. A new fixture can be eligible for tracking and still require `--include`. [Isolated debugging](#isolated-local-debugging) |
 | Source release | The release builder has its own selection rules and hashes the captured bytes. The repository sets no `export-ignore` or `export-subst` attributes. Review the [source and archive boundaries](releases.md#build-from-source) when changing documentation or fixtures. |
@@ -558,9 +558,11 @@ redaction, static-only profiles, pending-operand omission, and absence of an
 application cache directory. Synthetic configurations are isolated in the
 runner's temporary directory. Private-fixture reports are checked for sentinel
 disclosure before retention.
-After the suite, each job builds a new temporary candidate and runs the
+After the suite, each ordinary Linux job builds a temporary candidate and
+compares the packaged sources and executable modes with `HEAD`. It runs the
 [package and installed-terminal regressions](release-candidate.md#final-source-and-package-checks)
-against those exact artifacts. Only seven named synthetic diagnostic reports,
+and both installed ZLE checks against that build. In the manual shard pilot
+only shard 1 performs these additional checks. Only seven named synthetic diagnostic reports,
 the numerical-inventory summary and coverage report, policy/suite/package logs, aggregate checksum
 results, and source manifest are uploaded. Package binaries, raw captures,
 arbitrary local reports, tool homes,
@@ -569,7 +571,9 @@ and recovery backups are excluded. The workflow retains named evidence for 14 da
 A separate job uses [Lychee](https://github.com/lycheeverse/lychee-action) to check
 Markdown links throughout the repository, including local files, images, heading
 anchors, and external HTTP(S) URLs. [lychee.toml](../lychee.toml) excludes generated
-reports and dependency directories. The initial check has 35 minutes within a
+reports and dependency directories. Requests to each Ubuntu package and
+manual host run one at a time, one second apart, to limit HTTP 503 responses.
+The initial check has 35 minutes within a
 45-minute job. A diagnostic file identifies the run and attempt if the checker
 is interrupted before a report is available. The final gate replaces that file
 with the Lychee report once available.

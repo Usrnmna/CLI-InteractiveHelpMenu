@@ -7,7 +7,7 @@ body:
       value: |
         Describe the intended terminal workflow and the problem it should solve.
         Use synthetic filenames, hosts, and argument values. Omit credentials,
-        private paths, unredacted command buffers, and raw local reports.
+        private paths, command history, saved option lists, raw buffers and reports.
         Filing a request does not require running an operational command.
   - type: textarea
     id: problem
@@ -20,7 +20,7 @@ body:
     id: behavior
     attributes:
       label: Proposed behavior
-      description: For a menu change, give an example option, detail level (Simple, Detailed or Expanded), terminal size and expected interaction. Use synthetic values.
+      description: For a menu change, identify Bash or Zsh, the search or list context, an example option, detail level (Simple, Detailed or Expanded), terminal size and expected interaction. Use synthetic values.
     validations:
       required: true
   - type: textarea

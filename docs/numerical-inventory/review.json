@@ -452,7 +452,7 @@
       "deficiency": "No census omission identified. Extracted entries retain separate semantic dispositions.",
       "disposition": "source_enumerated",
       "entries": {
-        "source||.github/workflows/ci.yml": "706c3b130129f719ddce737ed6c48c488e60a805d6988e93b15a302c883391bb",
+        "source||.github/workflows/ci.yml": "301676ff7d8cc1e1ca660c9c0818e1d7b32e90bb148f18c3b2a4f5194f657922",
         "source||bash/interactive-help.bash": "e6e63ec88c2a8ad6d52f3b6cd15d56a92b0654f651c781d4da2ae1ae5149ec19",
         "source||cli_help/apt_editions.py": "3acf1afbe5ecee5acfedd8ed5e31c27b49eaffe6c7239ccc149bbe0effdaf07e",
         "source||cli_help/apt_option_help.py": "8f59d0e3aa5d148438b5fe3a58a65c7ecdd93a40d41dc1e34b4b293fa771f0f3",

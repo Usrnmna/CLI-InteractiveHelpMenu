@@ -28,6 +28,13 @@ insert_final_newline = unset
 [docs/ubuntu-command-coverage/*.tsv]
 trim_trailing_whitespace = false
 
+# Keep measured data and captured screen cells intact when viewed in an editor.
+[docs/menu-cost-comparison.csv]
+trim_trailing_whitespace = false
+
+[docs/assets/resize-review/**/terminal-cells.json]
+trim_trailing_whitespace = false
+
 # A blank context line in a benchmark patch contains one significant space.
 [tools/menu_benchmark/**/*.patch]
 trim_trailing_whitespace = false

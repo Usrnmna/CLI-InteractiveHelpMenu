@@ -1,11 +1,11 @@
 {
-  "commit": "b578e0564eff566eaf850d4884cf157f9911766c",
+  "runtime_commit": "312734760aa2b8e2c310892344ea8f49ad61752e",
   "os": "Ubuntu 26.04.1 LTS",
   "bash": "5.3.9",
-  "tmux_package": "3.6a-2ubuntu0.2",
+  "tmux_package": "3.6a-2ubuntu0.3",
   "term": "tmux-256color",
-  "clock": "Monotonic seconds since each capture driver started. Motion samples use seconds since the selection or resize request.",
-  "cursor": "Terminal cursors are zero-based column, row; point indexes the captured Readline string. Captions describe the action at collection. Identical terminal images may share a PNG.",
+  "clock": "Monotonic seconds per replay. Motion samples start at selection or resize.",
+  "cursor": "Zero-based column and row. Hidden in the menu.",
   "outcomes": {
     "A": {
       "apply": {
@@ -31,24 +31,24 @@
           [
             6,
             24,
-            35
+            41
           ],
           "  supported                                           Input NG or NGiB · GiB/s                              Input N[SIZE_SUFFIX][+1|-1] · B/s"
         ],
         "after": [
           [
-            6,
-            11,
-            63
+            7,
+            12,
+            58
           ],
-          "Input N · KiB/s"
+          "  N: Nonnegative decimal magnitude; fractions are supported"
         ],
         "last": [
+          53,
           58,
-          63,
-          63
+          58
         ],
-        "matched_lines": 63,
+        "matched_lines": 58,
         "unit_pairs": 13
       },
       "height": {
@@ -56,7 +56,7 @@
           [
             8,
             18,
-            60
+            55
           ],
           "Input NB · B/s"
         ],
@@ -64,98 +64,93 @@
           [
             8,
             13,
-            60
+            55
           ],
           "Input NB · B/s"
         ],
         "last": [
+          50,
           55,
-          60,
-          60
+          55
         ],
-        "matched_lines": 60,
+        "matched_lines": 55,
         "unit_pairs": 13
-      },
-      "guided": {
-        "pages": 7,
-        "first": "Limit bandwidth (bare rate in KiB/s)",
-        "last": "Argument required."
       }
     },
     "C": {
       "pause": {
-        "resize_after_selection_seconds": 0.271,
+        "resize_after_selection_seconds": 0.272,
         "first_motion": [],
         "after_shrink_samples": [
           [
-            0.015,
+            0.014,
             "> --bwlimit=RATE           Limit bandwidth (bare rate in K…"
           ],
           [
-            2.016,
+            2.008,
             "> --bwlimit=RATE           …imit bandwidth (bare rate in K…"
           ],
           [
-            2.261,
+            2.283,
             "> --bwlimit=RATE           …mit bandwidth (bare rate in Ki…"
           ],
           [
-            2.507,
+            2.529,
             "> --bwlimit=RATE           …it bandwidth (bare rate in KiB…"
           ],
           [
-            2.781,
+            2.775,
             "> --bwlimit=RATE           …t bandwidth (bare rate in KiB/…"
           ],
           [
-            3.027,
+            3.019,
             "> --bwlimit=RATE           … bandwidth (bare rate in KiB/s)"
           ]
         ],
         "wide_stable_seconds": 2.25
       },
       "moving": {
-        "resize_after_selection_seconds": 2.04,
+        "resize_after_selection_seconds": 2.056,
         "first_motion": [
           [
-            2.003,
+            2.019,
             "> --bwlimit=RATE           …imit bandwidth (bare rate in K…"
           ]
         ],
         "after_shrink_samples": [
           [
-            0.013,
+            0.014,
             "> --bwlimit=RATE           Limit bandwidth (bare rate in K…"
           ],
           [
-            2.005,
+            2.029,
             "> --bwlimit=RATE           …imit bandwidth (bare rate in K…"
           ],
           [
-            2.282,
+            2.274,
             "> --bwlimit=RATE           …mit bandwidth (bare rate in Ki…"
           ],
           [
-            2.527,
+            2.519,
             "> --bwlimit=RATE           …it bandwidth (bare rate in KiB…"
           ],
           [
-            2.772,
+            2.766,
             "> --bwlimit=RATE           …t bandwidth (bare rate in KiB/…"
           ],
           [
-            3.015,
+            3.01,
             "> --bwlimit=RATE           … bandwidth (bare rate in KiB/s)"
           ]
         ],
         "wide_stable_seconds": 2.25
       },
       "off": {
-        "resize_after_selection_seconds": 2.531,
+        "resize_after_selection_seconds": 2.526,
         "first_motion": [],
         "after_shrink_samples": [
           [
-            0.013,
+            0.014,
             "> --bwlimit=RATE           Limit bandwidth (bare rate in K…"
           ]
         ],
@@ -177,7 +172,7 @@
     },
     "E": {
       "recovery": {
-        "burst_submit_ms": 2.8,
+        "burst_submit_ms": 2.89,
         "recovered_cells_equal": true
       }
     },
@@ -225,20 +220,27 @@
         "exit_point": 108,
         "history": 80,
         "reopen": true
-      },
-      "bash_top_control": {
-        "control": {
-          "cursor": [
-            35,
-            2
-          ],
-          "rows": [
-            "rapped-folder/wrapped-folder/\" --ar \"target dir\"",
-            "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/w",
-            "rapped-folder/wrapped-folder/\" --ar \"target dir\"",
-            ""
-          ]
-        }
+      }
+    },
+    "G": {
+      "guided": {
+        "pages": 7,
+        "first": "Input NTB · TB/s",
+        "last": "Argument required."
+      }
+    },
+    "H": {
+      "control": {
+        "cursor": [
+          35,
+          2
+        ],
+        "rows": [
+          "rapped-folder/wrapped-folder/\" --ar \"target dir\"",
+          "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/w",
+          "rapped-folder/wrapped-folder/\" --ar \"target dir\"",
+          ""
+        ]
       }
     }
   },
@@ -250,7 +252,7 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "Editing the search: aste",
-      "seconds": 1.725,
+      "seconds": 1.78,
       "size": [
         80,
         24
@@ -264,7 +266,7 @@
         "Interactive help | apt install                     Simple   Shift+D change view",
         "Category 1/1 | Options",
         "Search: aste",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches details ━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Options (1)           │ > --purge                Also delete package configu…",
         "                        │",
         "                        │",
@@ -284,9 +286,8 @@
         "--purge ──────────────────────────────────────────────────────────────────────",
         "Also delete package configuration on removal",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "enter apply   esc restore"
-      ],
-      "png": "A-apply-before.png"
+        "enter apply   esc restore                                               F1 keys"
+      ]
     },
     "A-apply-narrow": {
       "guided": true,
@@ -295,7 +296,7 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "One column narrower, still editing",
-      "seconds": 2.217,
+      "seconds": 2.275,
       "size": [
         79,
         24
@@ -307,9 +308,9 @@
       "alternate": true,
       "cells": [
         "Interactive help | apt install                    Simple   Shift+D change view",
+        "Categories › Options                                             Options · 1/1",
         "Search: aste",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "━ Matches details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --purge                       Also delete package configuration on removal",
         "",
         "",
@@ -329,9 +330,8 @@
         "",
         "",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "enter apply   esc restore"
-      ],
-      "png": "A-apply-narrow.png"
+        "enter apply   esc restore                                              F1 keys"
+      ]
     },
     "A-apply-result": {
       "guided": true,
@@ -340,21 +340,21 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "Enter applies asterisk",
-      "seconds": 2.734,
+      "seconds": 2.791,
       "size": [
         79,
         24
       ],
       "cursor": [
-        58,
-        23
+        78,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | apt install                    Simple   Shift+D change view",
-        "Options  ·  Filter: asterisk                                               1/1",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "Categories › Options                                             Options · 1/1",
+        "Filter: asterisk",
+        "━ Matches details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --purge                       Also delete package configuration on removal",
         "",
         "",
@@ -373,10 +373,9 @@
         "",
         "",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "A-apply-result.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   ← back   → details   enter insert   esc exit   / find         ? keys"
+      ]
     },
     "A-restore-before": {
       "guided": true,
@@ -385,7 +384,7 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "Editing the search: aste",
-      "seconds": 4.849,
+      "seconds": 4.907,
       "size": [
         80,
         24
@@ -399,7 +398,7 @@
         "Interactive help | apt install                     Simple   Shift+D change view",
         "Category 1/1 | Options",
         "Search: aste",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches details ━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Options (1)           │ > --purge                Also delete package configu…",
         "                        │",
         "                        │",
@@ -419,9 +418,8 @@
         "--purge ──────────────────────────────────────────────────────────────────────",
         "Also delete package configuration on removal",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "enter apply   esc restore"
-      ],
-      "png": "A-apply-before.png"
+        "enter apply   esc restore                                               F1 keys"
+      ]
     },
     "A-restore-narrow": {
       "guided": true,
@@ -430,7 +428,7 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "One column narrower, still editing",
-      "seconds": 5.336,
+      "seconds": 5.394,
       "size": [
         79,
         24
@@ -442,9 +440,9 @@
       "alternate": true,
       "cells": [
         "Interactive help | apt install                    Simple   Shift+D change view",
+        "Categories › Options                                             Options · 1/1",
         "Search: aste",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "━ Matches details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --purge                       Also delete package configuration on removal",
         "",
         "",
@@ -464,9 +462,8 @@
         "",
         "",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "enter apply   esc restore"
-      ],
-      "png": "A-apply-narrow.png"
+        "enter apply   esc restore                                              F1 keys"
+      ]
     },
     "A-restore-result": {
       "guided": true,
@@ -475,21 +472,21 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "Esc restores --pur",
-      "seconds": 5.904,
+      "seconds": 5.964,
       "size": [
         79,
         24
       ],
       "cursor": [
-        58,
-        23
+        78,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | apt install                    Simple   Shift+D change view",
-        "Options  ·  Filter: --pur                                                  1/1",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "Categories › Options                                             Options · 1/1",
+        "Filter: --pur",
+        "━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --purge                       Also delete package configuration on removal",
         "",
         "",
@@ -508,10 +505,9 @@
         "",
         "",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "A-restore-result.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   ← back   → details   enter insert   esc exit   / find         ? keys"
+      ]
     },
     "A-control-before": {
       "guided": false,
@@ -520,7 +516,7 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "Editing the search: aste",
-      "seconds": 8.012,
+      "seconds": 8.135,
       "size": [
         80,
         24
@@ -534,7 +530,7 @@
         "Interactive help | apt install                     Simple   Shift+D change view",
         "Category 1/1 | Options",
         "Search: aste",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches details ━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Options (1)           │ > --purge                Also delete package configu…",
         "                        │",
         "                        │",
@@ -554,9 +550,8 @@
         "--purge ──────────────────────────────────────────────────────────────────────",
         "Also delete package configuration on removal",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "enter apply   esc restore"
-      ],
-      "png": "A-apply-before.png"
+        "enter apply   esc restore                                               F1 keys"
+      ]
     },
     "A-control-narrow": {
       "guided": false,
@@ -565,7 +560,7 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "One column narrower, still editing",
-      "seconds": 8.497,
+      "seconds": 8.621,
       "size": [
         79,
         24
@@ -579,7 +574,7 @@
         "Interactive help | apt install                    Simple   Shift+D change view",
         "Category 1/1 | Options",
         "Search: aste",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches details ━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Options (1)           │ > --purge               Also delete package configu…",
         "                        │",
         "                        │",
@@ -599,9 +594,8 @@
         "--purge ─────────────────────────────────────────────────────────────────────",
         "Also delete package configuration on removal",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "enter apply   esc restore"
-      ],
-      "png": "A-control-narrow.png"
+        "enter apply   esc restore                                              F1 keys"
+      ]
     },
     "A-control-result": {
       "guided": false,
@@ -610,21 +604,21 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "Enter applies asterisk",
-      "seconds": 9.013,
+      "seconds": 9.14,
       "size": [
         79,
         24
       ],
       "cursor": [
-        25,
-        19
+        78,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | apt install                    Simple   Shift+D change view",
         "Category 1/1 | Options",
         "Filter: asterisk",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches details ━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Options (1)           │ > --purge               Also delete package configu…",
         "                        │",
         "                        │",
@@ -643,10 +637,9 @@
         "                        │",
         "--purge ─────────────────────────────────────────────────────────────────────",
         "Also delete package configuration on removal",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "A-control-result.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search            ? keys"
+      ]
     },
     "A-mono-before": {
       "guided": true,
@@ -655,7 +648,7 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "Editing the search: aste",
-      "seconds": 11.078,
+      "seconds": 11.255,
       "size": [
         80,
         24
@@ -669,7 +662,7 @@
         "Interactive help | apt install                     Simple   Shift+D change view",
         "Category 1/1 | Options",
         "Search: aste",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches details ━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Options (1)           │ > --purge                Also delete package configu…",
         "                        │",
         "                        │",
@@ -689,9 +682,8 @@
         "--purge ──────────────────────────────────────────────────────────────────────",
         "Also delete package configuration on removal",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "enter apply   esc restore"
-      ],
-      "png": "A-mono-before.png"
+        "enter apply   esc restore                                               F1 keys"
+      ]
     },
     "A-mono-narrow": {
       "guided": true,
@@ -700,7 +692,7 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "One column narrower, still editing",
-      "seconds": 11.563,
+      "seconds": 11.741,
       "size": [
         79,
         24
@@ -712,9 +704,9 @@
       "alternate": true,
       "cells": [
         "Interactive help | apt install                    Simple   Shift+D change view",
+        "Categories › Options                                             Options · 1/1",
         "Search: aste",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "━ Matches details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --purge                       Also delete package configuration on removal",
         "",
         "",
@@ -734,9 +726,8 @@
         "",
         "",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "enter apply   esc restore"
-      ],
-      "png": "A-mono-narrow.png"
+        "enter apply   esc restore                                              F1 keys"
+      ]
     },
     "A-mono-result": {
       "guided": true,
@@ -745,21 +736,21 @@
       "line": "apt install --pur 'graphviz'",
       "point": 17,
       "action": "Enter applies asterisk",
-      "seconds": 12.076,
+      "seconds": 12.259,
       "size": [
         79,
         24
       ],
       "cursor": [
-        58,
-        23
+        78,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | apt install                    Simple   Shift+D change view",
-        "Options  ·  Filter: asterisk                                               1/1",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "Categories › Options                                             Options · 1/1",
+        "Filter: asterisk",
+        "━ Matches details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --purge                       Also delete package configuration on removal",
         "",
         "",
@@ -778,10 +769,9 @@
         "",
         "",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "A-mono-result.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   ← back   → details   enter insert   esc exit   / find         ? keys"
+      ]
     },
     "B-width-before": {
       "guided": false,
@@ -790,14 +780,14 @@
       "line": "rsync ",
       "point": 6,
       "action": "Reading the bandwidth units",
-      "seconds": 2.308,
+      "seconds": 2.588,
       "size": [
         160,
         40
       ],
       "cursor": [
-        25,
-        17
+        159,
+        38
       ],
       "alternate": true,
       "cells": [
@@ -819,30 +809,29 @@
         "                        │",
         "> Network               │   --old-args               Allow legacy remote-shell argument splitting",
         "                        │",
-        "--bwlimit=RATE ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Lines 6–24/35",
+        "--bwlimit=RATE ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Lines 6–24/41",
         "  supported                                           Input NG or NGiB · GiB/s                              Input N[SIZE_SUFFIX][+1|-1] · B/s",
         "Input NB · B/s                                        Input NGB · GB/s                                        N[SIZE_SUFFIX][+1|-1]: The documented size",
         "Input NK or NKiB · KiB/s                              Input NT or NTiB · TiB/s                                grammar permits a one-byte offset after scaling;",
         "Input NKB · kB/s                                      Input NTB · TB/s                                        the bandwidth result is rounded to a KiB/second",
         "                                                                                                              granularity",
-        "N, NB, NK or NKiB, NKB, NM or NMiB, NMB, NG or NGiB, NGB, NT or NTiB, NTB, NP or NPiB, NPB: Range [0, +infinity).",
-        "NB, NK or NKiB, NKB, NM or NMiB, NMB, NG or NGiB, NGB, NT or NTiB, NTB, NP or NPiB, NPB: Tokens are case insensitive.",
+        "bare numbers and suffix forms: Range [0, +infinity).",
+        "",
+        "suffix forms: Tokens are case insensitive.",
         "",
         "Applies to: implementation: rsync; version: 3.4.1. Matching to an installed target is not established here.",
-        "Special input N, magnitude 0: No bandwidth limit.     Special input NM, magnitude 0: No bandwidth limit.    Special input NT, magnitude 0: No bandwidth limit.",
-        "Special input NB, magnitude 0: No bandwidth limit.    Special input NMB, magnitude 0: No bandwidth limit.   Special input NTB, magnitude 0: No bandwidth limit.",
-        "Special input NK, magnitude 0: No bandwidth limit.    Special input NG, magnitude 0: No bandwidth limit.    Special input NP, magnitude 0: No bandwidth limit.",
-        "Special input NKB, magnitude 0: No bandwidth limit.   Special input NGB, magnitude 0: No bandwidth limit.   Special input NPB, magnitude 0: No bandwidth limit.",
         "",
-        "Option absent: No bandwidth limit (input N; magnitude 0).",
+        "0 (bare numbers and suffix forms): No bandwidth limit.",
+        "",
+        "Option absent: 0 (N).",
         "",
         "Operand omitted: not accepted; This option requires an operand.",
         "",
         "Rates round to the nearest KiB/s.",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space next   ←→ category   / search   tab focus"
-      ],
-      "png": "B-width-before.png"
+        "Fractional bytes are truncated.",
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space next   ←→ category   / search   tab focus                                                                    ? keys"
+      ]
     },
     "B-width-after": {
       "guided": false,
@@ -851,14 +840,14 @@
       "line": "rsync ",
       "point": 6,
       "action": "Same selection after reflow",
-      "seconds": 2.921,
+      "seconds": 3.192,
       "size": [
         60,
         16
       ],
       "cursor": [
-        19,
-        6
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
@@ -869,17 +858,16 @@
         "  Output          │ > --bwlimit=RATE   Limit bandwidth (ba…",
         "                  │",
         "> Network         │   --timeout=SECO…  Exit after an I/O s…",
-        "--bwlimit=RATE ────────────────────────────── Lines 6–11/63",
-        "Input N · KiB/s",
+        "--bwlimit=RATE ────────────────────────────── Lines 7–12/58",
         "  N: Nonnegative decimal magnitude; fractions are supported",
         "Input NB · B/s",
         "Input NK or NKiB · KiB/s",
         "Input NKB · kB/s",
         "Input NM or NMiB · MiB/s",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space next   / search"
-      ],
-      "png": "B-width-after.png"
+        "Input NMB · MB/s",
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space next     ? keys"
+      ]
     },
     "B-width-last": {
       "guided": false,
@@ -888,7 +876,7 @@
       "line": "rsync ",
       "point": 6,
       "action": "Final page of Expanded Details",
-      "seconds": 7.744,
+      "seconds": 7.5,
       "size": [
         60,
         16
@@ -903,20 +891,19 @@
         "Category 7/13 | Network",
         "",
         "CATEGORIES ━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━ 2/38",
-        "  Output          │ > --bwlimit=RATE   …th (bare rate in K…",
+        "  Output          │ > --bwlimit=RATE   …idth (bare rate in…",
         "                  │",
         "> Network         │   --timeout=SECO…  Exit after an I/O s…",
-        "--bwlimit=RATE ───────────────────────────── Lines 58–63/63",
+        "--bwlimit=RATE ───────────────────────────── Lines 53–58/58",
+        "A daemon limit of 0 allows any client rate.",
         "",
         "Clients can request a lower rate.",
-        "Zero sets no cap.",
         "Argument required.",
         "",
         "Limit bandwidth (bare rate in KiB/s)",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space top   / search"
-      ],
-      "png": "B-width-last.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space top      ? keys"
+      ]
     },
     "B-width-suffix": {
       "guided": false,
@@ -925,7 +912,7 @@
       "line": "rsync ",
       "point": 6,
       "action": "Last unit and its rounding rule",
-      "seconds": 8.236,
+      "seconds": 8.498,
       "size": [
         60,
         16
@@ -943,17 +930,16 @@
         "  Output          │ > --bwlimit=RATE   … (bare rate in KiB…",
         "                  │",
         "> Network         │   --timeout=SECO…  Exit after an I/O s…",
-        "--bwlimit=RATE ───────────────────────────── Lines 17–22/63",
+        "--bwlimit=RATE ───────────────────────────── Lines 17–22/58",
         "Input NP or NPiB · PiB/s",
         "Input NPB · PB/s",
         "Input N[SIZE_SUFFIX][+1|-1] · B/s",
         "  N[SIZE_SUFFIX][+1|-1]: The documented size grammar",
         "  permits a one-byte offset after scaling; the bandwidth",
         "  result is rounded to a KiB/second granularity",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space next   / search"
-      ],
-      "png": "B-width-suffix.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space next     ? keys"
+      ]
     },
     "B-width-return": {
       "guided": false,
@@ -962,14 +948,14 @@
       "line": "rsync ",
       "point": 6,
       "action": "Original dimensions after paging to the end",
-      "seconds": 9.162,
+      "seconds": 9.48,
       "size": [
         160,
         40
       ],
       "cursor": [
-        25,
-        17
+        159,
+        38
       ],
       "alternate": true,
       "cells": [
@@ -991,30 +977,29 @@
         "                        │",
         "> Network               │   --old-args               Allow legacy remote-shell argument splitting",
         "                        │",
-        "--bwlimit=RATE ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Lines 17–35/35",
-        "Special input NK, magnitude 0: No bandwidth limit.    Special input NG, magnitude 0: No bandwidth limit.    Special input NP, magnitude 0: No bandwidth limit.",
-        "Special input NKB, magnitude 0: No bandwidth limit.   Special input NGB, magnitude 0: No bandwidth limit.   Special input NPB, magnitude 0: No bandwidth limit.",
-        "",
-        "Option absent: No bandwidth limit (input N; magnitude 0).",
-        "",
-        "Operand omitted: not accepted; This option requires an operand.",
-        "",
+        "--bwlimit=RATE ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Lines 23–41/41",
         "Rates round to the nearest KiB/s.",
         "Fractional bytes are truncated.",
         "",
-        "A result of 0 sets no client cap, 1 to 511 bytes/s is rejected, and 512 bytes/s rounds to 1 KiB/s.",
+        "A fraction below one byte per second truncates to zero.",
         "",
-        "Use a size suffix without a trailing /s.",
+        "Rates of 1 to 511 bytes/s are rejected, and 512 bytes/s rounds to 1 KiB/s.",
         "",
-        "At daemon startup supply a whole number of KiB/s without a suffix.",
+        "Omit /s from size suffixes.",
+        "",
+        "K through P and KiB through PiB use powers of 1024.",
+        "",
+        "KB through PB use powers of 1000.",
+        "",
+        "At daemon startup supply whole KiB/s without a suffix.",
+        "",
+        "A daemon limit of 0 allows any client rate.",
         "",
         "Clients can request a lower rate.",
-        "Zero sets no cap.",
         "Argument required.",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space top   ←→ category   / search   tab focus"
-      ],
-      "png": "B-width-return.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space top   ←→ category   / search   tab focus                                                                     ? keys"
+      ]
     },
     "B-height-before": {
       "guided": false,
@@ -1023,14 +1008,14 @@
       "line": "rsync ",
       "point": 6,
       "action": "Reading the bandwidth units",
-      "seconds": 19.62,
+      "seconds": 18.726,
       "size": [
         80,
         24
       ],
       "cursor": [
         79,
-        6
+        22
       ],
       "alternate": true,
       "cells": [
@@ -1040,11 +1025,11 @@
         "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2/38",
         "  Deletion              │   --compress             Compress file data in trans…",
         "                        │",
-        "  Output                │ > --bwlimit=RATE         …imit bandwidth (bare rate …",
+        "  Output                │ > --bwlimit=RATE         Limit bandwidth (bare rate …",
         "                        │",
         "> Network               │   --timeout=SECONDS      Exit after an I/O stall (se…",
         "                        │",
-        "--bwlimit=RATE ────────────────────────────────────────────────── Lines 8–18/60",
+        "--bwlimit=RATE ────────────────────────────────────────────────── Lines 8–18/55",
         "Input NB · B/s",
         "Input NK or NKiB · KiB/s",
         "Input NKB · kB/s",
@@ -1056,10 +1041,9 @@
         "Input NTB · TB/s",
         "Input NP or NPiB · PiB/s",
         "Input NPB · PB/s",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space next   ←→ category   / search"
-      ],
-      "png": "B-height-before.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space next   ←→ category           ? keys"
+      ]
     },
     "B-height-after": {
       "guided": false,
@@ -1068,14 +1052,14 @@
       "line": "rsync ",
       "point": 6,
       "action": "Same selection after reflow",
-      "seconds": 20.113,
+      "seconds": 19.22,
       "size": [
         80,
         16
       ],
       "cursor": [
-        25,
-        6
+        79,
+        14
       ],
       "alternate": true,
       "cells": [
@@ -1086,17 +1070,16 @@
         "  Output                │ > --bwlimit=RATE         Limit bandwidth (bare rate …",
         "                        │",
         "> Network               │   --timeout=SECONDS      Exit after an I/O stall (se…",
-        "--bwlimit=RATE ────────────────────────────────────────────────── Lines 8–13/60",
+        "--bwlimit=RATE ────────────────────────────────────────────────── Lines 8–13/55",
         "Input NB · B/s",
         "Input NK or NKiB · KiB/s",
         "Input NKB · kB/s",
         "Input NM or NMiB · MiB/s",
         "Input NMB · MB/s",
         "Input NG or NGiB · GiB/s",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space next   ←→ category   / search"
-      ],
-      "png": "B-height-after.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space next   ←→ category           ? keys"
+      ]
     },
     "B-height-last": {
       "guided": false,
@@ -1105,7 +1088,7 @@
       "line": "rsync ",
       "point": 6,
       "action": "Final page of Expanded Details",
-      "seconds": 24.213,
+      "seconds": 23.028,
       "size": [
         80,
         16
@@ -1123,17 +1106,16 @@
         "  Output                │ > --bwlimit=RATE         …dwidth (bare rate in KiB/s)",
         "                        │",
         "> Network               │   --timeout=SECONDS      Exit after an I/O stall (se…",
-        "--bwlimit=RATE ───────────────────────────────────────────────── Lines 55–60/60",
+        "--bwlimit=RATE ───────────────────────────────────────────────── Lines 50–55/55",
+        "A daemon limit of 0 allows any client rate.",
         "",
         "Clients can request a lower rate.",
-        "Zero sets no cap.",
         "Argument required.",
         "",
         "Limit bandwidth (bare rate in KiB/s)",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space top   ←→ category   / search"
-      ],
-      "png": "B-height-last.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space top   ←→ category            ? keys"
+      ]
     },
     "B-height-suffix": {
       "guided": false,
@@ -1142,7 +1124,7 @@
       "line": "rsync ",
       "point": 6,
       "action": "Last unit and its rounding rule",
-      "seconds": 24.602,
+      "seconds": 23.364,
       "size": [
         80,
         16
@@ -1160,17 +1142,16 @@
         "  Output                │ > --bwlimit=RATE         …dwidth (bare rate in KiB/s)",
         "                        │",
         "> Network               │   --timeout=SECONDS      Exit after an I/O stall (se…",
-        "--bwlimit=RATE ───────────────────────────────────────────────── Lines 16–21/60",
+        "--bwlimit=RATE ───────────────────────────────────────────────── Lines 16–21/55",
         "Input NTB · TB/s",
         "Input NP or NPiB · PiB/s",
         "Input NPB · PB/s",
         "Input N[SIZE_SUFFIX][+1|-1] · B/s",
         "  N[SIZE_SUFFIX][+1|-1]: The documented size grammar permits a one-byte offset",
         "  after scaling; the bandwidth result is rounded to a KiB/second granularity",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space next   ←→ category   / search"
-      ],
-      "png": "B-height-suffix.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space next   ←→ category           ? keys"
+      ]
     },
     "B-height-return": {
       "guided": false,
@@ -1179,14 +1160,14 @@
       "line": "rsync ",
       "point": 6,
       "action": "Original dimensions after paging to the end",
-      "seconds": 25.427,
+      "seconds": 24.135,
       "size": [
         80,
         24
       ],
       "cursor": [
-        25,
-        9
+        79,
+        22
       ],
       "alternate": true,
       "cells": [
@@ -1200,255 +1181,21 @@
         "                        │",
         "> Network               │   --timeout=SECONDS      Exit after an I/O stall (se…",
         "                        │",
-        "--bwlimit=RATE ───────────────────────────────────────────────── Lines 50–60/60",
-        "bytes/s rounds to 1 KiB/s.",
+        "--bwlimit=RATE ───────────────────────────────────────────────── Lines 45–55/55",
         "",
-        "Use a size suffix without a trailing /s.",
+        "KB through PB use powers of 1000.",
         "",
-        "At daemon startup supply a whole number of KiB/s without a suffix.",
+        "At daemon startup supply whole KiB/s without a suffix.",
+        "",
+        "A daemon limit of 0 allows any client rate.",
         "",
         "Clients can request a lower rate.",
-        "Zero sets no cap.",
         "Argument required.",
         "",
         "Limit bandwidth (bare rate in KiB/s)",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space top   ←→ category   / search"
-      ],
-      "png": "B-height-return.png"
-    },
-    "B-guided-before": {
-      "guided": true,
-      "color": "color",
-      "discovery": "off",
-      "line": "rsync ",
-      "point": 6,
-      "action": "Guided layout, partway down Details",
-      "seconds": 2.008,
-      "size": [
-        160,
-        40
-      ],
-      "cursor": [
-        25,
-        17
-      ],
-      "alternate": true,
-      "cells": [
-        "Interactive help | rsync                                                                                                         Expanded   Shift+D change view",
-        "Category 7/13 | Network",
-        "",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2/38",
-        "  Transfer              │   --compress               Compress file data in transit",
-        "                        │",
-        "  Preview               │ > --bwlimit=RATE           Limit bandwidth (bare rate in KiB/s)",
-        "                        │",
-        "  Filtering             │   --timeout=SECONDS        Exit after an I/O stall (seconds)",
-        "                        │",
-        "  Comparison            │   --rsh=COMMAND            Choose the remote-shell transport",
-        "                        │",
-        "  Deletion              │   --rsync-path=PROGRAM     Choose the command that starts remote rsync",
-        "                        │",
-        "  Output                │   --contimeout=SECONDS     Limit how long a daemon connection may take (s)",
-        "                        │",
-        "> Network               │   --old-args               Allow legacy remote-shell argument splitting",
-        "                        │",
-        "--bwlimit=RATE ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Lines 6–24/35",
-        "  supported                                           Input NG or NGiB · GiB/s                              Input N[SIZE_SUFFIX][+1|-1] · B/s",
-        "Input NB · B/s                                        Input NGB · GB/s                                        N[SIZE_SUFFIX][+1|-1]: The documented size",
-        "Input NK or NKiB · KiB/s                              Input NT or NTiB · TiB/s                                grammar permits a one-byte offset after scaling;",
-        "Input NKB · kB/s                                      Input NTB · TB/s                                        the bandwidth result is rounded to a KiB/second",
-        "                                                                                                              granularity",
-        "N, NB, NK or NKiB, NKB, NM or NMiB, NMB, NG or NGiB, NGB, NT or NTiB, NTB, NP or NPiB, NPB: Range [0, +infinity).",
-        "NB, NK or NKiB, NKB, NM or NMiB, NMB, NG or NGiB, NGB, NT or NTiB, NTB, NP or NPiB, NPB: Tokens are case insensitive.",
-        "",
-        "Applies to: implementation: rsync; version: 3.4.1. Matching to an installed target is not established here.",
-        "Special input N, magnitude 0: No bandwidth limit.     Special input NM, magnitude 0: No bandwidth limit.    Special input NT, magnitude 0: No bandwidth limit.",
-        "Special input NB, magnitude 0: No bandwidth limit.    Special input NMB, magnitude 0: No bandwidth limit.   Special input NTB, magnitude 0: No bandwidth limit.",
-        "Special input NK, magnitude 0: No bandwidth limit.    Special input NG, magnitude 0: No bandwidth limit.    Special input NP, magnitude 0: No bandwidth limit.",
-        "Special input NKB, magnitude 0: No bandwidth limit.   Special input NGB, magnitude 0: No bandwidth limit.   Special input NPB, magnitude 0: No bandwidth limit.",
-        "",
-        "Option absent: No bandwidth limit (input N; magnitude 0).",
-        "",
-        "Operand omitted: not accepted; This option requires an operand.",
-        "",
-        "Rates round to the nearest KiB/s.",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space next   ←→ category   / search   tab focus"
-      ],
-      "png": "B-guided-before.png"
-    },
-    "B-guided-narrow": {
-      "guided": true,
-      "color": "color",
-      "discovery": "off",
-      "line": "rsync ",
-      "point": 6,
-      "action": "First screen after shrinking",
-      "seconds": 2.623,
-      "size": [
-        60,
-        16
-      ],
-      "cursor": [
-        53,
-        15
-      ],
-      "alternate": true,
-      "cells": [
-        "Interactive help | rsync     Expanded   Shift+D change view",
-        "Options  ·  Network                                    2/38",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
-        "  --compress               Compress file data in transit",
-        "",
-        "> --bwlimit=RATE           Limit bandwidth (bare rate in K…",
-        "",
-        "  --timeout=SECONDS        Exit after an I/O stall (second…",
-        "",
-        "  --rsh=COMMAND            Choose the remote-shell transpo…",
-        "",
-        "  --rsync-path=PROGRAM     Choose the command that starts …",
-        "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "B-guided-narrow.png"
-    },
-    "B-guided-read": {
-      "guided": true,
-      "color": "color",
-      "discovery": "off",
-      "line": "rsync ",
-      "point": 6,
-      "action": "Right opens Details again",
-      "seconds": 2.894,
-      "size": [
-        60,
-        16
-      ],
-      "cursor": [
-        40,
-        15
-      ],
-      "alternate": true,
-      "cells": [
-        "Interactive help | rsync     Expanded   Shift+D change view",
-        "Details  ·  Network",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "--bwlimit=RATE",
-        "Limit bandwidth (bare rate in KiB/s)",
-        "",
-        "For transfers, the limit applies to the average socket",
-        "rate, so short bursts can exceed it.",
-        "",
-        "Value (scoped): bare numbers: 1024 bytes/second; Maximum",
-        "client socket transfer rate.",
-        "Input N · KiB/s",
-        "  N: Nonnegative decimal magnitude; fractions are supported",
-        "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "← back   Space next   enter insert   esc exit"
-      ],
-      "png": "B-guided-read.png"
-    },
-    "B-guided-last": {
-      "guided": true,
-      "color": "color",
-      "discovery": "off",
-      "line": "rsync ",
-      "point": 6,
-      "action": "Last guided Details page",
-      "seconds": 4.315,
-      "size": [
-        60,
-        16
-      ],
-      "cursor": [
-        39,
-        15
-      ],
-      "alternate": true,
-      "cells": [
-        "Interactive help | rsync     Expanded   Shift+D change view",
-        "Details  ·  Network",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "--bwlimit=RATE",
-        "",
-        "Use a size suffix without a trailing /s.",
-        "",
-        "At daemon startup supply a whole number of KiB/s without a",
-        "suffix.",
-        "",
-        "Clients can request a lower rate.",
-        "Zero sets no cap.",
-        "Argument required.",
-        "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "← back   Space top   enter insert   esc exit"
-      ],
-      "png": "B-guided-last.png"
-    },
-    "B-guided-return": {
-      "guided": true,
-      "color": "color",
-      "discovery": "off",
-      "line": "rsync ",
-      "point": 6,
-      "action": "Return to the wide split view",
-      "seconds": 4.784,
-      "size": [
-        160,
-        40
-      ],
-      "cursor": [
-        25,
-        17
-      ],
-      "alternate": true,
-      "cells": [
-        "Interactive help | rsync                                                                                                         Expanded   Shift+D change view",
-        "Category 7/13 | Network",
-        "",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2/38",
-        "  Transfer              │   --compress               Compress file data in transit",
-        "                        │",
-        "  Preview               │ > --bwlimit=RATE           Limit bandwidth (bare rate in KiB/s)",
-        "                        │",
-        "  Filtering             │   --timeout=SECONDS        Exit after an I/O stall (seconds)",
-        "                        │",
-        "  Comparison            │   --rsh=COMMAND            Choose the remote-shell transport",
-        "                        │",
-        "  Deletion              │   --rsync-path=PROGRAM     Choose the command that starts remote rsync",
-        "                        │",
-        "  Output                │   --contimeout=SECONDS     Limit how long a daemon connection may take (s)",
-        "                        │",
-        "> Network               │   --old-args               Allow legacy remote-shell argument splitting",
-        "                        │",
-        "--bwlimit=RATE ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Lines 17–35/35",
-        "Special input NK, magnitude 0: No bandwidth limit.    Special input NG, magnitude 0: No bandwidth limit.    Special input NP, magnitude 0: No bandwidth limit.",
-        "Special input NKB, magnitude 0: No bandwidth limit.   Special input NGB, magnitude 0: No bandwidth limit.   Special input NPB, magnitude 0: No bandwidth limit.",
-        "",
-        "Option absent: No bandwidth limit (input N; magnitude 0).",
-        "",
-        "Operand omitted: not accepted; This option requires an operand.",
-        "",
-        "Rates round to the nearest KiB/s.",
-        "Fractional bytes are truncated.",
-        "",
-        "A result of 0 sets no client cap, 1 to 511 bytes/s is rejected, and 512 bytes/s rounds to 1 KiB/s.",
-        "",
-        "Use a size suffix without a trailing /s.",
-        "",
-        "At daemon startup supply a whole number of KiB/s without a suffix.",
-        "",
-        "Clients can request a lower rate.",
-        "Zero sets no cap.",
-        "Argument required.",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space top   ←→ category   / search   tab focus"
-      ],
-      "png": "B-width-return.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space top   ←→ category            ? keys"
+      ]
     },
     "C-pause-before": {
       "guided": true,
@@ -1457,19 +1204,19 @@
       "line": "rsync ",
       "point": 6,
       "action": "Clipped summary at its starting position",
-      "seconds": 1.898,
+      "seconds": 1.948,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Network                                    2/38",
+        "Categories › Options                         Network · 2/38",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
         "  --compress               Compress file data in transit",
@@ -1482,10 +1229,9 @@
         "",
         "  --rsync-path=PROGRAM     Choose the command that starts …",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "C-pause-before.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "C-pause-wide": {
       "guided": true,
@@ -1494,14 +1240,14 @@
       "line": "rsync ",
       "point": 6,
       "action": "Full summary after widening",
-      "seconds": 2.373,
+      "seconds": 2.423,
       "size": [
         160,
         24
       ],
       "cursor": [
-        25,
-        21
+        159,
+        22
       ],
       "alternate": true,
       "cells": [
@@ -1527,10 +1273,9 @@
         "                        │",
         "  File list             │   --trust-sender           Relax remote file-list checks on a pull",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "C-moving-wide.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus                                                                                 ? keys"
+      ]
     },
     "C-pause-again": {
       "guided": true,
@@ -1539,7 +1284,7 @@
       "line": "rsync ",
       "point": 6,
       "action": "Clipped again after returning to 60 columns",
-      "seconds": 8.307,
+      "seconds": 8.349,
       "size": [
         60,
         16
@@ -1551,7 +1296,7 @@
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Network                                    2/38",
+        "Categories › Options                         Network · 2/38",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
         "  --compress               Compress file data in transit",
@@ -1564,10 +1309,9 @@
         "",
         "  --rsync-path=PROGRAM     Choose the command that starts …",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "C-moving-again.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "C-moving-before": {
       "guided": true,
@@ -1576,19 +1320,19 @@
       "line": "rsync ",
       "point": 6,
       "action": "Clipped summary at its starting position",
-      "seconds": 10.572,
+      "seconds": 10.624,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Network                                    2/38",
+        "Categories › Options                         Network · 2/38",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
         "  --compress               Compress file data in transit",
@@ -1601,10 +1345,9 @@
         "",
         "  --rsync-path=PROGRAM     Choose the command that starts …",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "C-pause-before.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "C-moving-active": {
       "guided": true,
@@ -1613,7 +1356,7 @@
       "line": "rsync ",
       "point": 6,
       "action": "The highlighted summary is moving",
-      "seconds": 12.347,
+      "seconds": 12.413,
       "size": [
         60,
         16
@@ -1625,7 +1368,7 @@
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Network                                    2/38",
+        "Categories › Options                         Network · 2/38",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
         "  --compress               Compress file data in transit",
@@ -1638,10 +1381,9 @@
         "",
         "  --rsync-path=PROGRAM     Choose the command that starts …",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "C-moving-active.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "C-moving-wide": {
       "guided": true,
@@ -1650,14 +1392,14 @@
       "line": "rsync ",
       "point": 6,
       "action": "Full summary after widening",
-      "seconds": 12.817,
+      "seconds": 12.881,
       "size": [
         160,
         24
       ],
       "cursor": [
-        25,
-        21
+        159,
+        22
       ],
       "alternate": true,
       "cells": [
@@ -1683,10 +1425,9 @@
         "                        │",
         "  File list             │   --trust-sender           Relax remote file-list checks on a pull",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "C-moving-wide.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus                                                                                 ? keys"
+      ]
     },
     "C-moving-again": {
       "guided": true,
@@ -1695,7 +1436,7 @@
       "line": "rsync ",
       "point": 6,
       "action": "Clipped again after returning to 60 columns",
-      "seconds": 18.739,
+      "seconds": 18.828,
       "size": [
         60,
         16
@@ -1707,7 +1448,7 @@
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Network                                    2/38",
+        "Categories › Options                         Network · 2/38",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
         "  --compress               Compress file data in transit",
@@ -1720,10 +1461,9 @@
         "",
         "  --rsync-path=PROGRAM     Choose the command that starts …",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "C-moving-again.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "C-off-before": {
       "guided": true,
@@ -1732,19 +1472,19 @@
       "line": "rsync ",
       "point": 6,
       "action": "Clipped summary at its starting position",
-      "seconds": 21.012,
+      "seconds": 21.096,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Network                                    2/38",
+        "Categories › Options                         Network · 2/38",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
         "  --compress               Compress file data in transit",
@@ -1757,10 +1497,9 @@
         "",
         "  --rsync-path=PROGRAM     Choose the command that starts …",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "C-pause-before.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "C-off-wide": {
       "guided": true,
@@ -1769,14 +1508,14 @@
       "line": "rsync ",
       "point": 6,
       "action": "Full summary after widening",
-      "seconds": 23.748,
+      "seconds": 23.826,
       "size": [
         160,
         24
       ],
       "cursor": [
-        25,
-        21
+        159,
+        22
       ],
       "alternate": true,
       "cells": [
@@ -1802,10 +1541,9 @@
         "                        │",
         "  File list             │   --trust-sender           Relax remote file-list checks on a pull",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "C-moving-wide.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus                                                                                 ? keys"
+      ]
     },
     "C-off-again": {
       "guided": true,
@@ -1814,19 +1552,19 @@
       "line": "rsync ",
       "point": 6,
       "action": "Clipped again after returning to 60 columns",
-      "seconds": 29.682,
+      "seconds": 29.752,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Network                                    2/38",
+        "Categories › Options                         Network · 2/38",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
         "  --compress               Compress file data in transit",
@@ -1839,10 +1577,9 @@
         "",
         "  --rsync-path=PROGRAM     Choose the command that starts …",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "C-pause-before.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "D-page": {
       "guided": true,
@@ -1851,14 +1588,14 @@
       "line": "ffmpeg ",
       "point": 7,
       "action": "PageDown in Codec parameters",
-      "seconds": 2.231,
+      "seconds": 2.065,
       "size": [
         120,
         30
       ],
       "cursor": [
-        25,
-        27
+        119,
+        28
       ],
       "alternate": true,
       "cells": [
@@ -1890,10 +1627,9 @@
         "                        │",
         "> Codec parameters      │   -dark_mask NUMBER                   Adjust quantization in dark image regions",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "D-page.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus                                         ? keys"
+      ]
     },
     "D-before": {
       "guided": true,
@@ -1902,14 +1638,14 @@
       "line": "ffmpeg ",
       "point": 7,
       "action": "End selects the last codec option",
-      "seconds": 2.631,
+      "seconds": 2.408,
       "size": [
         120,
         30
       ],
       "cursor": [
-        25,
-        12
+        119,
+        28
       ],
       "alternate": true,
       "cells": [
@@ -1941,10 +1677,9 @@
         "",
         "Option absent: The component retains its configured or default setting..",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space next   ←→ category   / search   tab focus"
-      ],
-      "png": "D-before.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space next   ←→ category   / search   tab focus                            ? keys"
+      ]
     },
     "D-after": {
       "guided": true,
@@ -1953,19 +1688,19 @@
       "line": "ffmpeg ",
       "point": 7,
       "action": "One-page Options view after shrinking",
-      "seconds": 3.174,
+      "seconds": 2.948,
       "size": [
         79,
         24
       ],
       "cursor": [
-        58,
-        23
+        78,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | ffmpeg                       Expanded   Shift+D change view",
-        "Options  ·  Codec parameters                                             92/92",
+        "Categories › Options                                  Codec parameters · 92/92",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
         "  -sub_charenc TEXT                Select the input text subtitle encoding",
@@ -1986,10 +1721,9 @@
         "",
         "> -trellis NUMBER                  Set rate-distortion optimal quantization",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "D-after.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   ← back   → details   enter insert   esc exit   / find         ? keys"
+      ]
     },
     "D-details": {
       "guided": true,
@@ -1998,21 +1732,21 @@
       "line": "ffmpeg ",
       "point": 7,
       "action": "Open Details for the selected codec option",
-      "seconds": 3.465,
+      "seconds": 3.242,
       "size": [
         79,
         24
       ],
       "cursor": [
-        40,
-        23
+        78,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | ffmpeg                       Expanded   Shift+D change view",
-        "Details  ·  Codec parameters",
+        "Categories › Options › Details                        Codec parameters · 92/92",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "-trellis NUMBER",
+        "-trellis NUMBER                                                  Lines 1–17/32",
         "Set rate-distortion optimal quantization",
         "",
         "Before the output filename.",
@@ -2031,10 +1765,9 @@
         "Option absent: The component retains its configured or default setting..",
         "",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "← back   Space next   enter insert   esc exit"
-      ],
-      "png": "D-details.png"
+        "Unsaved · f save  F favourites",
+        "← back   Space next   enter insert   esc exit                           ? keys"
+      ]
     },
     "D-last": {
       "guided": true,
@@ -2043,21 +1776,21 @@
       "line": "ffmpeg ",
       "point": 7,
       "action": "Last Details page for -trellis",
-      "seconds": 3.759,
+      "seconds": 3.534,
       "size": [
         79,
         24
       ],
       "cursor": [
-        39,
-        23
+        78,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | ffmpeg                       Expanded   Shift+D change view",
-        "Details  ·  Codec parameters",
+        "Categories › Options › Details                        Codec parameters · 92/92",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "-trellis NUMBER",
+        "-trellis NUMBER                                                 Lines 16–32/32",
         "Option absent: The component retains its configured or default setting..",
         "",
         "Operand omitted: not accepted; The AVOption requires a following argument..",
@@ -2076,10 +1809,9 @@
         "Library default 0.",
         "Argument required.",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "← back   Space top   enter insert   esc exit"
-      ],
-      "png": "D-last.png"
+        "Unsaved · f save  F favourites",
+        "← back   Space top   enter insert   esc exit                            ? keys"
+      ]
     },
     "D-return": {
       "guided": true,
@@ -2088,14 +1820,14 @@
       "line": "ffmpeg ",
       "point": 7,
       "action": "Split view resumes on the same selection",
-      "seconds": 4.252,
+      "seconds": 4.03,
       "size": [
         120,
         30
       ],
       "cursor": [
-        25,
-        12
+        119,
+        28
       ],
       "alternate": true,
       "cells": [
@@ -2127,10 +1859,9 @@
         "Declared range INT_MIN to INT_MAX.",
         "Library default 0.",
         "Argument required.",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   Space top   ←→ category   / search   tab focus"
-      ],
-      "png": "D-return.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space top   ←→ category   / search   tab focus                             ? keys"
+      ]
     },
     "E-before": {
       "guided": true,
@@ -2139,21 +1870,21 @@
       "line": "git stash push --pat 'café.txt'",
       "point": 20,
       "action": "Selected option at the supported minimum",
-      "seconds": 1.385,
+      "seconds": 1.378,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Help | git stash push          Simple   Shift+D change view",
-        "Options  ·  Filter: --pat                               1/8",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "Categories › Options                          Options · 1/8",
+        "Filter: --pat",
+        "━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --patch                  Choose individual hunks to stash",
         "",
         "  --no-keep-index          Roll back staged changes after …",
@@ -2164,10 +1895,9 @@
         "",
         "  -U LINES                 Set context around each selecta…",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "E-before.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "E-width": {
       "guided": true,
@@ -2176,7 +1906,7 @@
       "line": "git stash push --pat 'café.txt'",
       "point": 20,
       "action": "Width below minimum",
-      "seconds": 1.858,
+      "seconds": 1.855,
       "size": [
         59,
         16
@@ -2203,8 +1933,7 @@
         "",
         "",
         ""
-      ],
-      "png": "E-width.png"
+      ]
     },
     "E-width-back": {
       "guided": true,
@@ -2213,21 +1942,21 @@
       "line": "git stash push --pat 'café.txt'",
       "point": 20,
       "action": "Recover the original selection",
-      "seconds": 2.329,
+      "seconds": 2.325,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Help | git stash push          Simple   Shift+D change view",
-        "Options  ·  Filter: --pat                               1/8",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "Categories › Options                          Options · 1/8",
+        "Filter: --pat",
+        "━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --patch                  Choose individual hunks to stash",
         "",
         "  --no-keep-index          Roll back staged changes after …",
@@ -2238,10 +1967,9 @@
         "",
         "  -U LINES                 Set context around each selecta…",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "E-width-back.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "E-height": {
       "guided": true,
@@ -2250,7 +1978,7 @@
       "line": "git stash push --pat 'café.txt'",
       "point": 20,
       "action": "Height below minimum",
-      "seconds": 2.799,
+      "seconds": 2.794,
       "size": [
         60,
         15
@@ -2276,8 +2004,7 @@
         "",
         "",
         ""
-      ],
-      "png": "E-height.png"
+      ]
     },
     "E-height-back": {
       "guided": true,
@@ -2286,21 +2013,21 @@
       "line": "git stash push --pat 'café.txt'",
       "point": 20,
       "action": "Recover the original selection",
-      "seconds": 3.267,
+      "seconds": 3.265,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Help | git stash push          Simple   Shift+D change view",
-        "Options  ·  Filter: --pat                               1/8",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "Categories › Options                          Options · 1/8",
+        "Filter: --pat",
+        "━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --patch                  Choose individual hunks to stash",
         "",
         "  --no-keep-index          Roll back staged changes after …",
@@ -2311,10 +2038,9 @@
         "",
         "  -U LINES                 Set context around each selecta…",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "E-before.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "E-cancel": {
       "guided": true,
@@ -2323,7 +2049,7 @@
       "line": "git stash push --pat 'café.txt'",
       "point": 20,
       "action": "Escape below minimum returns to Bash",
-      "seconds": 4.076,
+      "seconds": 4.08,
       "size": [
         59,
         16
@@ -2350,8 +2076,7 @@
         "",
         "",
         ""
-      ],
-      "png": "E-cancel.png"
+      ]
     },
     "E-burst-before": {
       "guided": true,
@@ -2360,21 +2085,21 @@
       "line": "git stash push --pat 'café.txt'",
       "point": 20,
       "action": "Before rapid width changes",
-      "seconds": 4.937,
+      "seconds": 4.95,
       "size": [
         80,
         24
       ],
       "cursor": [
-        25,
-        19
+        79,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | git stash push                  Simple   Shift+D change view",
         "Category 1/1 | Options",
         "Filter: --pat",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/8",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━ 1/8",
         "> Options (8)           │ > --patch                Choose individual hunks to …",
         "                        │",
         "                        │   --no-keep-index        Roll back staged changes af…",
@@ -2393,10 +2118,9 @@
         "                        │",
         "--patch ──────────────────────────────────────────────────────────────────────",
         "Choose individual hunks to stash",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "E-burst-before.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search             ? keys"
+      ]
     },
     "E-burst-after": {
       "guided": true,
@@ -2405,21 +2129,21 @@
       "line": "git stash push --pat 'café.txt'",
       "point": 20,
       "action": "Final frame after 80 → 79 → 60 → 80",
-      "seconds": 5.354,
+      "seconds": 5.367,
       "size": [
         80,
         24
       ],
       "cursor": [
-        25,
-        19
+        79,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | git stash push                  Simple   Shift+D change view",
         "Category 1/1 | Options",
         "Filter: --pat",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/8",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━ 1/8",
         "> Options (8)           │ > --patch                Choose individual hunks to …",
         "                        │",
         "                        │   --no-keep-index        Roll back staged changes af…",
@@ -2438,10 +2162,9 @@
         "                        │",
         "--patch ──────────────────────────────────────────────────────────────────────",
         "Choose individual hunks to stash",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "E-burst-after.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search             ? keys"
+      ]
     },
     "F-esc-prompt": {
       "guided": true,
@@ -2450,7 +2173,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Wrapped Bash line before resize",
-      "seconds": 1.671,
+      "seconds": 1.676,
       "size": [
         100,
         24
@@ -2485,8 +2208,7 @@
         "HISTORY-080",
         "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrappe",
         "d-folder/\" --ar \"target dir\""
-      ],
-      "png": "F-esc-prompt.png"
+      ]
     },
     "F-esc-open": {
       "guided": true,
@@ -2501,15 +2223,15 @@
         24
       ],
       "cursor": [
-        25,
-        21
+        99,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync                                               Simple   Shift+D change view",
         "Category 1/13 | Transfer",
         "Filter: --ar",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Transfer (1)          │ > --archive          Copy a tree with its metadata",
         "                        │",
         "  Preview (0)           │",
@@ -2528,10 +2250,9 @@
         "                        │",
         "  File list (0)         │",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "F-esc-open.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus                     ? keys"
+      ]
     },
     "F-esc-small": {
       "guided": true,
@@ -2540,21 +2261,21 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "After shrinking to 60 columns",
-      "seconds": 2.703,
+      "seconds": 2.708,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Filter: --ar                                1/1",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "Categories › Options                         Transfer · 1/1",
+        "Filter: --ar",
+        "━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --archive          Copy a tree with its metadata",
         "",
         "",
@@ -2565,10 +2286,9 @@
         "",
         "",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "F-esc-small.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "F-esc-exit": {
       "guided": true,
@@ -2577,7 +2297,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Escape restores the pending edit",
-      "seconds": 3.079,
+      "seconds": 3.087,
       "size": [
         60,
         16
@@ -2604,8 +2324,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-esc-exit.png"
+      ]
     },
     "F-esc-grow": {
       "guided": true,
@@ -2614,7 +2333,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Resize again with Bash at the prompt",
-      "seconds": 3.542,
+      "seconds": 3.548,
       "size": [
         80,
         24
@@ -2649,8 +2368,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-esc-grow.png"
+      ]
     },
     "F-esc-reopen": {
       "guided": true,
@@ -2659,21 +2377,21 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Reopen help at 80 columns",
-      "seconds": 4.046,
+      "seconds": 4.055,
       "size": [
         80,
         24
       ],
       "cursor": [
-        25,
-        21
+        79,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync                           Simple   Shift+D change view",
         "Category 1/13 | Transfer",
         "Filter: --ar",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Transfer (1)          │ > --archive          Copy a tree with its metadata",
         "                        │",
         "  Preview (0)           │",
@@ -2692,10 +2410,9 @@
         "                        │",
         "  File list (0)         │",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "F-esc-reopen.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search             ? keys"
+      ]
     },
     "F-esc-reclosed": {
       "guided": true,
@@ -2704,7 +2421,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Return from the reopened menu",
-      "seconds": 4.444,
+      "seconds": 4.457,
       "size": [
         80,
         24
@@ -2739,8 +2456,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-esc-grow.png"
+      ]
     },
     "F-ctrl-c-prompt": {
       "guided": true,
@@ -2749,7 +2465,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Wrapped Bash line before resize",
-      "seconds": 6.161,
+      "seconds": 6.179,
       "size": [
         100,
         24
@@ -2784,8 +2500,7 @@
         "HISTORY-080",
         "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrappe",
         "d-folder/\" --ar \"target dir\""
-      ],
-      "png": "F-esc-prompt.png"
+      ]
     },
     "F-ctrl-c-open": {
       "guided": true,
@@ -2794,21 +2509,21 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Menu over the pending wrapped line",
-      "seconds": 6.679,
+      "seconds": 6.699,
       "size": [
         100,
         24
       ],
       "cursor": [
-        25,
-        21
+        99,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync                                               Simple   Shift+D change view",
         "Category 1/13 | Transfer",
         "Filter: --ar",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Transfer (1)          │ > --archive          Copy a tree with its metadata",
         "                        │",
         "  Preview (0)           │",
@@ -2827,10 +2542,9 @@
         "                        │",
         "  File list (0)         │",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "F-esc-open.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus                     ? keys"
+      ]
     },
     "F-ctrl-c-small": {
       "guided": true,
@@ -2839,21 +2553,21 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "After shrinking to 60 columns",
-      "seconds": 7.178,
+      "seconds": 7.2,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Filter: --ar                                1/1",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "Categories › Options                         Transfer · 1/1",
+        "Filter: --ar",
+        "━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --archive          Copy a tree with its metadata",
         "",
         "",
@@ -2864,10 +2578,9 @@
         "",
         "",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "F-esc-small.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "F-ctrl-c-exit": {
       "guided": true,
@@ -2876,7 +2589,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Ctrl-C restores the pending edit",
-      "seconds": 7.5,
+      "seconds": 7.524,
       "size": [
         60,
         16
@@ -2903,8 +2616,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-esc-exit.png"
+      ]
     },
     "F-ctrl-c-grow": {
       "guided": true,
@@ -2913,7 +2625,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Resize again with Bash at the prompt",
-      "seconds": 7.963,
+      "seconds": 7.989,
       "size": [
         80,
         24
@@ -2948,8 +2660,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-esc-grow.png"
+      ]
     },
     "F-ctrl-c-reopen": {
       "guided": true,
@@ -2958,21 +2669,21 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Reopen help at 80 columns",
-      "seconds": 8.471,
+      "seconds": 8.496,
       "size": [
         80,
         24
       ],
       "cursor": [
-        25,
-        21
+        79,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync                           Simple   Shift+D change view",
         "Category 1/13 | Transfer",
         "Filter: --ar",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Transfer (1)          │ > --archive          Copy a tree with its metadata",
         "                        │",
         "  Preview (0)           │",
@@ -2991,10 +2702,9 @@
         "                        │",
         "  File list (0)         │",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "F-esc-reopen.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search             ? keys"
+      ]
     },
     "F-ctrl-c-reclosed": {
       "guided": true,
@@ -3003,7 +2713,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Return from the reopened menu",
-      "seconds": 8.871,
+      "seconds": 8.894,
       "size": [
         80,
         24
@@ -3038,8 +2748,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-esc-grow.png"
+      ]
     },
     "F-insert-prompt": {
       "guided": true,
@@ -3048,7 +2757,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Wrapped Bash line before resize",
-      "seconds": 10.589,
+      "seconds": 10.615,
       "size": [
         100,
         24
@@ -3083,8 +2792,7 @@
         "HISTORY-080",
         "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrappe",
         "d-folder/\" --ar \"target dir\""
-      ],
-      "png": "F-esc-prompt.png"
+      ]
     },
     "F-insert-open": {
       "guided": true,
@@ -3093,21 +2801,21 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Menu over the pending wrapped line",
-      "seconds": 11.112,
+      "seconds": 11.135,
       "size": [
         100,
         24
       ],
       "cursor": [
-        25,
-        21
+        99,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync                                               Simple   Shift+D change view",
         "Category 1/13 | Transfer",
         "Filter: --ar",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Transfer (1)          │ > --archive          Copy a tree with its metadata",
         "                        │",
         "  Preview (0)           │",
@@ -3126,10 +2834,9 @@
         "                        │",
         "  File list (0)         │",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "F-esc-open.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus                     ? keys"
+      ]
     },
     "F-insert-small": {
       "guided": true,
@@ -3138,21 +2845,21 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "After shrinking to 60 columns",
-      "seconds": 11.611,
+      "seconds": 11.637,
       "size": [
         60,
         16
       ],
       "cursor": [
-        53,
-        15
+        59,
+        14
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync       Simple   Shift+D change view",
-        "Options  ·  Filter: --ar                                1/1",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "",
+        "Categories › Options                         Transfer · 1/1",
+        "Filter: --ar",
+        "━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         "> --archive          Copy a tree with its metadata",
         "",
         "",
@@ -3163,10 +2870,9 @@
         "",
         "",
         "",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓   ← back   → details   enter insert   esc exit   / find"
-      ],
-      "png": "F-esc-small.png"
+        "Unsaved · f save  F favourites",
+        "↑↓   ← back   → details   enter insert   esc exit    ? keys"
+      ]
     },
     "F-insert-exit": {
       "guided": true,
@@ -3175,7 +2881,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --archive \"target dir\"",
       "point": 114,
       "action": "Enter inserts --archive ahead of the path",
-      "seconds": 11.931,
+      "seconds": 11.96,
       "size": [
         60,
         16
@@ -3202,8 +2908,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-insert-exit.png"
+      ]
     },
     "F-insert-grow": {
       "guided": true,
@@ -3212,7 +2917,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --archive \"target dir\"",
       "point": 114,
       "action": "Resize again with Bash at the prompt",
-      "seconds": 12.395,
+      "seconds": 12.425,
       "size": [
         80,
         24
@@ -3247,8 +2952,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-insert-grow.png"
+      ]
     },
     "F-insert-reopen": {
       "guided": true,
@@ -3257,21 +2961,21 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --archive \"target dir\"",
       "point": 113,
       "action": "Reopen help at 80 columns",
-      "seconds": 12.902,
+      "seconds": 12.93,
       "size": [
         80,
         24
       ],
       "cursor": [
-        25,
-        21
+        79,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync                           Simple   Shift+D change view",
         "Category 1/13 | Transfer",
         "Filter: --archive",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Transfer (1)          │ > --archive          Copy a tree with its metadata",
         "                        │",
         "  Preview (0)           │",
@@ -3290,10 +2994,9 @@
         "                        │",
         "  File list (0)         │",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "F-insert-reopen.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search             ? keys"
+      ]
     },
     "F-insert-reclosed": {
       "guided": true,
@@ -3302,7 +3005,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --archive \"target dir\"",
       "point": 113,
       "action": "Return from the reopened menu",
-      "seconds": 13.306,
+      "seconds": 13.333,
       "size": [
         80,
         24
@@ -3337,8 +3040,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-insert-reclosed.png"
+      ]
     },
     "F-plain-prompt": {
       "guided": true,
@@ -3347,7 +3049,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Wrapped Bash line before resize",
-      "seconds": 15.024,
+      "seconds": 15.053,
       "size": [
         100,
         24
@@ -3382,8 +3084,7 @@
         "HISTORY-080",
         "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrappe",
         "d-folder/\" --ar \"target dir\""
-      ],
-      "png": "F-esc-prompt.png"
+      ]
     },
     "F-plain-small": {
       "guided": true,
@@ -3392,7 +3093,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "After shrinking to 60 columns",
-      "seconds": 15.524,
+      "seconds": 15.554,
       "size": [
         60,
         16
@@ -3419,8 +3120,7 @@
         "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-fol",
         "der/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"tar",
         "get dir\""
-      ],
-      "png": "F-plain-small.png"
+      ]
     },
     "F-plain-exit": {
       "guided": true,
@@ -3429,7 +3129,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Plain Bash resize control",
-      "seconds": 15.559,
+      "seconds": 15.59,
       "size": [
         60,
         16
@@ -3456,8 +3156,7 @@
         "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-fol",
         "der/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"tar",
         "get dir\""
-      ],
-      "png": "F-plain-small.png"
+      ]
     },
     "F-plain-grow": {
       "guided": true,
@@ -3466,7 +3165,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Resize again with Bash at the prompt",
-      "seconds": 16.026,
+      "seconds": 16.06,
       "size": [
         80,
         24
@@ -3501,8 +3200,7 @@
         "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/w",
         "rapped-folder/wrapped-folder/\" --ar \"target dir\"",
         ""
-      ],
-      "png": "F-plain-grow.png"
+      ]
     },
     "F-plain-reopen": {
       "guided": true,
@@ -3511,21 +3209,21 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Reopen help at 80 columns",
-      "seconds": 16.537,
+      "seconds": 16.573,
       "size": [
         80,
         24
       ],
       "cursor": [
-        25,
-        21
+        79,
+        22
       ],
       "alternate": true,
       "cells": [
         "Interactive help | rsync                           Simple   Shift+D change view",
         "Category 1/13 | Transfer",
         "Filter: --ar",
-        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━ Matches flag ━━━━━━━━━━━━━━━━━━━━━━━━ 1/1",
         "> Transfer (1)          │ > --archive          Copy a tree with its metadata",
         "                        │",
         "  Preview (0)           │",
@@ -3544,10 +3242,9 @@
         "                        │",
         "  File list (0)         │",
         "                        │",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        "↑↓ move   enter insert   esc cancel   ←→ category   / search   tab focus"
-      ],
-      "png": "F-esc-reopen.png"
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   ←→ category   / search             ? keys"
+      ]
     },
     "F-plain-reclosed": {
       "guided": true,
@@ -3556,7 +3253,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Return from the reopened menu",
-      "seconds": 16.936,
+      "seconds": 16.974,
       "size": [
         80,
         24
@@ -3591,8 +3288,235 @@
         "demo $ rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/w",
         "rapped-folder/wrapped-folder/\" --ar \"target dir\"",
         ""
+      ]
+    },
+    "B-guided-before": {
+      "guided": true,
+      "color": "color",
+      "discovery": "off",
+      "line": "rsync ",
+      "point": 6,
+      "action": "Guided layout, partway down Details",
+      "seconds": 2.016,
+      "size": [
+        160,
+        40
       ],
-      "png": "F-plain-grow.png"
+      "cursor": [
+        159,
+        38
+      ],
+      "alternate": true,
+      "cells": [
+        "Interactive help | rsync                                                                                                         Expanded   Shift+D change view",
+        "Category 7/13 | Network",
+        "",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2/38",
+        "  Transfer              │   --compress               Compress file data in transit",
+        "                        │",
+        "  Preview               │ > --bwlimit=RATE           Limit bandwidth (bare rate in KiB/s)",
+        "                        │",
+        "  Filtering             │   --timeout=SECONDS        Exit after an I/O stall (seconds)",
+        "                        │",
+        "  Comparison            │   --rsh=COMMAND            Choose the remote-shell transport",
+        "                        │",
+        "  Deletion              │   --rsync-path=PROGRAM     Choose the command that starts remote rsync",
+        "                        │",
+        "  Output                │   --contimeout=SECONDS     Limit how long a daemon connection may take (s)",
+        "                        │",
+        "> Network               │   --old-args               Allow legacy remote-shell argument splitting",
+        "                        │",
+        "--bwlimit=RATE ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Lines 6–24/41",
+        "  supported                                           Input NG or NGiB · GiB/s                              Input N[SIZE_SUFFIX][+1|-1] · B/s",
+        "Input NB · B/s                                        Input NGB · GB/s                                        N[SIZE_SUFFIX][+1|-1]: The documented size",
+        "Input NK or NKiB · KiB/s                              Input NT or NTiB · TiB/s                                grammar permits a one-byte offset after scaling;",
+        "Input NKB · kB/s                                      Input NTB · TB/s                                        the bandwidth result is rounded to a KiB/second",
+        "                                                                                                              granularity",
+        "bare numbers and suffix forms: Range [0, +infinity).",
+        "",
+        "suffix forms: Tokens are case insensitive.",
+        "",
+        "Applies to: implementation: rsync; version: 3.4.1. Matching to an installed target is not established here.",
+        "",
+        "0 (bare numbers and suffix forms): No bandwidth limit.",
+        "",
+        "Option absent: 0 (N).",
+        "",
+        "Operand omitted: not accepted; This option requires an operand.",
+        "",
+        "Rates round to the nearest KiB/s.",
+        "Fractional bytes are truncated.",
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space next   ←→ category   / search   tab focus                                                                    ? keys"
+      ]
+    },
+    "B-guided-narrow": {
+      "guided": true,
+      "color": "color",
+      "discovery": "off",
+      "line": "rsync ",
+      "point": 6,
+      "action": "First screen after shrinking",
+      "seconds": 2.63,
+      "size": [
+        60,
+        16
+      ],
+      "cursor": [
+        59,
+        14
+      ],
+      "alternate": true,
+      "cells": [
+        "Interactive help | rsync     Expanded   Shift+D change view",
+        "Categories › Options › Details               Network · 2/38",
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "--bwlimit=RATE                                Lines 9–17/58",
+        "  N: Nonnegative decimal magnitude; fractions are supported",
+        "Input NB · B/s",
+        "Input NK or NKiB · KiB/s",
+        "Input NKB · kB/s",
+        "Input NM or NMiB · MiB/s",
+        "Input NMB · MB/s",
+        "Input NG or NGiB · GiB/s",
+        "Input NGB · GB/s",
+        "Input NT or NTiB · TiB/s",
+        "",
+        "Unsaved · f save  F favourites",
+        "← back   Space next   enter insert   esc exit        ? keys"
+      ]
+    },
+    "B-guided-read": {
+      "guided": true,
+      "color": "color",
+      "discovery": "off",
+      "line": "rsync ",
+      "point": 6,
+      "action": "Space advances to the next page",
+      "seconds": 2.902,
+      "size": [
+        60,
+        16
+      ],
+      "cursor": [
+        59,
+        14
+      ],
+      "alternate": true,
+      "cells": [
+        "Interactive help | rsync     Expanded   Shift+D change view",
+        "Categories › Options › Details               Network · 2/38",
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "--bwlimit=RATE                               Lines 18–26/58",
+        "Input NTB · TB/s",
+        "Input NP or NPiB · PiB/s",
+        "Input NPB · PB/s",
+        "Input N[SIZE_SUFFIX][+1|-1] · B/s",
+        "  N[SIZE_SUFFIX][+1|-1]: The documented size grammar",
+        "  permits a one-byte offset after scaling; the bandwidth",
+        "  result is rounded to a KiB/second granularity",
+        "bare numbers and suffix forms: Range [0, +infinity).",
+        "",
+        "",
+        "Unsaved · f save  F favourites",
+        "← back   Space next   enter insert   esc exit        ? keys"
+      ]
+    },
+    "B-guided-last": {
+      "guided": true,
+      "color": "color",
+      "discovery": "off",
+      "line": "rsync ",
+      "point": 6,
+      "action": "Last guided Details page",
+      "seconds": 3.866,
+      "size": [
+        60,
+        16
+      ],
+      "cursor": [
+        59,
+        14
+      ],
+      "alternate": true,
+      "cells": [
+        "Interactive help | rsync     Expanded   Shift+D change view",
+        "Categories › Options › Details               Network · 2/38",
+        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        "--bwlimit=RATE                               Lines 50–58/58",
+        "",
+        "KB through PB use powers of 1000.",
+        "",
+        "At daemon startup supply whole KiB/s without a suffix.",
+        "",
+        "A daemon limit of 0 allows any client rate.",
+        "",
+        "Clients can request a lower rate.",
+        "Argument required.",
+        "",
+        "Unsaved · f save  F favourites",
+        "← back   Space top   enter insert   esc exit         ? keys"
+      ]
+    },
+    "B-guided-return": {
+      "guided": true,
+      "color": "color",
+      "discovery": "off",
+      "line": "rsync ",
+      "point": 6,
+      "action": "Return to the wide split view",
+      "seconds": 4.335,
+      "size": [
+        160,
+        40
+      ],
+      "cursor": [
+        159,
+        38
+      ],
+      "alternate": true,
+      "cells": [
+        "Interactive help | rsync                                                                                                         Expanded   Shift+D change view",
+        "Category 7/13 | Network",
+        "",
+        "CATEGORIES ━━━━━━━━━━━━ │ OPTIONS * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2/38",
+        "  Transfer              │   --compress               Compress file data in transit",
+        "                        │",
+        "  Preview               │ > --bwlimit=RATE           Limit bandwidth (bare rate in KiB/s)",
+        "                        │",
+        "  Filtering             │   --timeout=SECONDS        Exit after an I/O stall (seconds)",
+        "                        │",
+        "  Comparison            │   --rsh=COMMAND            Choose the remote-shell transport",
+        "                        │",
+        "  Deletion              │   --rsync-path=PROGRAM     Choose the command that starts remote rsync",
+        "                        │",
+        "  Output                │   --contimeout=SECONDS     Limit how long a daemon connection may take (s)",
+        "                        │",
+        "> Network               │   --old-args               Allow legacy remote-shell argument splitting",
+        "                        │",
+        "--bwlimit=RATE ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Lines 23–41/41",
+        "Rates round to the nearest KiB/s.",
+        "Fractional bytes are truncated.",
+        "",
+        "A fraction below one byte per second truncates to zero.",
+        "",
+        "Rates of 1 to 511 bytes/s are rejected, and 512 bytes/s rounds to 1 KiB/s.",
+        "",
+        "Omit /s from size suffixes.",
+        "",
+        "K through P and KiB through PiB use powers of 1024.",
+        "",
+        "KB through PB use powers of 1000.",
+        "",
+        "At daemon startup supply whole KiB/s without a suffix.",
+        "",
+        "A daemon limit of 0 allows any client rate.",
+        "",
+        "Clients can request a lower rate.",
+        "Argument required.",
+        "Unsaved · f save  F favourites",
+        "↑↓ move   enter insert   esc cancel   Space top   ←→ category   / search   tab focus                                                                     ? keys"
+      ]
     },
     "F-plain-top-top": {
       "guided": true,
@@ -3628,8 +3552,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-esc-exit.png"
+      ]
     },
     "F-plain-top-grow": {
       "guided": true,
@@ -3638,7 +3561,7 @@
       "line": "rsync \"café wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/wrapped-folder/\" --ar \"target dir\"",
       "point": 108,
       "action": "Plain Bash redraw after growing from the top",
-      "seconds": 2.574,
+      "seconds": 2.577,
       "size": [
         80,
         24
@@ -3673,8 +3596,7 @@
         "",
         "",
         ""
-      ],
-      "png": "F-plain-top-grow.png"
+      ]
     }
   }
 }

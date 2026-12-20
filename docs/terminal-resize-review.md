@@ -1,6 +1,6 @@
 # Terminal resize tests and visual review
 
-The maintainer accepted the earlier compact header and six resize cases in Phases 1–4. The [original snapshot gallery](terminal-resize-results.md) records that review. The U3 comparison below records the later default decision. See [completed development](completed-development.md) for related milestones.
+The maintainer accepted the earlier compact header and six resize cases in Phases 1–4. The [resize gallery](terminal-resize-results.md) replays those operations on R4. The U3 comparison records the default layout decision. The pictures use the same runtime as R4. See [completed development](completed-development.md) for related milestones.
 
 ## U3 narrow navigation comparison
 
@@ -35,7 +35,7 @@ At 80 and 120 columns both settings yielded identical opening cells for this sel
 
 ### Resize replay
 
-| Case | U3 result |
+| Case | R4 replay |
 | --- | --- |
 | A · Search | The comparison above also passed in monochrome. Cancellation preserved the quoted operand at cursor offset 17. |
 | B · Details | Shrinking from 160×40 kept “fractions are supported” visible at [60×16](assets/resize-review/u3/B-guided-narrow.png). Growing restored lines 6–24 of 41. The 80×24 → 80×16 control matched all 55 lines of a fresh open, including 13 input labels. |
@@ -48,7 +48,7 @@ These are settled Bash/tmux frames. Dragging a physical terminal window and tran
 
 ## Phase 1 · Review the layout boundary
 
-The four baseline PNGs follow one live Bash/tmux session on Resolute. The pending command was `git stash push --pat▏ 'café.txt'`, with the narrow menu enabled. Alt-H opened the menu, `--patch` was highlighted, and Shift+D selected Detailed. The checkout was based on `35d23aa` with the APT guidance changes. Bash 5.3.9 and Ubuntu’s tmux package `3.6a-2ubuntu0.2` rendered the frames in color. The terminal then changed size three times without further menu input.
+Open `git stash push --pat▏ 'café.txt'` with the narrow menu enabled. Press Alt-H, then Shift+D. The following Bash/tmux captures show `--patch` selected in Detailed. The command and cursor survive every resize.
 
 | 1 · 80×24 before | 2 · 79×24 after shrinking one column |
 | --- | --- |
@@ -56,19 +56,11 @@ The four baseline PNGs follow one live Bash/tmux session on Resolute. The pendin
 
 | 3 · 60×16 minimum | 4 · 80×24 after growing |
 | --- | --- |
-| ![At minimum size the command title ends at git stas with an ellipsis](assets/resize-review/3-minimum.png) | ![Growing restores the full git stash push title and split view](assets/resize-review/4-return.png) |
+| ![Compact title keeps git stash push and Shift+D visible at the minimum width](assets/resize-review/3-minimum.png) | ![Growing restores the full title and split view](assets/resize-review/4-return.png) |
 
-**Observed.** The menu kept Detailed, the `--pat` filter and `--patch` at 1/8. At 79 columns the Options screen replaced the split view. At 60 columns the command title read `Interactive help | git stas…`. Growing restored the full title and reproduced the original 80×24 cells exactly. Escape returned the exact original line and cursor at offset 20. The existing 60×16 Git regression also expects a complete child-command title in Simple. That failure reproduces on the unmodified `35d23aa` checkout. [Git terminal assertion](../tests/test_git_stash_worktree_menus.py)
+The menu kept Detailed, `--pat` and `--patch` at 1/8. At 79 columns Options replaced the split view. At 60 columns the title shortened to `Help | git stash push`. Right opened [Details at the minimum size](assets/resize-review/3-minimum-after.png). Left returned to Options. Growing reproduced the original 80×24 cells exactly. Escape restored the quoted edit at offset 20.
 
-**Accepted header.** The maintainer chose to shorten “Interactive help” first. At 60×16, the revised title reads `Help | git stash push`, with `Detailed   Shift+D change view` visible at the right edge. The key retains its separate highlight. The Git regression checks the same command in Simple.
-
-| Before · 60×16 | After · 60×16 |
-| --- | --- |
-| ![Detailed clips the command after git stas](assets/resize-review/3-minimum.png) | ![Detailed shows Help, the full git stash push path and Shift+D](assets/resize-review/3-minimum-after.png) |
-
-The second live session repeated the same keystrokes and dimensions. At 60×16 only the title row changed. The three other PNGs matched the baseline images byte for byte. Both sessions returned to Bash with the original quoted line and cursor at offset 20. The maintainer accepted the compact title.
-
-The focused group passed 23 checks each on Resolute (Python 3.14) and Noble (Python 3.10 and 3.12), including the formerly failing Git assertion. Tests cover all three levels, split and narrow layouts, wide characters and remapped level keys. The strict numerical gate passed. Phase 4 records the combined full-suite results.
+The earlier title review led to shortening “Interactive help” before the command. The [Git regression](../tests/test_git_stash_worktree_menus.py) checks this in Simple. The original focused group passed 23 checks on each target. Phase 4 records the historical combined results.
 
 ## Phase 2 · Exercise operations already in progress
 
@@ -92,7 +84,7 @@ The review used full-pane captures at native aspect ratios. The [capture record]
 | Review point | Evidence | Maintainer response | Outcome |
 | --- | --- | --- | --- |
 | Command identity at minimum width | Phase 1 before/after pair above | Keep the compact header | Complete. |
-| A, C, D and E | [Original gallery](terminal-resize-results.md) | Keep the search, summary, list and size-warning behavior | Complete. All 36 replayed frames matched the original terminal cells. |
+| A, C, D and E | [Replayed gallery](terminal-resize-results.md) | Keep the search, summary, list and size-warning behavior | Complete. All 36 replayed frames matched the original terminal cells. |
 | B · Paged Details | [Reading position and grouped rules](terminal-resize-results.md#b-and-f-follow-up) | Keep Details open at the same phrase and group equivalent value rules across command pages | Complete. The maintainer accepted B as shown. |
 | F · Wrapped Bash prompt | [Redraw controls and recovery](terminal-resize-results.md#f-recovery) | Accept the documented Ctrl-L recovery at the Bash prompt | Closed. |
 

@@ -14,14 +14,15 @@ cache_exclude_status = "100..=199,300..=999"
 # Generated reports and dependency environments are not maintained documentation.
 exclude_path = [
   '(^|/)(\.git|\.cache|\.venv|venv|__pycache__|dist|generated-help)(/|$)',
-  '(^|/)tests/reports(/|$)',
+  '(^|/)(tests/reports|cli-interactive-help-user)(/|$)',
   '(^|/)\.review-backups(/|$)',
   '(^|/)(lychee|node_modules)(/|$)',
-  '(^|/)\.(aws|ssh|gnupg|kube|docker|azure|dotnet|nuget|bun|ansible|arduino15|npm)(/|$)',
+  '(^|/)\.(aws|ssh|gnupg|kube|docker|azure|dotnet|nuget|bun|ansible|arduino15|npm|zsh_sessions)(/|$)',
   '(^|/)\.config/(gh|gcloud|containers|cli-help)(/|$)',
   '(^|/)\.local/share/(containers|cli-interactive-help)(/|$)',
   '(^|/)([^/]+\.(update-backup|update-review-backup|release-update)-[^/]+|\.cli-help-stage-[^/]+)/',
-  '(^|/)cli-help-(probe|review|screen|description-screen|sanitized-screen|replay|build|media|ignore|inventory|capture|functional-review|workflow-verification)-[^/]+/',
+  '(^|/)cli-help-(probe|review|screen|aws-screen|sanitizer-cache|description-screen|sanitized-screen|replay|build|media|ignore|inventory|capture|functional-review|workflow-verification)-[^/]+/',
+  '(^|/)menu-(apt|bash|git|rsync|ffmpeg)-[^/]+/',
   '(^|/)cli-help-installer\.[^/]+/',
   '(^|/)(cli-help-(commit-log|fd|git-direct|git-show|grep|ls|native-posix|native-terminal|openssh|rsync)|discovered-menu|ffmpeg-media|fzf-check|git-stash-list)-[^/]+/',
 ]
@@ -39,3 +40,12 @@ concurrency = 1
 request_interval = "10s"
 # Identify the project; GNU rejects the default Lychee User-Agent on these pages.
 headers = { "User-Agent" = "CLI-InteractiveHelpMenu-link-check (+https://github.com/Usrnmna/CLI-InteractiveHelpMenu)" }
+
+# Parallel requests to Ubuntu package and manual pages can return HTTP 503.
+[hosts."packages.ubuntu.com"]
+concurrency = 1
+request_interval = "1s"
+
+[hosts."manpages.ubuntu.com"]
+concurrency = 1
+request_interval = "1s"

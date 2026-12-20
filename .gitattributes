@@ -3,6 +3,8 @@
 .gitattributes text eol=lf
 .gitignore text eol=lf
 .editorconfig text eol=lf
+VERSION text eol=lf
+Containerfile text eol=lf
 *.bash text eol=lf
 *.zsh text eol=lf
 *.sh text eol=lf
@@ -17,6 +19,7 @@
 *.c text eol=lf diff=cpp
 *.checksum text eol=lf
 *.sha256 text eol=lf
+*.csv text eol=lf
 *.tsv text eol=lf
 *.txt text eol=lf
 *.1 text eol=lf
@@ -28,12 +31,15 @@ docs/ubuntu-command-coverage/*.tsv whitespace=-trailing-space
 # Unified diffs include a single space on blank context lines.
 tools/menu_benchmark/**/*.patch text eol=lf whitespace=-trailing-space
 # Terminal recordings and structured capture metadata are UTF-8 text.
-# Local raw captures remain excluded through their report/cache directories.
+# Keep raw casts out of Git and packages even outside a report directory.
 *.cast text eol=lf
 *.jsonl text eol=lf
 
 # Curated inventory decisions require review; generated facts stay in reports/.
 docs/numerical-inventory/review.json text eol=lf -linguist-generated
+# Review synthetic screen evidence and performance comparisons alongside their guides.
+docs/assets/resize-review/**/terminal-cells.json -linguist-generated
+docs/menu-cost-comparison.csv -linguist-generated
 # Provider revisions and manual fingerprints are reviewed alongside their ledgers.
 config/ubuntu-reference/*/*.jsonl text eol=lf -linguist-generated
 docs/ubuntu-command-coverage/*.tsv -linguist-generated

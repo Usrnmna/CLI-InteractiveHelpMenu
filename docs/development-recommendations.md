@@ -4,7 +4,7 @@
 
 ## Choose a task
 
-**Select the next release source first.** The [R3 package](release-candidate.md#v070-alpha-local-candidate) matches `733fba6`. The [newer checkout](completed-development.md#after-the-r3-build) adds browser navigation, Git guidance and measured performance changes. Follow the [release checklist](../ROADMAP.md#local-v070-alpha-candidate) for the chosen revision. A source audit alone cannot qualify a changed archive.
+**Review the [R4 publication checklist](../ROADMAP.md#local-v070-alpha-candidate).** The [selected build](release-candidate.md#v070-alpha-local-candidate) includes the runtime at `3127347` and the release preparation changes. Match the intended commit and first-build hashes to the local handoff before publication. Keep further engineering changes separate from the frozen candidate.
 
 For the next engineering review, use the [terminal measurements](audit-history.md#search-navigation-and-git-guidance) to isolate the remaining cost of full discovery walks.
 
@@ -73,7 +73,7 @@ For any future learning experiment, bound the number of retained pairs per comma
 
 ## Maintainer and agent workflow
 
-1. Read [AGENTS.md](../AGENTS.md) and the [roadmap](../ROADMAP.md). Inspect the checkout, current revision and `VERSION`. Distinguish review from implementation and preserve unrelated work. Obtain approval for architecture, ownership, deployment, grammar and collection changes before implementation or costly verification.
+1. Read the applicable local `AGENTS.md` instructions and the [roadmap](../ROADMAP.md). Inspect the checkout, current revision and `VERSION`. Distinguish review from implementation and preserve unrelated work. Obtain approval for architecture, ownership, deployment, grammar and collection changes before implementation or costly verification.
 2. Identify the exact behavior, evidence and decision owner. Record a decision as approved only when explicitly given. Reproduce the case on unchanged inputs and resolve any discrepancy with the historical result. Use the [engineering guide](development.md) for repository procedures and the [audit policy](../ROADMAP.md#how-to-audit-a-batch) for verification. Match the [recorded offline results](audit-history.md#search-navigation-and-git-guidance) to the exact source and fixture snapshot before using them as evidence.
 3. Keep pending text out of diagnostics and discovery. Use [fixed probes](discovery-and-safety.md) and treat failures and timeouts as missing evidence. Respect [argument syntax](argument-syntax.md), quotes, attached values, required operands, `--` and child-command boundaries. Never execute the pending command. On rejection or cancellation preserve the editor buffer and character cursor.
 4. Use [open findings](../ROADMAP.md#unresolved-provider-findings) for provider changes and [release decisions](../ROADMAP.md#release-follow-ups) for packaging. Leave commits, tags, pushes and publication to the maintainer unless separately authorized.

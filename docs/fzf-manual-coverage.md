@@ -14,7 +14,7 @@ For the upstream-only `--threads`, the 0.75.0 manual gives a default of `min(8 �
 
 ## Release behavior on disposable input
 
-The following observations come from real binaries under private homes in offline project sandboxes. The test sets fzf defaults explicitly, supplies every input record and uses separate tmux sockets for interaction. The upstream Linux amd64 release was run separately from the Ubuntu packages. [Executable regressions](../tests/test_fzf_packaged.py) · [Ubuntu package archive](https://archive.ubuntu.com/ubuntu/pool/universe/f/fzf/) · [Upstream release](https://github.com/junegunn/fzf/releases/tag/v0.75.0)
+The following observations come from real binaries under private homes in offline project sandboxes. The test sets fzf defaults explicitly, supplies every input record and uses separate tmux sockets for interaction. The upstream Linux amd64 release was run separately from the Ubuntu packages. [Executable regressions](../tests/test_fzf_packaged.py) · [Noble fzf package](https://packages.ubuntu.com/noble/fzf) · [Resolute fzf package](https://packages.ubuntu.com/resolute/fzf) · [Upstream release](https://github.com/junegunn/fzf/releases/tag/v0.75.0)
 
 | Probe | Observed result |
 | --- | --- |

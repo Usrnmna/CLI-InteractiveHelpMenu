@@ -1,49 +1,40 @@
 # Changelog
 
-## Unreleased
-
-- Long searches show the end of the edited phrase in the browser, favourites and recent options. [Jump between matching categories](docs/usage.md#move-between-matching-categories) with `n` and Shift+N after applying a filter.
-- The bundled [Git log menu](docs/usage.md#git-option-controls) links opposing mailmap switches and identifies later overrides when the argument boundaries are clear.
-- The menu [reuses filtered rows within a single redraw](docs/menu-cost-measurements.md#p5-filtered-rows-within-a-frame) for the selected category's count and action bar.
-- The [terminal checks](docs/test-selection-plan.md#fixed-size-filter-checks) compare the applied filter, selected option and details directly at 60×16.
-
 ## Version 0.7.0 - Alpha
 
-[Candidate notes](docs/release-notes-v0.7.0-alpha.md) · [Local verification](docs/release-candidate.md#v070-alpha-local-candidate)
+**Local release candidate.** Changes since the published [v0.6.0-alpha](https://github.com/Usrnmna/CLI-InteractiveHelpMenu/releases/tag/v0.6.0-alpha) (`7b2b9c5`). [Release notes](docs/release-notes-v0.7.0-alpha.md) · [Package verification](docs/release-candidate.md#v070-alpha-local-candidate)
 
-- [Search](docs/usage.md#narrow-a-search) can switch between names and all fields or narrow an applied phrase with one more phrase. [Favourites and recent options](docs/usage.md#filter-either-list) can also match descriptions and units. The lists explain empty results, stale rows and how to review and save a recent choice.
-- [Reorder favourites](docs/usage.md#reorder-favourites) with a preview and a single confirmation. [Privacy controls](docs/usage.md#inspect-or-clear-saved-options) report policy without inspecting files and support exact inspection or clearing of either store.
-- Bash and Zsh now send pending text and the character cursor over a [bounded pipe](docs/runtime-architecture.md#1-one-alt-h-request). Update the helper and adapter together and restart the interactive shell to use it.
-- Applying [unit filters](docs/usage.md#jump-to-an-exact-result) such as `bps` in FFmpeg now skips unnecessary work when checking for an exact jump. Unicode unit spellings accepted by the search patterns no longer cause lookup errors.
-- [Recent options](docs/usage.md#recent-options) are opt-in for bundled commands.
-- [Git log color guidance](docs/usage.md#git-option-controls) identifies a later color switch in Details and the chooser when its position and meaning are clear. The insertion preview stays literal.
-- Bash and Zsh preserve the pending line and cursor when a helper exits unsuccessfully, truncates an edit, returns extra bytes or supplies an invalid character offset. [Shell edit protocol](docs/runtime-architecture.md)
-- Maintainers can [check offline inputs and compare completed runs](docs/development.md#prepared-offline-audits) and [compare a release with a Git tree](docs/release-candidate.md#compare-the-release-source-with-git) before publishing.
-- In the bundled `git log` menu, press `v` on `--color` to [preview a color mode](docs/usage.md#git-option-controls). Direct Enter still inserts `--color=`.
-- [Static menus](docs/runtime-architecture.md) load discovery code only when resolution requires it. Startup still validates the profile collection and discovery settings.
-- The [local impacted suite](docs/test-selection-plan.md#fzf-selection) covers fzf with a checked Ubuntu client for each target.
-- The [release builder](docs/releases.md) excludes copies of private option files and temporary writes wherever they appear. Executable permissions match the shell entry points and both benchmark helpers.
-- [Exact-package audits](docs/development.md#exact-package-inputs) verify the chosen build and historical installer before starting the installed tests.
-- After applying a filter, press `e` to [jump to its exact spelling](docs/usage.md#jump-to-an-exact-result) without inserting it or reordering matches.
-- Check the saved state and the next `f` action above the footer. A concurrent save or removal in another shell cannot reverse the displayed action.
+### Shell integration and editing
 
-- [Protect existing arguments](docs/usage.md#editing-before-existing-arguments) in Bash and Zsh. Alt-H preserves `--` before another word. Selecting a different flag cannot detach a known required value. Reopening the same option keeps its separate value, even when the menu shows a trailing `=`.
-- [Passive explanations](docs/diagnostics.md#explain-a-command-context) distinguish a protected delimiter from an option that can be browsed with restricted edits. Shared help now uses shell-neutral prompts and quoting advice.
+- Use Alt-H in [Linux Zsh 5.9+](docs/installation.md#linux-zsh) with ZLE Emacs or Vi insertion mode. Install with `bash install.sh --shell zsh`. Bash remains the default. Shared prompts and quoting advice apply to both shells.
+- Bash and Zsh send the pending line and character offset through a [bounded pipe](docs/runtime-architecture.md#1-one-alt-h-request). A failed helper, truncated reply, surplus bytes or invalid offset leaves the original edit intact. Update the helper and widget together, then restart the shell.
+- [Midline edits](docs/usage.md#editing-before-existing-arguments) preserve `--` before another word and protect known required arguments. Reopening the same flag keeps its separate value, including when the menu shows a trailing `=`.
 
-- Save an option with `f` and open [personal favourites](docs/usage.md#personal-favourites) with Shift+F. Missing flags are marked stale and can be removed.
-- [Linux Zsh integration](docs/installation.md#linux-zsh) supports Alt-H in ZLE Emacs and Vi insertion modes. Install with `bash install.sh --shell zsh`. Bash remains the default. Doctor and explain accept `--shell zsh`.
+### Finding options
 
-- Add `--format text` to `--doctor`, `--explain` and `--check-collection` for [readable diagnostics](docs/diagnostics.md#readable-reports). JSON remains the default.
-- [Preview collection overrides and backup changes](docs/collection-recovery.md#preview-collection-precedence) without activating a collection or writing files. Explicit restoration still requires the selected backup and a matching snapshot.
+- Alt-H [highlights an exact spelling](docs/usage.md#which-option-opens-highlighted) before a trailing-equals form or prefix. Other matches keep their order. After applying a filter, `e` jumps to an exact result without inserting it.
+- [Match explanations](docs/usage.md#why-an-option-matched) identify flags, descriptions, unit aliases and hidden evidence. Visible matches are underlined even without color. Use `s` to switch scope and `&` to [narrow with a second phrase](docs/usage.md#narrow-a-search). Long filters keep the edited end visible while matching the complete text.
+- In filtered Options, `n` and Shift+N [jump between categories with results](docs/usage.md#move-between-matching-categories), stopping at either end. Escape during search restores the prior filter, selection, focus and reading position, including after resize.
+- Press `?` or F1 for a [keyboard reference](docs/usage.md#keyboard-reference) that follows the current screen and custom keys. During search use F1. The [optional narrow view](docs/usage.md#narrow-menu-preview) keeps the path and position visible, shows full titles in help and remembers the Details page when returning from Options.
+- Short [AWS help captures](docs/discovery-and-safety.md#aws-help-excerpts) keep trailing examples and output out of descriptions and searches. Older discovery caches rebuild on the next lookup.
 
-- [Git option controls](docs/usage.md#git-option-controls) show prerequisites, conflicts and overrides in the bundled `git worktree list` and `git log` menus. Press `r` to jump to a linked option. In `git log`, press `v` to choose a `--pretty` layout or `x` to mark reviewed switches. Shift+X previews the ordered edit before Enter applies it.
-- Large menus open faster and the first unit search spends less time processing citations. The browser still searches every option, including original descriptions and source notes. [Opening and search measurements](docs/menu-cost-measurements.md#p1-opening-and-unit-search)
-- The [narrow menu preview](docs/usage.md#narrow-menu-preview) keeps the navigation path, category and position visible while filtering. The keyboard reference shows full titles. Details shows the visible line range when it fits and resumes the same page after a trip back to Options.
-- Press `?` or F1 for a [keyboard reference](docs/usage.md#keyboard-reference) that follows the current screen and custom bindings. During search F1 opens the guide and `?` types a question mark. Escape closes the guide without changing the pending edit.
-- Filtered menus explain why the selected option matched, including unit aliases and hidden source references. Bold underlining marks visible matches in both layouts, including with color disabled. [Search examples](docs/usage.md#why-an-option-matched)
-- Shortened AWS help captures keep trailing examples and output separate from option descriptions and searches. The argument requirements for `--include`, `--exclude` and `--recursive` are unchanged. Older discovery caches rebuild on the next lookup. [AWS help excerpts](docs/discovery-and-safety.md#aws-help-excerpts)
-- Escape during search restores the previous filter, category, option, focus and reading position in both layouts, including after a resize. A second Escape returns to the unchanged shell line and cursor. [Browser controls](docs/usage.md#browser-controls)
-- Alt-H now highlights an exact option or keyword first, followed in priority by the same name with a trailing `=`, then a prefix match. Both layouts retain all description matches in their original order. [Opening selection](docs/usage.md#which-option-opens-highlighted)
+### Saved options and privacy
+
+- Press `f` to save or remove a [favourite](docs/usage.md#personal-favourites) and Shift+F to revisit it in either shell. The browser shows the current state and intended action. Concurrent changes cannot reverse that action. Preview a new order and confirm once to save it.
+- [Recent options](docs/usage.md#recent-options) are off by default. Enable them to revisit eligible bundled selections with Shift+R. Both lists support filtering by spelling or by all fields, including units. Missing spellings can be removed.
+- Separate local plaintext files hold command and option identities. [Privacy controls](docs/usage.md#inspect-or-clear-saved-options) report the policy without reading the lists and allow inspection or clearing of one list at a time.
+
+### Reviewing Git edits
+
+- In the bundled `git worktree list` and `git log` menus, `r` jumps to a [related option](docs/usage.md#git-option-controls). Details explains selected prerequisites, conflicts and overrides, including opposite mailmap spellings when argument boundaries are clear.
+- In `git log`, `v` previews `--pretty` layouts and `--color` modes. The chooser flags later color overrides. Mark supported switches with `x`, review their order with Shift+X and confirm with Enter.
+
+### Diagnostics, performance and maintenance
+
+- Add `--format text` to `--doctor`, `--explain` and `--check-collection` for [readable diagnostics](docs/diagnostics.md#readable-reports). JSON remains the default. [Preview collection overrides and backups](docs/collection-recovery.md#preview-collection-precedence) without activation or writes.
+- Large menus [reuse formatted text](docs/menu-cost-measurements.md#p1-opening-and-unit-search). Static menus defer discovery imports. Exact jumps skip unrelated prose for unit searches and handle Unicode unit spellings. The category count and action bar [reuse filtered rows for one redraw](docs/menu-cost-measurements.md#p5-filtered-rows-within-a-frame).
+- The [release builder](docs/releases.md#build-from-source) excludes private option files, temporary writes, raw terminal recordings and local test directories. Archive executable modes follow the shell entry points and two directly invoked benchmark helpers. A [Git comparison](docs/release-candidate.md#compare-the-release-source-with-git) checks packaged paths, bytes and modes.
+- [Offline audits](docs/development.md#exact-package-inputs) record comparable inputs, verify candidate and historical packages, and require installed Bash and Zsh checks. Focused selection covers fzf. [Fixed-size terminal tests](docs/test-selection-plan.md#fixed-size-filter-checks) check the applied filter, selected option and Details together. Hosted package checks now compare the build to Git and exercise installed Zsh. Documentation checks can verify GitHub source revisions and cited lines after transient errors. The [terminal gallery](docs/assets/README.md) shows the current controls.
 
 ## Version 0.6.0 - Alpha
 

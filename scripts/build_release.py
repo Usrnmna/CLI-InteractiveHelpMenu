@@ -24,20 +24,23 @@ SOURCE_FILES = ("VERSION", "README.md", "ROADMAP.md", "CHANGELOG.md", "install.s
                 "review-update.sh", "update-from-github.sh", ".gitignore", ".gitattributes", ".editorconfig", "lychee.toml")
 PRIVATE_DIRECTORIES = frozenset({"cli-interactive-help-user", ".git", ".cache", ".venv", "venv", "__pycache__", "reports", "dist",
     "generated-help", "node_modules", "htmlcov", ".review-backups", ".pytest_cache", ".mypy_cache", ".ruff_cache",
-    ".aws", ".azure", ".ssh", ".gnupg", ".kube", ".docker", ".dotnet", ".nuget", ".bun", ".ansible", ".arduino15", ".npm"})
+    ".zsh_sessions", ".aws", ".azure", ".ssh", ".gnupg", ".kube", ".docker", ".dotnet", ".nuget", ".bun", ".ansible", ".arduino15", ".npm"})
 PRIVATE_NAMES = frozenset({".import.lock", ".scan.lock", ".cli-help-install.json", ".git-credentials", ".netrc",
-    ".pypirc", ".bash_history", ".zsh_history", "favourites.json", "recent-options.json",
+    ".pypirc", ".bash_history", ".zsh_history", ".zhistory", ".zsh_history_new", "favourites.json", "recent-options.json",
     ".python_history", ".lesshst", ".wget-hsts", ".lycheecache", ".coverage",
     ".DS_Store", "Thumbs.db", "Desktop.ini"})
 PRIVATE_PATHS = ((".config", "gcloud"), (".config", "gh"), (".config", "cli-help"),
                  (".config", "containers"), (".local", "share", "containers"),
                  (".local", "share", "cli-interactive-help"))
 PRIVATE_PATTERNS = ("*.pyc", "*.pyo", "*.swp", "*.swo", "*~", ".coverage.*", ".cli-help-write-*.tmp",
+    "*.cast", ".bash_history.*", ".zsh_history.*", ".zcompdump*",
     ".favourites.json-*", ".recent-options.json-*",
     ".cli-help-rc-*", ".review-state-*", ".cli-help-stage-*", "*.install.lock", "*.update-backup-*",
     "*.update-review-backup-*", "*.release-update-*", "*.cli-help-backup-*")
 PRIVATE_DIRECTORY_PATTERNS = ("cli-help-installer.*",
     "cli-help-probe-*", "cli-help-review-*", "cli-help-screen-*", "cli-help-build-*", "cli-help-media-*",
+    "cli-help-aws-screen-*", "cli-help-sanitizer-cache-*",
+    "menu-apt-*", "menu-bash-*", "menu-git-*", "menu-rsync-*", "menu-ffmpeg-*",
     "cli-help-description-screen-*", "cli-help-sanitized-screen-*", "cli-help-replay-*",
     "cli-help-ignore-*", "cli-help-inventory-*", "cli-help-capture-*", "cli-help-functional-review-*",
     "cli-help-workflow-verification-*", "cli-help-priority-*", "cli-help-provider-*",

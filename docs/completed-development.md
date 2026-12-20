@@ -43,11 +43,11 @@ The phase numbers here refer to the former project roadmap. The table covers del
 | L2, L4 | Private per-command favourites and native Linux Zsh integration. Bash remains the default. | [Both shells](audit-history.md#favourites-and-linux-zsh) |
 | E1, E2, E3 | Protected active delimiters and required operands, verified cursor restoration and cancellation in both editors. | [Edit safeguards](audit-history.md#edit-safeguards-and-shell-integration) |
 | U4, U5 | Explicit exact jump without reordering search, visible saved status and idempotent favourite actions. The literal replay reached 6,487 rows. | [Exact jump and saved state](audit-history.md#exact-search-and-saved-option-feedback) |
-| R1 | Prepared and locally qualified the first v0.7.0-alpha build. Later source drift is tracked separately. | [Candidate scope](release-candidate.md#v070-alpha-local-candidate) |
+| R1 | Prepared and locally qualified the first v0.7.0-alpha build. Later source drift is tracked separately. | [Candidate scope](release-candidate.md#earlier-v070-alpha-builds) |
 
 ## After the candidate
 
-These changes followed the original R1 build. The [R3 local build](release-candidate.md#v070-alpha-local-candidate) includes them under the same unpublished version.
+These changes followed the original R1 build. The [R3 local build](release-candidate.md#earlier-v070-alpha-builds) includes them under the same unpublished version.
 
 | ID | Outcome | Record |
 | --- | --- | --- |
@@ -63,11 +63,11 @@ These changes followed the original R1 build. The [R3 local build](release-candi
 | E4 | Reject excess Zsh reply bytes before updating the line or cursor, including trailing line feeds in both insertion maps. | [Protocol](runtime-architecture.md#1-one-alt-h-request) · [Regression](audit-history.md#editor-and-package-verification) |
 | S6 | Exclude copied option lists and interrupted writes from Git and package selection at any depth. | [Release inputs](releases.md) · [Package tests](../tests/test_release_snapshot.py) |
 | T3 | Accept an explicit build and pinned upgrade pair in offline audits. Refuse stale inputs and incomplete package results. | [Runner procedure](development.md#exact-package-inputs) |
-| R3 | Reconcile executable modes and prepare a fresh local v0.7.0-alpha candidate with the newer features. | [Source comparison and qualification record](release-candidate.md#v070-alpha-local-candidate) |
+| R3 | Reconcile executable modes and prepare a fresh local v0.7.0-alpha candidate with the newer features. | [Source comparison and qualification record](release-candidate.md#earlier-v070-alpha-builds) |
 
 ## After the R3 build
 
-The following changes are in the development checkout. The [R3 artifacts](release-candidate.md#v070-alpha-local-candidate) predate them.
+The [R4 candidate](release-candidate.md#v070-alpha-local-candidate) incorporates the five changes at `3127347`. These were developed after [R3](release-candidate.md#earlier-v070-alpha-builds) and share its unpublished version.
 
 | Step | Delivered behavior | Evidence |
 | --- | --- | --- |
@@ -76,6 +76,8 @@ The following changes are in the development checkout. The [R3 artifacts](releas
 | H1b.5 | The bundled Git log profile links four mailmap spellings and explains unambiguous overrides. Edits remain explicit. | [Mailmap checks](git-log-manual-inventory.md#mailmap-order) |
 | T4 | Two fixed-size filter transitions in successful discovery tests wait for the expected frame. | [Timing and coverage](audit-history.md#search-navigation-and-git-guidance) |
 | P5 | The selected category's count and the action bar reuse that draw's filtered selection. | [Matched replays](menu-cost-measurements.md#p5-filtered-rows-within-a-frame) |
+
+The R4 preparation also refreshed [usage media](assets/README.md#capture-evidence), checked the published v0.6 baseline, extended private-file exclusions, aligned contributor guidance and added hosted source and installed ZLE checks. [R4 verification record](audit-history.md#r4-candidate-preparation)
 
 ## Release and CI evidence
 
@@ -91,7 +93,7 @@ The v0.7.0-alpha candidate moves from navigating help in Bash to reviewing and r
 
 | Release or candidate | Change to the working program | Evidence for inclusion |
 | --- | --- | --- |
-| v0.7.0-alpha (local candidate) | Find, save and review options across Bash and Zsh. | [Candidate](release-candidate.md#v070-alpha-local-candidate) · [Release notes](release-notes-v0.7.0-alpha.md) |
+| v0.7.0-alpha (local R4 candidate) | Find, save and review options across Bash and Zsh. | [Candidate](release-candidate.md#v070-alpha-local-candidate) · [Release notes](release-notes-v0.7.0-alpha.md) |
 | v0.6.0-alpha (previous) | Navigate help and read option details across terminal sizes. | [Candidate](release-candidate.md#v060-alpha-local-candidate) · [Release notes](release-notes-v0.6.0-alpha.md) |
 | v0.5.0-alpha (previous) | Browse Ubuntu package-manager verbs, builtin topics and applicable shipped and optional command help. | [Accepted handoff](audit-history.md#ubuntu-coverage-handoff-acceptance) · [Exact-package verification](release-candidate.md#v050-alpha-local-candidate) |
 
