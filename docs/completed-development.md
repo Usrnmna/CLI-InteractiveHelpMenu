@@ -57,6 +57,9 @@ These outcomes postdate the local candidate even when `VERSION` is unchanged.
 | P3 | Profiled FFmpeg paragraph preparation. Retained the measurement tools and declined the runtime change because opening improved only 6.4–7.5% against a 30% goal. | [Experiment](audit-history.md#p3-verification) |
 | P4 | Skipped unrelated prose work during exact-jump lookup. Median application time fell 89–95% for three FFmpeg unit queries in Bash and Zsh. | [2,235 cases per target](audit-history.md#p4-verification) |
 | U7 | Clarified empty lists, missed filters, contextual help and save versus remove. All 180 scripted routes preserved selection, action counts and storage access. No human comprehension claim was made. | [2,239 cases per target](audit-history.md#final-u7-offline-runs) |
+| U8–U10 | [Scope and refinement](usage.md#narrow-a-search) preserve literal phrases and unit aliases. Both [lists](usage.md#filter-either-list) support all-fields matches for current rows. | [Search and shell verification](audit-history.md#search-ordering-and-privacy) |
+| H1b.1–H1b.2 | [Manual favourite placement](usage.md#reorder-favourites) uses one confirmed update with conflict checking. [Privacy controls](usage.md#inspect-or-clear-saved-options) separate passive status, identity inspection and erasure. No change to storage format or automatic collection. | [Runtime costs](menu-cost-measurements.md#search-and-private-list-comparison) |
+| S5 | Updated Bash and Zsh widgets pass one bounded request through fd 3 before discovery. Legacy direct calls remain available. | [Protocol and limits](runtime-architecture.md#1-one-alt-h-request) · [Verification](audit-history.md#search-ordering-and-privacy) |
 
 ## Release and CI evidence
 

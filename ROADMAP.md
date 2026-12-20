@@ -4,17 +4,13 @@
 
 ## Remaining work
 
-The next decision is whether to support manual ordering of favourites. The [existing comparison](docs/recent-option-usability.md#would-frequency-help) favours a predictable saved list over routinely switching to a frequency sort. No reader study, survey, background test or substitute feedback collection is planned. This roadmap proposes work without authorizing implementation, new collection or a release.
+**Resolve the [local release candidate](#local-v070-alpha-candidate) before publication.** Decide whether to reconcile the earlier source and permissions or qualify a fresh build. The [development checkout](docs/completed-development.md#after-the-candidate) contains later changes, including U8–U10, H1b.1, H1b.2 and S5. A matching helper and widget are required for the [new request protocol](docs/runtime-architecture.md#1-one-alt-h-request). [Verification](docs/audit-history.md#search-ordering-and-privacy) · [Resource comparison](docs/menu-cost-measurements.md#search-and-private-list-comparison)
 
-### Recommended next milestones
+### Recommended next steps
 
-| Priority | Proposal | Decision to make |
-| --- | --- | --- |
-| First | [H1b.1 · Manual favourite ordering](docs/development-recommendations.md#h1b1-manual-favourite-ordering) | Choose move controls and confirm how filtered and stale entries behave. Reuse the current file format. |
-| High | [H1b.2 · Privacy controls](docs/development-recommendations.md#h1b2-privacy-controls-and-data-boundaries) | Define local status, explicit inspection and deletion. Decide how to handle existing readable files. |
-| High | [S5 · Shell request transport](docs/development-recommendations.md#s5-shell-request-transport) | Review a dedicated pipe for Bash and Zsh. Approve the protocol, compatibility and failure rules before changing the architecture. |
-
-[Recommended security defaults](docs/development-recommendations.md#recommended-security-defaults) keep learning off, recents opt-in and favourites independent. Exclude shell history, background monitoring and network reporting. Store no command lines, argument values or keystrokes.
+- Revisit [open provider findings](#unresolved-provider-findings) when a named provider or version has new evidence. For further option guidance, prefer [reviewed relationships](docs/development-recommendations.md#h1b5-reviewed-option-relationships) with an authoritative source.
+- Retain direct environment-based calls for compatibility in this checkout. Before removing them, inventory older widgets, passive scripts, installed upgrades and native callers. Keep updated widgets on the dedicated pipe. Changing the compatibility policy requires a maintainer decision.
+- Keep [learning deferred](docs/development-recommendations.md#recommended-security-defaults), recents opt-in and favourites independent. No shell history, monitoring, network reporting, human trials, polls, surveys or background tests are planned.
 
 ### Deferred decisions
 
@@ -57,10 +53,11 @@ Use [provider root](tests/test_ubuntu_provider_roots.py), [argument](tests/test_
 
 ## Conditional decisions
 
-Run comparable timing samples on an otherwise quiet host. Record the measurements and the decision to adopt, defer or close each proposal.
+Use the [runtime cost review](docs/development.md#reviewing-runtime-costs) for affected actions. Record increases, evidence and the decision to adopt, defer or close each proposal.
 
 | Trigger | Steps and completion criterion |
 | --- | --- |
+| A change touches storage, ordering or list loading | [Near-limit synthetic favourites](docs/menu-cost-measurements.md#favourites-file-size) added about 28 ms to opening and 6 MiB to peak memory compared with 20 entries. A [1,000-entry recent rewrite](docs/menu-cost-measurements.md#return-to-the-editor-with-recents) added about 17 ms to return. Compare revisions at matching sizes. Avoid extra reads, per-key writes and delays shifted to acceptance. Verify freshness, locking and failure recovery. |
 | A new trace shows material menu or discovery costs after P4 | Isolate the costly operation and repeat the [P1 comparisons](docs/menu-cost-measurements.md#how-to-reproduce-p1). Verify search, selection, resize, cancellation and insertion. For discovery, compare actual probes, matching, stale and mismatched identities and required fallback behavior. Selective loading, a persistent index or additional processes require explicit architecture approval. [Performance plan](docs/ffmpeg-menu-performance-plan.md#deferred-follow-up-on-prose-and-redraws) · [Measurement criteria](docs/menu-cost-measurements.md#measurement-plan) |
 | Focused test selection still leaves substantial cost | Time the focused edit loop with its current selector and fixtures. If a bounded group still warrants reuse, pilot opt-in reuse on one pinned target. Verify new or changed source paths and modes, tests, binaries, fixtures, target and environment, plus failed or interrupted runs. Compare executed, reused, failed and skipped counts and reasons against an ordinary full run on the same inputs. Record parity and savings before proposing CI selection. [Result reuse](docs/test-selection-plan.md#5-reuse-green-results-only-after-selection-works) |
 | The maintainer requests another hosted sharding pair and matching runner images are available per target | Reuse the manual workflow. Run the timed control and three-shard pilot on the same commit with matching image and interpreter revisions for every target. Require equal test IDs, outcomes and skip reasons, successful required jobs, and recorded wall time, queue time and runner-minutes. The previous pair matched 2,066 IDs and outcomes per target, and its required image comparison failed. Keep ordinary unsharded CI until a valid pair succeeds and the maintainer separately approves a default change. [Recorded comparison](docs/audit-history.md#hosted-sharding-comparison-at-v050-alpha) · [Manual workflow](docs/development.md#manual-three-shard-pilot) |

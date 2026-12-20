@@ -150,6 +150,62 @@ class ParentOptionTests(unittest.TestCase):
                 find_context(line, len(line), [leaf], driver_registry=self.registry)
 
 
+@unittest.skipUnless(sys.platform.startswith("linux"), "Linux request pipes required")
+class RequestPipeTests(unittest.TestCase):
+    def request(self, data, expected, *args, **environment):
+        """Use a real producer, including payloads larger than a kernel pipe."""
+        result = subprocess.run(
+            ["bash", "-c", 'exec "$@" 3<&0 </dev/null', "test", sys.executable, "-B",
+             str(ROOT / "cli_help/main.py"), "--explain", "--request-fd", "3", *args],
+            env=dict(PATH="/usr/bin:/bin", LC_ALL="C.UTF-8", CLI_HELP_DISCOVERY="off", **environment),
+            input=data, capture_output=True, timeout=6)
+        self.assertNotIn(SECRET.encode(), result.stdout + result.stderr)
+        self.assertEqual(result.returncode, expected, (result.stdout, result.stderr))
+        return json.loads(result.stdout) if result.stdout else None
+
+    def test_request_boundaries_and_mixed_inputs(self):
+        prefix = "rsync 'é' --ar"
+        line = (prefix + " " + SECRET).encode()
+        header = f"{len(prefix)}\0".encode()
+        payload = header + line + b"\0"
+        self.request(payload, 0)
+        self.request(header + line.ljust(65536) + b"\0", 0, "--shell", "zsh")
+        for invalid in (b"", header, payload[:-1], payload + b"x", payload + b"\0",
+                        header + line.ljust(65537) + b"\0", header + b"\xff\0",
+                        header + line + b"\r\0", header + line + b"\n\0",
+                        b"-1\0abc\0", b"0000000000001\0abc\0", b"4\0abc\0",
+                        b"2\0\xc3\xa9\0", b"1\0a\0b\0"):
+            with self.subTest(size=len(invalid)):
+                self.assertEqual(self.request(invalid, 1)["status"], "rejected")
+        for key in ("CLI_HELP_LINE", "CLI_HELP_POINT"):
+            self.assertEqual(self.request(payload, 1, **{key: ""})["code"], "invalid_request")
+        self.request(payload, 2, "--request-fd", "3")
+        self.request(payload, 2, "--request-fd", "4")
+
+    def test_timeout_wrong_type_and_close_before_resolution(self):
+        import main
+        with patch.dict(os.environ, {}, clear=True):
+            reader, writer = os.pipe()
+            try:
+                os.write(writer, b"0\0\0")
+                with patch.object(main, "REQUEST_TIMEOUT", 0.02), self.assertRaises(HelpError):
+                    main.buffer_input(reader)
+                with self.assertRaises(OSError):
+                    os.fstat(reader)
+            finally:
+                os.close(writer)
+            with tempfile.TemporaryFile() as regular, self.assertRaises(HelpError):
+                main.buffer_input(os.dup(regular.fileno()))
+            reader, writer = os.pipe()
+            os.write(writer, b"2\0\xc3\xa9a\0")
+            os.close(writer)
+            self.assertEqual(main.buffer_input(reader), ("éa", 2))
+            with self.assertRaises(OSError):
+                os.fstat(reader)
+            with self.assertRaises(HelpError):
+                main.buffer_input(reader)
+
+
 class PassiveDiagnosticTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

@@ -14,6 +14,8 @@
     "search": ["/"],
     "clear_search": ["ctrl-u"],
     "jump_exact": ["e"],
+    "toggle_scope": ["s"],
+    "refine_search": ["&"],
     "detail_up": ["["],
     "detail_down": ["]"],
     "detail_page": ["space"],
@@ -26,6 +28,10 @@
     "review_marks": ["X"],
     "toggle_favourite": ["f"],
     "show_favourites": ["F"],
-    "show_recent": ["R"]
+    "show_recent": ["R"],
+    "favourite_up": ["K"],
+    "favourite_down": ["J"],
+    "favourite_first": ["T"],
+    "favourite_last": ["B"]
   }
 }

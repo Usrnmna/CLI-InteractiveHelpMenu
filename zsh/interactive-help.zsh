@@ -3,11 +3,15 @@
 typeset -g _CLI_HELP_ZSH_ROOT=${${(%):-%x}:A:h:h}
 
 _cli_help_zle_widget() {
+    setopt localoptions noxtrace
     if [[ ! -o multibyte ]]; then
         zle -M 'interactive-help: enable MULTIBYTE for character cursor offsets'
         return 0
     fi
     emulate -L zsh
+    # With MULTIOS the pipeline and /dev/null would be concatenated on
+    # stdin instead of handing the original read end exclusively to fd 3.
+    unsetopt multios
     local python_command=${CLI_HELP_PYTHON:-python3} reply point line
     local -a fields
     if [[ $BUFFER == *$'\0'* ]]; then
@@ -16,9 +20,14 @@ _cli_help_zle_widget() {
     fi
     # Reserve stdout for two NUL-terminated fields. Command substitution waits
     # for the helper and preserves embedded NULs in Zsh. Never evaluate its text.
-    if ! reply=$(CLI_HELP_LINE="$BUFFER" CLI_HELP_POINT="$CURSOR" \
-        PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 \
-        command "$python_command" "$_CLI_HELP_ZSH_ROOT/cli_help/main.py" --zsh); then
+    # Transfer the input once on fd 3. Keep the request out of exec arguments
+    # and the initial environment, including stale legacy widget variables.
+    if ! reply=$(
+        unset CLI_HELP_LINE CLI_HELP_POINT || exit 1
+        builtin printf '%s\0%s\0' "$CURSOR" "$BUFFER" |
+            PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 \
+            command "$python_command" "$_CLI_HELP_ZSH_ROOT/cli_help/main.py" --zsh --request-fd 3 3<&0 </dev/null
+    ); then
         zle -M 'interactive-help: no edit. Check the command, cursor and --doctor.'
         return 0
     fi

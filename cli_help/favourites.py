@@ -26,7 +26,13 @@ def _directory(write, *, recent=False, create=True):
     folder = base / "cli-interactive-help-user"
     if write and create:
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        if create:
+            raise
+        yield None
+        return
     try:
         _private(os.fstat(fd))
         if write:
@@ -80,14 +86,24 @@ def _read(fd, name=NAME):
     return saved
 
 
+def identities(command=None, flag=None, *, recent=False):
+    """Read only the explicitly selected store and filter exact identities in file order."""
+    if flag is not None and not command:
+        raise ValueError("An option needs an exact command.")
+    with _directory(False, recent=recent, create=False) as fd:
+        if fd is None:
+            return []
+        saved = _read(fd, RECENT if recent else NAME)
+    if command is None:
+        return list(saved.values())
+    path = tuple(command)
+    return [item for (owner, name), item in saved.items()
+            if owner == path and (flag is None or name == flag)]
+
+
 def flags(command, *, recent=False):
     """Return this command's saved spellings. Opening a view creates no state."""
-    try:
-        with _directory(False, recent=recent) as fd:
-            saved = _read(fd, RECENT if recent else NAME)
-    except FileNotFoundError:
-        return []
-    return [flag for path, flag in saved if path == tuple(command)]
+    return [item["flag"] for item in identities(command, recent=recent)]
 
 
 def change(command, flag, *, save):
@@ -105,13 +121,37 @@ def change(command, flag, *, save):
             saved[key] = {"command": list(command), "flag": flag}
         else:
             del saved[key]
-        _write(fd, NAME, saved)
+        _write(fd, NAME, list(saved.values()))
         return [name for path, name in saved if path == key[0]]
 
 
-def _write(fd, name, saved):
+def move(command, flag, destination, expected):
+    """Commit a single preview against its exact command snapshot.
+
+    Return the current list and whether the snapshot matched. Keep unrelated
+    entries in their original slots, including writes from other sessions.
+    """
+    path = tuple(command)
+    with _directory(True, create=False) as fd:
+        saved = _read(fd) if fd is not None else {}
+        current = [name for owner, name in saved if owner == path]
+        if current != expected or flag not in current:
+            return current, False
+        if not 0 <= destination < len(current):
+            raise ValueError("Invalid destination.")
+        source = current.index(flag)
+        if source != destination:
+            current.insert(destination, current.pop(source))
+            order = iter(current)
+            rows = [saved[path, next(order)] if owner == path else item
+                    for (owner, _), item in saved.items()]
+            _write(fd, NAME, rows)
+        return current, True
+
+
+def _write(fd, name, rows):
     """Atomically replace one bounded identity list under its directory lock."""
-    data = (json.dumps(list(saved.values()), indent=2) + "\n").encode("utf-8")
+    data = (json.dumps(rows, indent=2) + "\n").encode("utf-8")
     if len(data) > LIMIT:
         raise ValueError("Too many entries.")
     temporary = "." + name + "-" + secrets.token_hex(12)
@@ -147,33 +187,43 @@ def record_recent(command, flag):
                     continue
                 count += 1
             saved[identity] = entry
-        _write(fd, RECENT, saved)
+        _write(fd, RECENT, list(saved.values()))
 
 
 def clear_recent(command=None, flag=None):
+    """Preserve the menu's independent recent removal operation."""
+    return clear(command, flag, recent=True)
+
+
+def clear(command=None, flag=None, *, recent=False):
     """Forget all, one command or one spelling, even when recording is disabled.
 
     Never create an absent store. Explicit clear-all can remove a damaged
     private file without parsing it. Reject links and foreign or shared files.
     """
-    try:
-        with _directory(True, recent=True, create=False) as fd:
-            if command is None:
-                info = os.stat(RECENT, dir_fd=fd, follow_symlinks=False)
-                _private(info)
-                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-                    raise ValueError("Expected a regular private file.")
-                os.unlink(RECENT, dir_fd=fd)
+    if flag is not None and not command:
+        raise ValueError("An option needs an exact command.")
+    name = RECENT if recent else NAME
+    with _directory(True, recent=recent, create=False) as fd:
+        if fd is None:
+            return []
+        if command is None:
+            try:
+                info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            except FileNotFoundError:
                 return []
-            path = tuple(command)
-            saved = _read(fd, RECENT)
-            retained = {key: item for key, item in saved.items()
-                        if key[0] != path or (flag is not None and key[1] != flag)}
-            if len(retained) != len(saved):
-                if retained:
-                    _write(fd, RECENT, retained)
-                else:
-                    os.unlink(RECENT, dir_fd=fd)
-            return [name for owner, name in retained if owner == path]
-    except FileNotFoundError:
-        return []
+            _private(info)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ValueError("Expected a regular private file.")
+            os.unlink(name, dir_fd=fd)
+            return []
+        path = tuple(command)
+        saved = _read(fd, name)
+        retained = {key: item for key, item in saved.items()
+                    if key[0] != path or (flag is not None and key[1] != flag)}
+        if len(retained) != len(saved):
+            if retained:
+                _write(fd, name, list(retained.values()))
+            else:
+                os.unlink(name, dir_fd=fd)
+        return [spelling for owner, spelling in retained if owner == path]

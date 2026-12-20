@@ -28,7 +28,7 @@ their execution checks, and the optional regeneration dependencies.
 | [native/cli_help.c](../native/cli_help.c), [scripts/build_release.py](../scripts/build_release.py) | Native convenience launcher and versioned installer/archive/checksum generation |
 | [bash/interactive-help.bash](../bash/interactive-help.bash) | Readline shortcut and buffer update |
 | [zsh/interactive-help.zsh](../zsh/interactive-help.zsh) | ZLE registration, binding restoration and checked buffer updates |
-| [cli_help/favourites.py](../cli_help/favourites.py) | Separate favourites and opt-in recent option identities, bounded reads and atomic updates |
+| [cli_help/favourites.py](../cli_help/favourites.py) | Separate favourites and opt-in recent option identities, exact inspection and erasure, locked placement checks and atomic updates |
 | [cli_help/core.py](../cli_help/core.py) | Profile validation, literal context parsing, insertion |
 | [cli_help/git_choices.py](../cli_help/git_choices.py) | [Bundled Git controls](usage.md#git-option-controls), relationship hints, reviewed layouts and validation of ordered switch selections |
 | [cli_help/arguments.py](../cli_help/arguments.py) | Explicit value spellings and opt-in short bundle interpretation |
@@ -48,7 +48,7 @@ their execution checks, and the optional regeneration dependencies.
 | [cli_help/ui.py](../cli_help/ui.py), [cli_help/menu_units.py](../cli_help/menu_units.py) | Three-level curses browser, category labels and full titles, unit-aware search, navigation and key bindings |
 | [cli_help/value_semantics.py](../cli_help/value_semantics.py), [cli_help/presentation.py](../cli_help/presentation.py) | Shared numerical contract validation, pure explanation formatting and accessible list/details/search text |
 | [cli_help/authoring.py](../cli_help/authoring.py) | Numerical metadata preservation and review of potentially stale declarations across authoring workflows |
-| [cli_help/main.py](../cli_help/main.py) | Terminal attachment and Bash and Zsh response protocol |
+| [cli_help/main.py](../cli_help/main.py) | One-use request pipe, terminal attachment, Bash and Zsh response protocol and passive privacy settings |
 | [profiles/](../profiles/) | Editable command documentation |
 | [config/keys.example.json](../config/keys.example.json) | Complete browser key configuration example |
 | [config/drivers.example/](../config/drivers.example/) | Loadable third-party compatibility drivers |
@@ -249,6 +249,25 @@ after cancellation, a failed flush and a busy lock. Exercise list filters and
 the later color advisory across a resize in both editors. Use the
 [prepared runner](#prepared-offline-audits) with the shared selection before
 one complete run per target.
+
+For [request transport](runtime-architecture.md#1-one-alt-h-request), include
+[pipe boundaries](../tests/test_context_diagnostics.py) and the real Bash
+and Zsh launch and discovery checks in [test_zsh.py](../tests/test_zsh.py).
+Use a synthetic marker, inspect the initial arguments and environment and
+verify that the request descriptor is closed before probing. A successful
+menu alone cannot establish this. Keep Zsh's `MULTIOS` disabled locally when
+transferring the pipe to fd 3. Preserve the legacy direct-call checks.
+
+Verify that each [list](usage.md#filter-either-list) stays within its own
+snapshot. For ordering, preview repeated moves and compare unchanged bytes
+before confirmation, after a discarded preview and after a failed write.
+Change another command and the same command in separate sessions. Only the
+latter invalidates placement. Include [storage privacy](usage.md#inspect-or-clear-saved-options)
+checks with recording off, absent stores and synthetic corrupt data.
+For [search](usage.md#narrow-a-search), compare the complete ordered
+intersection, spelling-only scope and exact jumps before and after switching
+scope. Include the disjoint FFmpeg `bp` and `bps` results, a multiword unit,
+Escape after a resize, and both menu layouts.
 
 ## Context, diagnostics, and module freshness regressions
 
@@ -711,6 +730,29 @@ reopening after the incomplete input is corrected.
 
 These walkthroughs reproduce editor behavior with synthetic input in isolated shells. For recorded revisions and test selections, see [milestone checks](milestone-checks.md).
 
+### Reviewing runtime costs
+
+For a change to the [request or menu path](runtime-architecture.md), select the affected rows below and an unchanged control. For a proposal, identify expected extra work and label it unmeasured. For documentation alone, check examples and links. No production instrumentation, background sampling or routine full benchmark is needed.
+
+| Changed path | Compare on the same inputs | Watch for |
+| --- | --- | --- |
+| Shell request or startup | Alt-H to complete frame, cancellation and accepted edit to restored buffer. Compare Bash and Zsh, short and long synthetic lines, feature off and on. | Added imports, interpreter or shell processes, bytes copied, waits, unclosed descriptors, missing response validation. |
+| Profile or discovery | Small static menu, FFmpeg, fixed cache miss, hit, stale and mismatched identity as applicable. | Collection loads, identity checks, subprocess requests, parsed bytes and cache reads/writes. Preserve required probes and fallbacks. |
+| Filtering or presentation | [P4 replay](menu-cost-measurements.md#repeat-p4), first and repeat key, apply, miss, Backspace, clear, exact jump, category movement and resize. Include 60×16 and 100×24. | Rows examined, new alias evaluations, extra wrapping and redraws, stale results. Check 10 seconds of idle CPU and redraws with scrolling off if the event loop changes. |
+| Saved data or learning | [Storage fixtures](menu-cost-measurements.md#favourites-file-size). Compare absent, small, 1,000 and near-limit favourites. Cap recents at 1,000. Check list open, filter, no-op, confirmed edit, cancellation, failed lock and unavailable state. | Whole-file reads, decoded and retained memory, lock time, serializations, logical bytes written, syncs and replacements. Include [helper exit after reply flush](menu-cost-measurements.md#return-to-the-editor-with-recents). |
+
+1. Pin the baseline and candidate source, profiles, fixtures, settings, interpreter, shell, terminal and filesystem. Use disposable homes with synthetic data. Compare the same workload on both versions. Isolate scaling tests that change the data size. Verify result order, frames, editor state, nonexecution and privacy before interpreting speed.
+2. Start with operation counts and a focused replay. For a suspected slowdown or performance claim follow the [paired measurement plan](menu-cost-measurements.md#measurement-plan). Warm each version, alternate 40 measured pairs per primary case on a quiet host and repeat ambiguous comparisons. Use a fresh helper per open. Separate first use from repeat use and warm files from cold-start work.
+3. Time complete actions with a monotonic clock. Outside the timers, measure process CPU, resident memory (`VmRSS`) and peak resident memory (`VmHWM`) at open, after interaction, after clearing and before exit. Include simultaneous process-tree proportional memory if processes change. Keep Python allocation traces separate. Repeat open, clear and cancel to detect retained state or growing descriptor counts.
+4. Record **every observed increase** with absolute and relative deltas, including small changes and shifted costs. Report counts for a zero baseline. The existing review triggers are a control or interaction p95 increase above `max(5 ms, 10% of baseline)` or RSS or high-water increase above `max(2 MiB, 5% of baseline)`. The 30% FFmpeg median target applies to opening optimizations. These thresholds do not justify correctness regressions or unexpected private reads, writes, probes or unbounded growth.
+5. On a repeatable increase, isolate the stage, remove duplicate work and rerun the affected comparison. If a cost remains, state its benefit, limits and decision owner. Keep unresolved findings on the [roadmap](../ROADMAP.md#conditional-decisions) and link evidence from the [handoff](development-recommendations.md#handoff-template). Keep raw synthetic samples locally under `tests/reports/`. Exclude shell text, search terms from real users and private file contents.
+
+Use one row per affected action and metric. For latency, record median and nearest-rank p95 (38th of 40) separately. Mark missing measurements as unmeasured.
+
+| Revision pair, fixture and sample count | Action and metric | Baseline | Candidate | Change in units and % | Explanation, decision and follow-up |
+| --- | --- | --- | --- | --- | --- |
+| Example scaling check, `ddd822c`, Bash, 40 pairs | F median | 20 entries, 3.71 ms | 13,500 entries, 22.80 ms | +19.09 ms, about +515% | Same revision and visible options. Reread cost grows with file size. Compare equal sizes on the next storage change. |
+
 ### Manual Bash walkthrough
 
 Use a UTF-8 terminal with Bash 4.4+, Python 3.10+ with curses and `stty`. From the repository root, start a disposable session for bundled profiles. The clean environment keeps existing bindings and custom profile settings out of this check.
@@ -761,6 +803,16 @@ source "$PWD/zsh/interactive-help.zsh"
 
 Type `rsync --ar` without submitting it. Open Alt-H, press `f` and cancel. Confirm the original input and cursor. Open again, press `F` and Enter to jump to `--archive`, then Enter inside the menu to apply the choice. Discard the pending line. Exit from an empty prompt. To verify cross-shell behaviour, use the Bash command above with the same `review_home`, omitting the assignment that creates a new directory. Remove the saved item with `f` in the list and verify the empty list in Zsh with the same home. Keep these test directories separate from real user data.
 
+For ordering, save `--verbose` and `--archive` in this order in a fresh test
+home. In **F**, navigate to `--archive`, press **T**, then **Esc** and
+confirm the old order. Repeat with Enter, cancel the menu and reopen in the
+other shell. Confirm `--archive` appears first. Search the list for `tree`,
+apply it and press **s**. Check the summary match. Jump back to the menu,
+apply `--ar`, press **&**, type `tree` and resize before applying. Verify
+the same row and the unchanged editor on cancellation. Use the [privacy
+controls](usage.md#inspect-or-clear-saved-options) only inside the disposable
+environment.
+
 ### Focused host checks
 
 Follow the [sandbox requirements](#isolated-local-debugging). Commands assume a prepared Linux host with Bubblewrap, GCC, Git and tmux. For shell work, also supply [Zsh in the test environment](#favourites-and-shell-integration). The runner copies tracked working-tree files. Add one `--include PATH` before the command separator for each required untracked input.
@@ -781,7 +833,7 @@ For a smaller iteration, use the same command prefix through `--selected` follow
 | Selection, reading, layout and visible matches | `test_menu_levels test_numerical_presentation test_terminal_screen test_terminal_sanitization` |
 | Parser scope and descriptions | `test_parser_association test_discovery_cloud_tools test_display_regression_terminal test_documentation_preservation test_program_corpus` |
 | Argument forms and buffer edits | `test_argument_syntax test_invocation_expansion test_bash_pty test_syntax_terminal` |
-| Favourites, startup and ZLE | `test_favourites test_zsh test_installation test_update test_release_snapshot` |
+| Favourites, recent options, privacy and shell transport | `test_favourites test_recent_options test_context_diagnostics test_bash_pty test_zsh test_installation test_update test_release_snapshot test_release_terminal` |
 | Diagnostics, collections and edits | `test_context_diagnostics test_collection test_review_workflows test_numerical_authoring` |
 | Selector and workflow changes | `test_impacted_suite test_timed_unittest test_ci_shards test_documentation_links` |
 

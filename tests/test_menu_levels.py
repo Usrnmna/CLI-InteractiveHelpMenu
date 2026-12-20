@@ -67,6 +67,86 @@ class MenuLevelTests(unittest.TestCase):
                 self.assertEqual((browser.category, browser.selected), selection)
                 self.assertNotIn("e exact", screen.text())
 
+    def test_refinement_rechecks_the_fixed_phrase_for_each_unit_edit(self):
+        """A longer alias can match rows absent from the preceding prefix."""
+        browser = Browser(self.profile)
+
+        def rows():
+            return [row["flag"] for i in range(len(self.profile["categories"])) for row in browser.options(i)]
+
+        browser.set_query("audio")
+        candidates = rows()
+        browser.set_query("bp")
+        prefix = rows()
+        browser.set_query("bps")
+        hits = rows()
+        self.assertEqual((len(candidates), len(prefix), len(hits)), (207, 18, 9))
+        self.assertFalse(set(prefix).intersection(hits))
+        browser.fixed_query = "audio"
+        expected = [flag for flag in candidates if flag in hits]
+        self.assertEqual(len(expected), 6)
+        for query in ("bp", "bps", "bp", "bps", "bits per second"):
+            browser.set_query(query)
+            self.assertEqual(rows(), [flag for flag in candidates if flag in prefix] if query == "bp" else expected)
+        browser.toggle_scope()
+        with patch.object(ui, "search_alias", side_effect=AssertionError):
+            self.assertFalse(rows())
+        browser.clear_filter()
+        self.assertFalse(browser.names_only or browser.fixed_query or browser.query)
+        self.assertEqual(len(rows()), 1759)
+
+    def test_scope_and_fixed_phrase_invalidate_filtered_jump_positions(self):
+        document = {"command": ["test"], "categories": [
+            {"name": "One", "options": [{"flag": "--prefix", "summary": "Select --out"},
+                                        {"flag": "--out", "summary": "Other"}]},
+            {"name": "Two", "options": [{"flag": "--out=", "summary": "Select destination"}]}]}
+        browser = Browser(document)
+        browser.set_query("--out")
+        self.assertEqual(browser.exact_destination(), (0, 1))
+        browser.toggle_scope()
+        self.assertIsNone(browser.exact_destination())
+        self.assertEqual(browser.current_option()["flag"], "--out")
+        browser.toggle_scope()
+        self.assertEqual(browser.selected, 1)
+        browser.fixed_query = "select"
+        browser.set_query("--out")
+        self.assertEqual(browser.exact_destination(), (1, 0))
+        browser.toggle_scope()
+        self.assertIsNone(browser.exact_destination())
+        self.assertIsNone(browser.current_option())
+
+    def test_two_phrase_edit_restore_remaps_and_literal_shortcuts(self):
+        """Check live frames during a miss, backspace, cancellation and empty refinement."""
+        document = {"command": ["test"], "categories": [
+            {"name": "One", "options": [{"flag": "--a", "summary": "audio companion"},
+                                        {"flag": "--b", "summary": "audio bits per second"}]}]}
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder, "keys.json")
+            config.write_text(json.dumps({"keys": {"up": ["s"], "down": ["&"]}}))
+            legacy = load_keys(config)
+            self.assertTrue({"toggle_scope", "refine_search"}.isdisjoint(legacy))
+            config.write_text(json.dumps({"keys": {"toggle_scope": ["%"], "refine_search": ["+"]}}))
+            keys = load_keys(config)
+        for width, guided in ((60, "0"), (60, "1"), (79, "1"), (80, "0")):
+            with self.subTest(width=width), patch.dict(ui.os.environ, CLI_HELP_NARROW_MENU=guided):
+                events = "j+s&%+K\x1b+bpx\x7fs\n/\x15\x1b\n"
+                screen = CellScreen(16, width, events)
+                frames = []
+                screen.refresh = lambda: frames.append(screen.text())
+                with BrowserLoop(screen):
+                    choice = ui.run_browser(screen, document, "audio", keys)
+                self.assertEqual(choice["flag"], "--b")
+                self.assertIn("audio & s&%+K", frames[7])
+                self.assertEqual(frames[1], frames[8])
+                self.assertIn("Filter: audio & bps", frames[-1])
+                self.assertIn("summary + unit", frames[-1])
+                self.assertIn("No matches", frames[12])
+                screen = CellScreen(16, width, "%+a\n/\x15\n\n")
+                with BrowserLoop(screen):
+                    choice = ui.run_browser(screen, document, "--", keys)
+                self.assertEqual(choice["flag"], "--a")
+                self.assertIn("Names · Filter: --", screen.text())
+
     def test_unit_spelling_uses_filtered_position_and_clears_stale_destination(self):
         """Count prose matches before a literal and prefer it over an earlier equals form."""
         profile = {"command": ["sample"], "categories": [

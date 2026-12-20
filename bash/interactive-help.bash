@@ -11,6 +11,8 @@ _CLI_HELP_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 # Update only Readline's pending buffer after a complete helper response.
 # Cancellation and helper failures produce no response and preserve both values.
 _cli_help_widget() {
+    local -
+    set +x
     local -a response=()
     local python_command=${CLI_HELP_PYTHON:-python3}
     local before_size after_size
@@ -24,9 +26,13 @@ _cli_help_widget() {
     # exit status. Append a private status field inside the pipe. A missing
     # final NUL joins the status to the line instead of forming a third field.
     if mapfile -d '' -t response < <(
-        if CLI_HELP_LINE="$READLINE_LINE" CLI_HELP_POINT="$READLINE_POINT" \
+        # A builtin writes concurrently, including when the line exceeds the
+        # pipe capacity. Give only fd 3 to the helper for this one request.
+        unset CLI_HELP_LINE CLI_HELP_POINT || exit 1
+        export -n READLINE_LINE READLINE_POINT || exit 1
+        if builtin printf '%s\0%s\0' "$READLINE_POINT" "$READLINE_LINE" |
             PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 \
-            "$python_command" "$_CLI_HELP_ROOT/cli_help/main.py" --bash; then
+            "$python_command" "$_CLI_HELP_ROOT/cli_help/main.py" --bash --request-fd 3 3<&0 </dev/null; then
             printf '0\0'
         else
             printf '1\0'

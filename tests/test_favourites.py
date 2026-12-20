@@ -61,6 +61,104 @@ class FavouriteTests(unittest.TestCase):
             self.assertEqual("--one" in favourites.flags(COMMAND), save)
             self.assertIn("--two", other.saved)
 
+    def test_move_preview_writes_once_and_keeps_selection_and_other_paths(self):
+        rows = [f"--option-{i}" for i in range(15)]
+        for flag in rows:
+            favourites.change(COMMAND, flag, save=True)
+            if flag == rows[4]:
+                favourites.change(["fixture"], "--other", save=True)
+        for width in (60, 79, 80):
+            with self.subTest(width=width), patch.object(favourites, "_write", wraps=favourites._write) as write:
+                self.frames.clear()
+                before = self.path.read_bytes()
+                self.menu("FKTJBBK?\x1b\x1b\x1bq", profile(rows), width=width)
+                self.assertIn("Preview placement", self.frames[4])
+                self.assertIn("Esc discard", self.frames[4])
+                self.assertIn("Move favourite", self.frames[8])
+                self.assertEqual(self.path.read_bytes(), before)
+                self.menu("FJK\n\x1bq", profile(rows), width=width)
+                self.menu("FB\x03", profile(rows), width=width)
+                write.assert_not_called()
+                result = self.menu(["F", ui.curses.KEY_END, "K", "K", "T", "\n", "\n", "\n"],
+                                   profile(rows), width=width)
+                self.assertEqual(result["flag"], rows[-1])
+                write.assert_called_once()
+                rows.insert(0, rows.pop())
+                self.assertEqual(favourites.flags(COMMAND), rows)
+                self.assertEqual(json.loads(self.path.read_text())[5]["flag"], "--other")
+        self.menu("FB\n\x1bq", profile(rows))
+        favourites.change(COMMAND, "--new", save=True)
+        self.assertEqual(favourites.flags(COMMAND), rows[1:] + rows[:1] + ["--new"])
+
+    def test_moves_never_apply_to_a_filtered_or_recent_list(self):
+        for flag in ("--one", "--gone", "--two="):
+            favourites.change(COMMAND, flag, save=True)
+        before = self.path.read_bytes()
+        self.menu("F/o\nJ\x15jT\n\nfq")
+        self.assertIn("Clear the filter", self.frames[5])
+        self.assertTrue(any("Stale entry" in frame for frame in self.frames))
+        self.assertEqual(favourites.flags(COMMAND), ["--one", "--two="])
+        self.assertNotEqual(self.path.read_bytes(), before)
+        config = self.home / "keys.json"
+        config.write_text(json.dumps({"keys": {"first": ["K", "J"], "last": ["T", "B"]}}))
+        keys = load_keys(config)
+        self.assertTrue(set(ui.FAVOURITE_MOVES).isdisjoint(keys))
+        self.frames.clear()
+        self.menu("FB?\x03", keys=keys)
+        self.assertNotIn("Move favourite", "".join(self.frames))
+        config.write_text(json.dumps({"keys": {"favourite_first": ["+"], "accept": ["a"]}}))
+        self.menu("Fj+a\x1bq", keys=load_keys(config))
+        self.assertEqual(favourites.flags(COMMAND), ["--two=", "--one"])
+        self.assertTrue(any("a save order" in frame for frame in self.frames))
+        for flag in ("--one", "--two="):
+            favourites.record_recent(COMMAND, flag)
+        panel = ui.OptionListPanel.open(profile(["--one", "--two="]), recent=True)
+        browser = ui.Browser(profile(["--one", "--two="]))
+        for action in ui.FAVOURITE_MOVES:
+            panel.handle(browser, action, None, 11)
+        self.assertFalse(panel.moving)
+        self.assertEqual(panel.visible, ["--two=", "--one"])
+
+    def test_conflicting_order_and_deletion_refresh_without_resurrection(self):
+        document = profile(["--a", "--b", "--c"])
+        browser = ui.Browser(document)
+        for flag in ("--a", "--b", "--c"):
+            favourites.change(COMMAND, flag, save=True)
+        panel = browser.favourite("show_favourites")
+        panel.preview_move("favourite_last")
+        other, moved = favourites.move(COMMAND, "--b", 2, panel.flags)
+        self.assertTrue(moved)
+        with patch.object(favourites, "_write", side_effect=AssertionError):
+            panel.finish_move(browser, True)
+        self.assertIn("Refreshed", panel.notice)
+        self.assertEqual(panel.visible, other)
+        self.assertEqual(panel.selected_flag, "--a")
+        panel.preview_move("favourite_down")
+        favourites.change(COMMAND, "--a", save=False)
+        panel.finish_move(browser, True)
+        self.assertEqual(browser.saved, {"--b", "--c"})
+        self.assertEqual(panel.flags, ["--c", "--b"])
+        panel.preview_move("favourite_down")
+        favourites.change(["another"], "--x", save=True)
+        panel.finish_move(browser, True)
+        self.assertEqual(favourites.flags(["another"]), ["--x"])
+        self.assertEqual(panel.flags, ["--b", "--c"])
+        for failure in (favourites._directory(True), patch.object(favourites.os, "replace", side_effect=PermissionError)):
+            panel.preview_move("favourite_up")
+            before = self.path.read_bytes()
+            with failure:
+                panel.finish_move(browser, True)
+            self.assertIn("failed", panel.notice)
+            self.assertEqual(panel.selected_flag, "--c")
+            self.assertEqual(self.path.read_bytes(), before)
+        panel.preview_move("favourite_up")
+        favourites.clear()
+        panel.finish_move(browser, True)
+        self.assertFalse(self.path.exists())
+        self.assertFalse(panel.visible)
+        panel.preview_move("favourite_last")
+        self.assertFalse(panel.moving)
+
     def test_status_follows_selection_panel_and_remaps(self):
         keys = dict(load_keys(), toggle_favourite=["+"], show_favourites=["="])
         favourites.change(COMMAND, "--two=", save=True)

@@ -4,7 +4,7 @@
 
 The [five Bash scenario demos](../menu-demo-storyboards.md) show APT, Bash, Git, rsync and FFmpeg across five terminal sizes. The rsync animation includes the two-second pause before a clipped summary starts scrolling.
 
-The seven screenshots and animation show the development checkout on Ubuntu 26.04.1. These captures use the v0.7.0-alpha candidate checkout. The older scenario recordings still illustrate navigation and the resulting edits. Their keyboard guide, narrow headers and action hints predate this candidate. The images contain the terminal’s actual text, highlights and cursor. Each caption describes the action at that point. See the [menu measurements](../menu-cost-measurements.md) for timings.
+The seven screenshots show the v0.7.0-alpha candidate checkout on Ubuntu 26.04.1. The animation includes the later [search controls](../usage.md#narrow-a-search) in the development checkout. The older scenario recordings still illustrate navigation and the resulting edits. Their keyboard guide, narrow headers and action hints predate this candidate. The images contain the terminal’s actual text, highlights and cursor. Each caption describes the action at that point. See the [menu measurements](../menu-cost-measurements.md) for timings.
 
 | Asset | What it shows |
 | --- | --- |
@@ -57,6 +57,12 @@ python3 -m venv .venv
 For an unpacked candidate, pass its runtime root with `--runtime-root`. Omit `--ubuntu` for the rsync, ls and reviewer demonstration alone. `CLI_HELP_MEDIA_FONT` selects a different monospaced TrueType font. Inspect every PNG and decoded animation frame before replacing the public files.
 
 ## Capture evidence
+
+The U8–U10 refresh changed only the fourth frame of the main animation. The
+second keyboard reference page now shows `s` and `&`. Two independent captures
+produced identical files. The other 25 decoded frames, all frame durations and
+the five regenerated PNGs matched the preceding capture. The separate Ubuntu
+and historical scenario captures were outside this refresh.
 
 The [Git controls](../usage.md#git-option-controls) refresh changed five
 worktree screenshots. The recorder checks the missing prerequisite, jumps

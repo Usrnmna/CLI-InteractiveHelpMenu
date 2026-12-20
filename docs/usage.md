@@ -72,7 +72,9 @@ Escape followed by `h` in terminals that do not transmit Alt combinations direct
 ### Why an option matched
 
 With a filter active, read the divider above the options for one reason the
-selected row matched. It updates while typing and when moving between rows.
+selected row matched. With [two phrases](#narrow-a-search) the divider gives
+the reasons in phrase order, for example `summary + unit`. Underlining tracks
+the phrase being edited. It updates while typing and when moving between rows.
 The narrow preview also shows the reason on the Details screen.
 
 | Reason | What matched |
@@ -103,7 +105,8 @@ Apply a search with Enter. When **e exact** appears above the footer, press
 comparison is case-sensitive. A literal name wins over the same name with a
 trailing `=`. For example, `-v` and `-V` are distinct. Prefixes, unit aliases
 and references in prose alone give no destination. The shortcut does nothing
-when the exact row is already selected or absent.
+when the exact row is already selected or absent. With two phrases the
+spelling must match the last phrase exactly and still satisfy the first.
 
 For example, open help after `ffmpeg `, type `/bps` and press Enter inside
 the menu. The filter keeps matching rate options. There is no **e exact**
@@ -201,7 +204,9 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | Space | Next page of Details when text overflows. At the end, return to the top |
 | `[` / `]` | Scroll the selected explanation one line, including a clipped category title |
 | `/` | Edit the search filter |
-| Ctrl-U | Clear the filter |
+| `s` | In the development checkout, switch between option names and all fields outside the editor |
+| `&` | In the development checkout, [add a phrase](#narrow-a-search) after applying a main search |
+| Ctrl-U | Clear the current phrase while typing. Outside search, reset the filter and scope |
 | `e` | [Jump to an exact result](#jump-to-an-exact-result) after applying the filter |
 | Enter | Open the focused category, insert the selected option or review marked Git switches |
 | `f`, Shift+F | [Toggle a favourite or open this command’s favourites](#personal-favourites) |
@@ -210,7 +215,7 @@ source /absolute/path/to/CLI-InteractiveHelpMenu/bash/interactive-help.bash
 | Escape, Ctrl-C, or `q` | Cancel without changing the pending input |
 
 While editing a search, Backspace removes one character and Ctrl-U clears the
-filter. Enter applies the filter. Escape restores the filter, category, option,
+active phrase. Enter applies the filter. Escape restores the filter, category, option,
 focused pane or narrow screen, detail level and reading position from the start
 of that search. After a resize, Details rewraps around the saved phrase. If the
 reader was on the last page, Space still returns to the top. Ctrl-C closes the
@@ -267,9 +272,19 @@ the layout, markers and emphasis in monochrome.
 | What you remember | Where to start |
 | --- | --- |
 | A choice just made for this command | With [recent options](#recent-options) enabled, press **R**, then Enter to review the newest item. |
-| A spelling you want to keep handy | Save it with **f** on the option. Open [favourites](#personal-favourites) with **F**. Other edits leave the save order intact. |
-| A unit or part of a description | Use **/** in the main menu. For example, `bps` finds FFmpeg’s `-b:v`. A [list filter](#filter-either-list) only matches the spelling. |
+| A spelling you want to keep handy | Save it with **f** on the option. Open [favourites](#personal-favourites) with **F**. Use **T** then Enter to keep it first. |
+| A unit or part of a description | Use **/** in the main menu. For example, `bps` finds FFmpeg’s `-b:v`. Inside a [list](#filter-either-list), press **s** to include descriptions and units. |
 | Part of the flag already on the command line | Check the initial highlight after Alt-H. If another row matched first during search, check for [**e exact**](#jump-to-an-exact-result). |
+
+### Narrow a search
+
+In the development checkout, the main menu starts with **all fields**. Press **s** before typing or after applying a search to check only flag and keyword spellings. **Names** appears beside the filter. Press **s** again to restore all fields. Switching scope keeps the selected row when it still matches.
+
+1. Open help after `ffmpeg `. Type `/audio` and press Enter.
+2. Press **&**, type `bits per second` and press Enter. Each result must match both phrases on the same option, possibly in different fields. Spaces stay part of the phrase. The divider explains both matches. The exact jump **e** looks for the last phrase within these results.
+3. Press **/** to edit the second phrase. **Ctrl-U** and Enter remove just that phrase. **Esc** while editing restores the prior view. Press **Ctrl-U** outside the editor to remove both phrases and restore all fields.
+
+The main menu accepts two phrases at most. Scope applies to both. Printable keys, including `s` and `&`, enter literal text while typing. Search terms stay in the open menu. In narrow Details, return to Options first.
 
 ### Personal favourites
 
@@ -282,7 +297,7 @@ same change. The shortcut never reverses that change. If the menu reports
 failed read the first `f` retries the read without writing.
 
 1. Type `rsync --ar` and press Alt-H. With `--archive` selected, press **f** to save it. Escape cancels the pending edit. The explicit save persists.
-2. Open the menu again for `rsync` and press **Shift+F** (`F`). The list uses save order and ignores the current filter. Move with arrows, Home, End or page keys. Escape, `q` or `F` returns to the previous view. Ctrl-C closes the entire menu.
+2. Open the menu again for `rsync` and press **Shift+F** (`F`). The list uses your saved order and ignores the current filter. Move with arrows, Home, End or page keys. Escape, `q` or `F` returns to the previous view. Ctrl-C closes the entire menu.
 3. Press **Enter** to clear the filter and highlight the exact spelling in its current category. Review its details and press Enter again to use the normal insertion controls. Existing Git marks still require review.
 4. Press **f** in the saved list to remove a row, including a `[stale]` row. Missing spellings cannot be selected. A different alias or a changed trailing `=` counts as a different spelling. In Options or narrow Details, `f` toggles the highlighted spelling.
 
@@ -290,7 +305,15 @@ The actions are `toggle_favourite` and `show_favourites` in the [key configurati
 
 Bash and Zsh share `${XDG_DATA_HOME:-$HOME/.local/share}/cli-interactive-help-user/favourites.json`. Only a resolved profile command path and exact flag or keyword are saved. The favourites file contains no pending line, operand, argument value, filter, history or description. The list resolves against the current profile every time it opens. A spelling that still exists uses the current definition. Inspect it before insertion if a profile has changed.
 
-Opening the list creates nothing. The first save creates a private directory (0700) and file (0600). A busy, inaccessible, shared, oversized (over 1 MiB) or invalid store can prevent changes. Check ownership, permissions and the absolute data directory, then retry. Other menu actions remain usable. Updates and removal retain this file. To clear all commands, move the file out of the directory while menus are closed.
+Opening the list creates nothing. The first save creates a private directory (0700) and file (0600). A busy, inaccessible, shared, oversized (over 1 MiB) or invalid store can prevent changes. Check ownership, permissions and the absolute data directory, then retry. Other menu actions remain usable. Updates and removal retain this file. [Inspect or clear saved options](#inspect-or-clear-saved-options)
+
+### Reorder favourites
+
+Open **F** in the development checkout. Clear any applied filter with **Ctrl-U**. Highlight a row and press **K** to move it up, **J** down, **T** first or **B** last. Home and End still navigate before a move. A move beyond the end leaves the list unchanged.
+
+The first move starts a preview. Repeat the move keys as needed. **Enter** saves the final placement once and stays in the list. **Esc** discards the preview. **Ctrl-C** cancels the menu. A confirmed order survives later cancellation. If another session changed this command’s list, review the refreshed order and retry. A busy lock or failed write leaves the previous file intact.
+
+New saves append. A stale row can move or be removed. It cannot be inserted. Recents keep their newest-first order.
 
 ### Filter either list
 
@@ -310,12 +333,12 @@ shortcuts enter text while typing. The guide follows [custom bindings](#configur
 - **Esc** outside typing closes the list and preserves the previous menu,
   including its filter. **Ctrl-C** cancels the whole menu.
 
-If a list search misses, press Esc while typing to restore the list, then
-Esc again to return to the menu. After applying a list filter, one Esc
-returns to the menu. Press **/** there to search descriptions and units.
-Clear any previous main query with Ctrl-U before entering a new one.
-For example, `bps` can find FFmpeg’s `-b:v` in the main menu even when
-the list reports no matching spelling.
+After applying a list filter, press **s** to include the current descriptions,
+arguments and units for entries in this list. For example, `bps` can find a
+saved FFmpeg `-b:v`. Stale rows still match only their spelling. Press **s**
+again to restore spelling search. **Ctrl-U** outside the editor restores the
+unfiltered spelling view. List filters take one phrase. To search the full
+menu or add a second phrase, close the list with Esc.
 
 Empty lists and filters with no matches hide jump and removal shortcuts.
 On a **[stale]** entry, removal remains available. With a live spelling,
@@ -359,19 +382,35 @@ or prevent list access. Normal editing remains available.
 Run `unset CLI_HELP_RECENT_OPTIONS` to stop automatic reads and writes in
 that shell. Disabling, updating or uninstalling retains the file. Close
 other menus before clearing to avoid a new edit repopulating the list.
-The following explicit commands work with recording disabled. Choose the
-scope needed. Neither affects favourites.
+
+### Inspect or clear saved options
+
+In the development checkout, `--privacy-status` prints JSON with the effective
+recording policy, scope and limits. File availability stays `unchecked`. This
+command reads neither list and reports no identities or paths. Disabling
+recents retains existing data. Both stores remain usable for explicit
+inspection and clearing with recording disabled.
 
 ```bash
-# Remove only the exact git log command path
+python3 cli_help/main.py --privacy-status
+# Explicit inspection prints identities in saved order
+python3 cli_help/main.py --list-favourites
+python3 cli_help/main.py --list-recent-options git log
+python3 cli_help/main.py --list-favourites rsync --flag=--exclude=
+# Remove one exact spelling, including a trailing equals sign
+python3 cli_help/main.py --clear-favourites rsync --flag=--exclude=
+python3 cli_help/main.py --clear-recent-options git log --flag=--graph
+# Remove one exact command path
 python3 cli_help/main.py --clear-recent-options git log
-# Remove all recent options
+python3 cli_help/main.py --clear-favourites git log
+# Remove an entire store, independently
 python3 cli_help/main.py --clear-all-recent-options
+python3 cli_help/main.py --clear-all-favourites
 ```
 
-These examples run from the checkout root. With a matching native launcher,
-replace `python3 cli_help/main.py` with its path. Clear-all can also remove
-a corrupt private file. Check ownership, links and permissions if it fails.
+Run only the desired command from the checkout root. A matching native launcher can replace `python3 cli_help/main.py`. Spell out each action. A command path matches exactly. Use `--flag=SPELLING` with the command to target one identity. List commands print private data, and command arguments may appear in shell history. Keep this output out of shared diagnostics. Clear commands act immediately without a prompt. An absent store stays absent. Only explicit clear-all can remove a corrupt private file. Check ownership, links and permissions if an operation fails.
+
+Both files are **local plaintext**. Their spellings and order can reveal interests to anyone with access to the account, its files or backups. The project keeps no usage scores, reads no shell history and does not encrypt these lists. Updates, downgrades and uninstall leave the files in place. Older helpers may lack these controls. Clearing the active file cannot erase copies, backups or an open menu’s in-memory snapshot.
 
 ## Git option controls
 
@@ -655,6 +694,10 @@ guide and the browser.
 
 The exact jump uses `jump_exact` (`e`). Favourites use `toggle_favourite` (`f`)
 and `show_favourites` (`F`). The development checkout adds `show_recent` (`R`).
+Use `toggle_scope` (`s`) in the menu or a list, and `refine_search` (`&`) in the menu.
+Favourite placement uses `favourite_up` (`K`), `favourite_down` (`J`),
+`favourite_first` (`T`) and `favourite_last` (`B`). The configured `accept`
+key commits a move. Search editing still uses Enter to apply.
 Both lists reuse `search`, `clear_search`, `accept` and `toggle_favourite`
 for filtering, jumping and removing from the open list. An existing assignment takes priority over any
 of these new defaults.

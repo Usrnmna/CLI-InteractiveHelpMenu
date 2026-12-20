@@ -1,8 +1,117 @@
 # Three-level menu performance measurements
 
-**Current result.** [P4](#p4-applying-unit-filters) speeds up applying unit filters by limiting the exact-jump lookup. [P3](#p3-ffmpeg-paragraph-cleanup) reduced median FFmpeg opening time by 6.4–7.5% in a trial. The runtime retains [P2](#p2-discovery-imports) deferred discovery imports and the P1 formatter. [P1 opening and unit search](#p1-opening-and-unit-search) reduced median FFmpeg opening time by 36.2–36.5% across two terminal sizes. The November comparisons below use earlier baselines.
+**Current result.** [Search and privacy changes](#search-and-private-list-comparison) added 1.61–4.48 ms to median opening across the paired cases. No control exceeded the review thresholds. [P4](#p4-applying-unit-filters) speeds up applying unit filters by limiting the exact-jump lookup. [P3](#p3-ffmpeg-paragraph-cleanup) reduced median FFmpeg opening time by 6.4–7.5% in a trial. The runtime retains [P2](#p2-discovery-imports) deferred discovery imports and the P1 formatter. [P1 opening and unit search](#p1-opening-and-unit-search) reduced median FFmpeg opening time by 36.2–36.5% across two terminal sizes. The November comparisons below use earlier baselines.
 
 On November 24, 2026, the matched warm FFmpeg opening measured 518 ms before the redesign and 548 ms with the three-level menu. Eager prose preparation accounted for most of the constructor CPU. Four processes improved opening latency in a separate controlled experiment but more than doubled peak proportional memory. The first follow-up tested serial prose reuse. [Experiment results](serial-prose-reuse-experiment.md) [Five decisions and acceptance checks](#decisions)
+
+## Search and private list comparison
+
+The development checkout adds bounded pipe input, explicit search scopes, one extra phrase, list filtering and confirmed favourite moves. The baseline below is `ddd822c`. These changes add no long-lived process, second text index, usage counters, or new store. The widgets use a shell builtin writer once per request. With a 12-digit character offset and both delimiters the maximum request is 65,550 bytes. There are no request bytes per key.
+
+**Decision.** Keep the bounded request and one confirmed write. The benefit is less exposure of pending input and predictable favourite order. The largest p95 opening increase was 7.57 ms (+2.42%) for the Zsh FFmpeg `B/s` case. The largest p95 increase on applying a filter was 0.41 ms. Returning to the verified editor increased by at most 1.33 ms at p95. The largest p95 RSS increase was 2.37 MiB (+4.17%) after Zsh list interaction at 13,500 entries, which included a new confirmed write. The largest median high-water increase was 2.59 MiB (+4.61%) on opening at that size. Recheck the near-limit workload before adding any more startup state. These comparisons cover the whole change and cannot assign the difference to an individual function.
+
+The [paired measurements in CSV](menu-cost-comparison.csv) give baseline and checkout medians, nearest-rank p95, absolute and percentage changes and units for all measured actions. Blank baseline cells mark new actions. Percentages are omitted for a zero baseline. `first` and `navigation` are helper samples after opening and after the sequence. Ticks are cumulative kernel CPU ticks. `F20`, `F1000` and `F13500` denote total favourite identities. The filter cases use the [P4 names](../tools/menu_benchmark/terminal.py). `off` is ordinary acceptance, `cancel` is dismissal, `recents` includes a changed recent entry and `long` preserves the long suffix. All 22,160 measured frames across 2,240 openings matched the expected screens. [Review thresholds](development.md#reviewing-runtime-costs)
+
+Selected wall times in milliseconds, median / p95 on the same host.
+
+| Action | Bash baseline | Bash checkout | Zsh baseline | Zsh checkout |
+| --- | ---: | ---: | ---: | ---: |
+| Open FFmpeg before `bps` | 313.49 / 320.01 | 317.53 / 325.06 | 307.82 / 314.01 | 311.08 / 317.67 |
+| Apply `bps` | 2.77 / 3.29 | 2.79 / 2.98 | 2.75 / 2.90 | 2.79 / 3.01 |
+| Cancel to editor | 23.17 / 25.06 | 23.24 / 25.70 | 18.29 / 19.96 | 18.76 / 21.22 |
+| Accept to editor, recents off | 23.03 / 24.74 | 23.78 / 26.07 | 18.98 / 20.61 | 18.83 / 21.21 |
+| Accept before long suffix | 23.50 / 25.20 | 23.81 / 25.39 | 19.16 / 20.33 | 19.59 / 20.93 |
+| Accept and rewrite 1,000 recents | 39.78 / 43.72 | 39.81 / 43.00 | 35.98 / 40.33 | 36.97 / 40.69 |
+| Open F at 13,500 entries | 22.65 / 24.09 | 22.72 / 23.39 | 22.91 / 24.24 | 22.98 / 24.61 |
+| Preview last at 13,500 entries | — | 2.27 / 2.74 | — | 2.25 / 2.44 |
+| Confirm at 20 entries | — | 11.71 / 12.32 | — | 11.69 / 12.02 |
+| Confirm at 1,000 entries | — | 13.61 / 16.52 | — | 13.58 / 13.98 |
+| Confirm at 13,500 entries | — | 37.65 / 39.08 | — | 37.76 / 39.69 |
+
+In five separate `rsync --ar` openings per shell and revision, median combined proportional memory after opening rose from 42,423 to 43,186 KiB in Bash (+763 KiB, 1.80%) and from 43,178 to 44,118 KiB in Zsh (+940 KiB, 2.18%). The sampled process tree including the editor remained at three in Bash. Zsh had three processes during the request, up from two. The extra shell waits for the pipeline. These samples exclude transient peaks during launch. In a ten-second idle interval with summary motion disabled, no terminal output, RSS growth or high-water growth occurred. User CPU ticks changed from one to zero in Bash and zero to one in Zsh. System ticks stayed at zero. The shell returned to its starting descriptor count after every cancellation.
+
+In 40 separate checkout-only trials, adding the final `s` of `bps` inside `audio` and drawing a simulated frame took 0.41 / 0.44 ms at 60×16 guided and 0.98 / 1.02 ms at 100×24 split. Both returned the same six rows. Matching `bps` in the first 20 FFmpeg rows took about 0.24 ms on first all-fields use and 0.03 ms on repeat, excluding drawing. On the 13,500-entry file padded with JSON whitespace to exactly 1 MiB, inspecting all identities took 16.28 / 17.37 ms and one spelling took 17.16 / 27.08 ms. Both validate the whole file. An unchanged move took 16.98 / 18.62 ms. A busy lock rejected the move in 0.030 / 0.033 ms. These storage timings exclude CLI startup and printing.
+
+### Reproduce the comparison
+
+Use the [P4 controller](#repeat-p4) with `ddd822c` for both trees. In the second tree replace `cli_help/main.py`, `cli_help/ui.py`, `cli_help/favourites.py`, `config/keys.example.json` and both widgets with the reviewed checkout versions. Keep the original profiles. Run all seven explicit filter cases. Each case checks decoded frames and the pending buffer in alternating revision order. Use the [storage fixtures](#favourites-file-size) separately with equal sizes on both versions.
+
+- Use private Linux PTYs at 100×24, Ubuntu 26.04.1, Python 3.14.4, Bash 5.3.9 and the pinned Zsh 5.9. Use UTF-8, discovery off, private data and state directories and a command function that records any execution. Discard one warm-up pair. Use 40 alternating pairs, fresh helpers and a monotonic wall clock. Keep rendering and store resets outside the timed actions. Measure to the complete decoded frame. This includes the controller’s decoding cost and excludes physical display response.
+- For editor return, open `git log --gra` and cancel or accept `--graph`. Repeat acceptance before a space and 4,096 synthetic operand characters, and separately with [1,000 recents](#return-to-the-editor-with-recents) in the changed-write case. A test binding verifies the expected buffer and cursor and emits a fixed marker after control returns to the shell. Check file contents, replacement and nonexecution after each trial.
+- For lists, open `git log --color`, press **F**, type `/gra` and apply. Compare the two revisions at 20, 1,000 and 13,500 identities with 20 saved for Git log. On the updated checkout switch scope with **s**, clear, go Home, move the first item to the bottom with **B** and confirm with Enter. Time preview separately from the locked write, sync, replacement and redraw. Check the resulting order and cancel the shell edit. Use each revision's own expected guide and list hints.
+
+## Storage and search costs
+
+**Baseline.** The measurements below compare workloads on **one revision**, `ddd822c`, on December 19, 2026. They explain the choice to filter in memory, avoid a live global total and write only the final placement. Compare revisions at **equal** file sizes and queries using the [review procedure](development.md#reviewing-runtime-costs).
+
+### Favourites file size
+
+The [current store](../cli_help/favourites.py) validates the whole JSON file to return one command's spellings. The browser takes a membership snapshot on interactive opening with favourite bindings and refreshes it on **F**. Both reads can grow even when every displayed row stays identical. The [earlier comparison](#saved-option-feedback) used an empty list.
+
+The table shows median / nearest-rank p95 milliseconds to the complete decoded frame. Memory is the median of each helper's highest sampled resident size (`VmRSS`) and high-water mark (`VmHWM`), in MiB. Each pair of rows has its own 20-entry control.
+
+| Shell | Entries in file | Alt-H | F | RSS / HWM |
+| --- | ---: | ---: | ---: | ---: |
+| Bash | 20 | 182.00 / 188.65 | 3.79 / 4.69 | 50.65 / 50.65 |
+| Bash | 1,000 | 190.43 / 196.08 | 5.10 / 6.26 | 50.66 / 50.66 |
+| Zsh | 20 | 178.71 / 185.22 | 3.76 / 4.42 | 50.66 / 50.66 |
+| Zsh | 1,000 | 186.00 / 193.26 | 5.05 / 6.15 | 50.65 / 50.65 |
+| Bash | 20 | 182.24 / 185.42 | 3.71 / 3.92 | 50.65 / 50.65 |
+| Bash | 13,500 | 210.06 / 216.47 | 22.80 / 24.56 | 55.39 / 56.65 |
+| Zsh | 20 | 178.15 / 185.58 | 3.69 / 4.30 | 50.64 / 50.64 |
+| Zsh | 13,500 | 205.82 / 212.67 | 22.91 / 26.83 | 55.39 / 56.76 |
+
+At 1,000 entries, median opening increased by 7.3–8.4 ms. Near the 1 MiB limit it rose by about 28 ms, **F** by 19 ms and high-water memory by 6 MiB. Once the list opened, the largest p95 increase for any filter key, apply or return was 0.38 ms or less. The large file is a synthetic stress case exceeding the current bundled row count. No prevalence estimate follows from it.
+
+**Repeat the comparison.** Use a quiet host and the same fixtures on each revision. The original host ran Ubuntu 26.04.1, Linux 7.0.0-43, Ryzen Threadripper 3970X, Python 3.14.4, Bash 5.3.9 and static Zsh 5.9 with C.UTF-8. Files were warm on local ext4. Use isolated homes and XDG directories, default bindings, discovery off and recents disabled.
+
+1. In a private data directory, build `favourites.json` in [store order](../cli_help/favourites.py). Start with the first 20 flags of [Git log](../profiles/git-log.json) in category and row order with command `["git", "log"]`. Append `n - 20` entries for zero-based `i` with command `[f"fixture-{i//20:03d}"]` and flag `f"--item-{i%20:02d}"`. Serialize with `command` before `flag`, `indent=2`, UTF-8 and a final newline. Use modes 0700 and 0600 on directory and file. At 20, 1,000 and 13,500 entries the files were 1,642, 77,102 and 1,039,602 bytes.
+2. Use [terminal.py](../tools/menu_benchmark/terminal.py) as a library with the [decoder dependencies](../tools/requirements-media.txt). Set `MENU_BENCH_DIR` to scratch space and put the checkout's `cli_help`, `tests`, `tools` and `tools/menu_benchmark` on the controller's import path. Generate populated [CellScreen](../tests/test_numerical_presentation.py) expectations with `Browser.load_favourites()` and `OptionListPanel` in the isolated data home. The stock startup case assumes an empty list. Pass these frames to `timed`. Start at `git log --color` at 100×24. Send Alt-H, **F**, `/`, `g`, `r`, `a`, Enter to apply, then `q` to return. Cancel with `q` and verify the unchanged buffer, cursor, file and execution marker.
+3. Compare 20 against each larger size separately, one warm-up pair then 40 alternating pairs per shell and size comparison. Use a fresh helper each time. All 2,560 measured frames matched across 320 openings. Timings exclude physical display response.
+
+### Storage work per operation
+
+Direct wall time in ms, median / p95, on the same fixtures. Each operation had one warm-up and 40 samples. Read used `flags`. For favourites, save the already present twentieth flag or remove it. For recents, record the current first flag or move the second to the front. Restore the original command order outside the timer. No-op calls still lock and reread. Only changes sync and replace the file.
+
+| Store | Entries | Read | No change | Changed write |
+| --- | ---: | ---: | ---: | ---: |
+| Favourites | 20 | 0.10 / 0.12 | 0.12 / 0.14 | 5.27 / 5.36 |
+| Favourites | 1,000 | 1.35 / 1.47 | 1.38 / 1.51 | 7.08 / 8.25 |
+| Favourites | 13,500 | 18.85 / 21.27 | 17.10 / 18.98 | 29.90 / 32.55 |
+| Recents | 20 | 0.11 / 0.12 | 0.13 / 0.15 | 5.27 / 5.40 |
+| Recents | 1,000 | 1.55 / 1.77 | 1.57 / 1.77 | 7.44 / 8.04 |
+
+The changed favourite operation used 0.32, 1.95 and 27.11 ms median process CPU respectively in eight separate samples. These measurements exclude rendering and shell transport. Avoid attributing the entire startup delta to parsing. In eight additional instrumented Bash pairs at 1,000 entries, garbage collection took a median 6.69 ms during **F** and the larger delay shifted from opening to **F**. The cause of the original split remains uncertain.
+
+Two isolated checks suggest limited follow-up. Python `tracemalloc` measured a temporary peak of 1.13 MiB reading the 20-entry file with `read(LIMIT + 1)`. A regular-file read using `read(min(size, LIMIT) + 1)` peaked at 0.13 MiB. These are Python allocations. Resident memory savings remain unverified. Compact JSON cut the large fixture to 634,461 bytes but saved only 0.70 ms median serialization time. Keep the current format and integrity checks. Revisit buffering only with process-level evidence and tests for changed, truncated and oversized files.
+
+### Return to the editor with recents
+
+The [helper](../cli_help/main.py) flushes the response before recording the spelling. Both [shell widgets](runtime-architecture.md) wait for exit. The [opening check](#h1a-opt-in-startup-check) therefore misses a cost on acceptance. At 1,000 entries, a rewrite added about **17 ms** to median return in both shells. Even an unchanged first entry added about 7 ms. Neither figure isolates disk time.
+
+| Shell | Off | Already first | Move second to first |
+| --- | ---: | ---: | ---: |
+| Bash, Enter to editor (ms) | 22.58 / 24.31 | 29.33 / 32.53 | 39.49 / 42.70 |
+| Zsh, Enter to editor (ms) | 18.60 / 21.44 | 25.25 / 29.63 | 35.52 / 38.64 |
+
+Use the same terminal setup with no favourites file and the 1,000-entry fixture in `recent-options.json`. Restore it before each open. For the unchanged case swap the first two entries so `--graph` is first. Enable `CLI_HELP_RECENT_OPTIONS=1` only for the last two columns. Open `git log --gra` and accept `--graph`. Time from sending Enter until a test binding, triggered on leaving the alternate screen, confirms `git log --graph` plus a trailing space and cursor 16. This includes the binding round trip. Verify the exact file contents, replacement only in the last case and no execution. Reverse condition order each round. After one warm-up per condition, all 240 measured edits passed. Values are median / p95 of 40, with median opening differences below 0.2 ms per shell.
+
+### Cost of narrowing results
+
+FFmpeg has 1,759 rows across 42 categories. The distinct existing `OptionText.searchable` strings alone occupied 5.64 MiB by shallow `sys.getsizeof`. Reuse those strings. In [the P4 component replay](../tools/menu_benchmark/phase1/components.py), type through the final key at 100×24 and call `exact_destination()`. Then time `sum(len(browser.options(i)) for i in range(42))` twice. Count cached `prose_units` keys before and after the first total without evaluating the property.
+
+| Query | Last key and simulated draw | Exact lookup | Extra first total | Repeat total | Rows with prose aliases cached, before → after total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `bps` | 4.56 | 0.24 | 22.12 | 1.99 | 277 → 1,750 |
+| `B/s` | 10.94 | 0.24 | 16.93 | 2.11 | 611 → 1,759 |
+| `rate` | 0.69 | 0.26 | 2.15 | 1.98 | 0 → 0 |
+
+These are median process CPU milliseconds over 12 fresh browsers per case after one warm-up. The extra scans model a proposed global count, which the current UI omits. The cost of first visiting other categories can still occur during navigation.
+
+Two separate projections applied the [existing membership rule](../cli_help/ui.py) to already selected rows, preserving order. These exclude selection setup, rendering and input handling.
+
+- For `audio`, 207 candidates remained. Testing `bps` on just those rows yielded the same six rows as intersecting both full result sets. Median CPU was 3.64 ms first and 0.24 ms repeated. Applying the same shortcut to the editable prefix would be incorrect. The 18 `bp` rows and nine `bps` rows had no overlap.
+- For the first 20 FFmpeg rows in an in-memory recent list, `bps` had no spelling match and two unit matches. Spelling filtering took 0.005 ms. Resolving the list through the current location map and matching all fields took 0.24 ms first and 0.03 ms repeated. This says nothing about reading or writing a large store.
 
 ## P4 Applying unit filters
 

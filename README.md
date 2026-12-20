@@ -56,7 +56,9 @@ Linux, Bash 4.4+ or Zsh 5.9+ with ZLE, Python 3.10+ with standard-library `curse
 
 In this checkout, [midline edits](docs/usage.md#editing-before-existing-arguments) protect `--` when another word follows and refuse changes that would leave a required value behind. To add an option before `--`, place the cursor between two spaces before the marker.
 
-In the development checkout, use **F** for options you saved and **R** to revisit a recent choice. [Recent options](docs/usage.md#recent-options) are off by default. Set `export CLI_HELP_RECENT_OPTIONS=1` to keep up to 20 distinct spellings per bundled command locally, separate from favourites. **/** inside either list filters spellings. Use **/** in the main menu to search descriptions and units too.
+In the development checkout, press **s** to switch between names and all fields. After applying a search, press **&** to [narrow the results with a second phrase](docs/usage.md#narrow-a-search). In **F** or **R**, **/** starts with spellings and **s** includes descriptions and units. In an unfiltered **F** list, press **T** to preview a favourite at the top, then Enter to [save its position](docs/usage.md#reorder-favourites).
+
+[Recent options](docs/usage.md#recent-options) are off by default. Set `export CLI_HELP_RECENT_OPTIONS=1` to keep up to 20 distinct spellings per bundled command. Favourites and recents are separate local plaintext lists. [Check privacy settings or clear entries](docs/usage.md#inspect-or-clear-saved-options) independently. Updated Bash and Zsh widgets send the pending line through a [one-use pipe](docs/runtime-architecture.md#1-one-alt-h-request).
 
 [Git option controls](docs/usage.md#git-option-controls) can take you to a prerequisite with **r**. In `git log`, press **v** on `--pretty` for a layout or, in the development checkout, on `--color` for a color mode. The chooser flags later color overrides. Press **x** to mark supported switches. Press **Shift+X** to review the exact text and **Enter** to apply it once.
 

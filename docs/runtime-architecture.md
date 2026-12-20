@@ -11,7 +11,9 @@ sequenceDiagram
     participant Python as Python helper
     participant TTY as Controlling terminal
     User->>Bash: Alt-H with a pending command
-    Bash->>Python: Start main.py --bash or --zsh with line and cursor
+    Bash->>Python: Start main.py --bash or --zsh with --request-fd 3
+    Bash->>Python: Pipe character cursor, NUL, UTF-8 line, NUL and EOF
+    Python->>Python: Validate request and close fd 3
     Note over Bash,Python: Shell waits for the edit response
     Python->>Python: Load JSON and resolve command context
     Python->>TTY: Open /dev/tty for curses input and output
@@ -27,8 +29,30 @@ sequenceDiagram
     Bash-->>User: Resume editing the pending command
 ```
 
-The interactive shell owns the pending line. The key binding starts a fresh
-Python process for each request and passes `CLI_HELP_LINE` and `CLI_HELP_POINT`.
+The interactive shell owns the pending line. In the development checkout,
+the key binding starts a fresh Python process and a concurrent shell builtin
+writer for one request. The widget drops `CLI_HELP_LINE` and `CLI_HELP_POINT`
+in the launching subshell. The helper receives the pipe on descriptor 3 and
+`/dev/null` on standard input. Zsh disables `MULTIOS` locally so it cannot
+combine those inputs. No external encoder, request file or persistent reader
+is needed. The widget keeps pending text out of the helper's arguments and
+initial environment. The shell, interpreter and helper must still be trusted.
+
+The wire format is `cursor\0line\0` followed by EOF. The cursor has 1–12
+ASCII decimal digits, from zero to the number of decoded characters. The
+line has at most 65,536 UTF-8 bytes and cannot contain CR, LF or NUL. The
+two-second deadline covers reading the entire request, including EOF. The
+helper closes the pipe before profile resolution or probes. A missing pipe,
+non-pipe descriptor, malformed input, surplus data, timeout or simultaneous
+legacy input rejects the request without retrying. The adapter leaves the
+pending line and cursor alone on failure.
+
+For compatibility with existing widgets and passive callers, direct `--bash`,
+`--zsh` and `--explain` without `--request-fd` retain their existing environment
+input in this checkout. That input can be visible to processes with access to
+the initial environment. Use the updated widget and matching helper together.
+[Passive pipe example](diagnostics.md#explain-a-command-context)
+
 Curses draws and reads keys through the controlling terminal while the helper
 reserves its original stdout for `cursor\0line\0`. Inside Bash's process
 substitution, the widget appends a private success or failure field after the
@@ -48,7 +72,7 @@ prompt can execute it. Bash checks the terminal size before and after
 the helper and requests a Readline redraw if it changed. The optional native
 `cli-help` command uses `execvp` to replace its own process with Python for
 runtime modes. The Alt-H binding invokes Python directly.
-[Bash adapter](../bash/interactive-help.bash#L13) · [Zsh widget](../zsh/interactive-help.zsh) · [Python entry point](../cli_help/main.py#L78) · [Native launcher](../native/cli_help.c#L14)
+[Bash adapter](../bash/interactive-help.bash#L13) · [Zsh widget](../zsh/interactive-help.zsh) · [Python entry point](../cli_help/main.py) · [Native launcher](../native/cli_help.c#L14)
 
 
 The curses browser presents the same selected option and filter in both layouts. At 60–79 columns an opt-in narrow view gives Categories, Options and Details their own screens. The path and counter come from the current screen and filtered rows. The search editor uses the same row as in split view. The keyboard guide wraps full command and category names without changing the list or reading area.
@@ -62,7 +86,17 @@ Previews and passive diagnostics skip this data. A save or removal takes a
 nonblocking directory lock and rereads the file. It writes atomically only
 when the requested membership differs, preserving changes from other shells.
 A failed read disables edits until a successful refresh. Cancelling a pending
-shell edit leaves explicit saves intact.
+shell edit leaves explicit saves intact. Favourite moves preview a copy of
+one command's rows in memory. Confirmation locks and rereads once, compares
+that command's entire ordered snapshot, then replaces the file only for a
+changed, current placement. Other commands keep their slots. A conflicting
+snapshot refreshes the panel without writing. No lock spans user input.
+
+The [privacy commands](usage.md#inspect-or-clear-saved-options) run before
+profile loading. Status uses policy and configuration alone. Inspection reads
+one validated store. Exact erasure uses its existing lock and replacement
+rules, unlinking the file when the last entry goes. Explicit clear-all checks
+ownership, mode, type and links and can unlink a corrupt file without parsing.
 
 [Recent options](usage.md#recent-options) reuse the private file checks and
 the filterable list UI. The state file is independent of the favourites
@@ -70,6 +104,14 @@ file. The entry point checks opt-in and the resolved profile's bundled
 origin. Opening a list resolves current rows by exact spelling. A jump
 returns to ordinary review and insertion. The browser keeps each list's
 filter and selection separate from the underlying menu.
+
+The [main filter](usage.md#narrow-a-search) evaluates a fixed phrase first
+within each needed category. The editable phrase is tested against those
+survivors afresh on each edit. This preserves unit matches that appear only
+on adding a character. Scope and both phrases identify the cached exact jump.
+Names-only checks use the spelling directly. All-fields list searches reuse
+the browser's prepared text through the spelling map and fall back to spelling
+for stale records. No persistent index or all-category live total is built.
 
 The [list controls and guide](usage.md#filter-either-list) use the filtered
 selection and current spelling map to distinguish empty, stale and live rows.
@@ -176,7 +218,7 @@ stay attached. Before discovery, `find_context` rejects an active `--` with a
 later word. For a bare option followed by a possible required value, it records
 the required count in `Context.protected_arity`. [Final insertion](../cli_help/core.py#L506)
 checks this count and the selected spelling for direct edits, favourite jumps
-and reviewed actions. Errors return no partial edit. The two-field shell protocol,
+and reviewed actions. Errors return no partial edit. The two-field shell reply,
 profile and driver formats, review and collection round trips are unchanged.
 
 The browser prepares display, detail and search text for every row of the
@@ -202,7 +244,7 @@ first-result fallbacks. For an applied filter, [the browser](../cli_help/ui.py)
 checks each category's spellings first. Only a category containing a literal
 candidate needs filtered positions for the jump. Earlier prose and unit
 matches still count towards that position. The browser caches the result,
-including a missing destination, until the applied query changes. Typing
+including a missing destination, until a phrase or the scope changes. Typing
 never triggers this lookup. [P4 measurements](menu-cost-measurements.md#p4-applying-unit-filters)
 
 Filtering and the selected row's explanation share `OptionText.matches_unit`.

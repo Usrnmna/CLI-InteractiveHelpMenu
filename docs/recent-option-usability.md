@@ -2,7 +2,7 @@
 
 **Keep recent options opt-in.** In the development checkout at `36fee4d`, returning to the latest eligible edit took three keys from an open menu. The first favourite tied it and stayed in place as other options were used. Direct navigation won for an adjacent row. Main search could find options missing from either list and match units or descriptive text.
 
-The [U7 prompts](#u7-list-guidance) now explain how to keep a recent item. The original screen observations below describe the pre-U7 interface. The [frequency experiment](#would-frequency-help) gives little reason to retain more data yet. These are scripted interaction costs and observations of visible controls. Human discovery rates, reading time, preferences and typical workloads remain unknown.
+The [current checkout](usage.md#narrow-a-search) also supports manual placement and all-fields list filters. The [U7 prompts](#u7-list-guidance) introduced guidance on keeping a recent item. The original screen observations below describe the pre-U7 interface. The [frequency experiment](#would-frequency-help) gives little reason to retain more data yet. These are scripted interaction costs and observations of visible controls. Human discovery rates, reading time, preferences and typical workloads remain unknown.
 
 ## Picking a route
 
@@ -40,7 +40,7 @@ These observations describe the H1a baseline at `36fee4d`.
 
 ## U7 list guidance
 
-The development checkout adds [contextual guidance](usage.md#filter-either-list) to both lists. Empty recents explain how a single edit creates a record. During filtering, the footer offers F1 and the divider explains text entry. A miss shows how to return to main search. The number of Esc presses depends on whether the filter is being edited or has been applied.
+The U7 revision added contextual guidance to both lists. Empty recents explained how a single edit creates a record. During filtering, the footer offered F1 and the divider explained text entry. A miss showed how to return to main search. The [current list controls](usage.md#filter-either-list) also allow searching live descriptions and units without leaving the list.
 
 With default keys and an unsaved recent row, the two lines at 60 columns read as follows.
 

@@ -3,12 +3,17 @@
 [Project overview](../README.md) · [Documentation index](README.md) ·
 [Discovery and execution boundaries](discovery-and-safety.md)
 
-Commands in this guide run from the repository root. Both modes emit JSON by
+Commands in this guide run from the repository root. `--doctor` and `--explain` emit JSON by
 default. Use `--format text` for a readable summary or `--format json` for the
 same structured report as the default. They do not invoke target programs, run documentation probes, write caches
 or bytecode, change bindings, open a terminal browser, or edit pending input.
 Filesystem configuration and existing cache envelopes are inspected read-only.
 Executable availability does not establish executable versions or live operation.
+
+For a redacted summary of local storage settings in the development checkout,
+use `python3 -B cli_help/main.py --privacy-status`. This JSON-only mode skips
+profiles, probes and private files. See [private list controls](usage.md#inspect-or-clear-saved-options)
+for separate commands that intentionally disclose identities or erase entries.
 
 ## Readable reports
 
@@ -99,17 +104,23 @@ for precedence, conflict rules, and preserving local changes.
 
 ## Explain a command context
 
-`--explain` reads the same `CLI_HELP_LINE` and character-based `CLI_HELP_POINT`
-inputs as the interactive adapters. It does not print the input buffer or operand values.
-The following example inspects a separate buffer without accepting a shell line:
+In the development checkout, `--explain --request-fd 3` accepts the same
+[bounded request](runtime-architecture.md#1-one-alt-h-request) as the updated
+widgets. This Bash example uses a synthetic buffer and a character offset.
 
 ```bash
-CLI_HELP_LINE='docker compose -f local.yml --profile debug up --det'
-export CLI_HELP_LINE
-export CLI_HELP_POINT=${#CLI_HELP_LINE}
-python3 cli_help/main.py --explain
-unset CLI_HELP_LINE CLI_HELP_POINT
+(
+  unset CLI_HELP_LINE CLI_HELP_POINT
+  sample="rsync 'example operand' --ar"
+  builtin printf '%s\0%s\0' "${#sample}" "$sample" |
+    python3 -B cli_help/main.py --explain --request-fd 3 3<&0 </dev/null
+)
 ```
+
+Direct calls without `--request-fd` retain `CLI_HELP_LINE` and `CLI_HELP_POINT`
+for compatibility. Use synthetic examples only. Even though reports omit
+operand values, environment input can be visible to other processes with
+access to that environment. Never supply both transports.
 
 The report includes the resolved documentation path, static-profile provenance
 when available, discovery policy, relevant cache status, and a stable reason code.

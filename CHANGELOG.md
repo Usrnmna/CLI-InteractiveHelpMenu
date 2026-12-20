@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- [Favourites and recent options](docs/usage.md#filter-either-list) now explain empty lists, point missed filters back to main search and show the available help key. Unsaved recent entries explain how to review and save them. Stale entries still allow removal.
+- [Search](docs/usage.md#narrow-a-search) can switch between names and all fields or narrow an applied phrase with one more phrase. [Favourites and recent options](docs/usage.md#filter-either-list) can also match descriptions and units. The lists explain empty results, stale rows and how to review and save a recent choice.
+- [Reorder favourites](docs/usage.md#reorder-favourites) with a preview and a single confirmation. [Privacy controls](docs/usage.md#inspect-or-clear-saved-options) report policy without inspecting files and support exact inspection or clearing of either store.
+- Bash and Zsh now send pending text and the character cursor over a [bounded pipe](docs/runtime-architecture.md#1-one-alt-h-request). Update the helper and adapter together and restart the interactive shell to use it.
 - Applying [unit filters](docs/usage.md#jump-to-an-exact-result) such as `bps` in FFmpeg now skips unnecessary work when checking for an exact jump. Unicode unit spellings accepted by the search patterns no longer cause lookup errors.
 
-- Filter [favourites and recent options](docs/usage.md#filter-either-list) by spelling. [Recent options](docs/usage.md#recent-options) are opt-in for bundled commands and support per-command or complete clearing.
+- [Recent options](docs/usage.md#recent-options) are opt-in for bundled commands.
 - [Git log color guidance](docs/usage.md#git-option-controls) identifies a later color switch in Details and the chooser when its position and meaning are clear. The insertion preview stays literal.
 - Bash now preserves the pending line and cursor when a helper exits unsuccessfully, truncates an edit, returns extra bytes or supplies an invalid character offset. [Shell edit protocol](docs/runtime-architecture.md)
 - Maintainers can [check offline inputs and compare completed runs](docs/development.md#prepared-offline-audits) and [compare a release with a Git tree](docs/release-candidate.md#compare-the-release-source-with-git) before publishing.

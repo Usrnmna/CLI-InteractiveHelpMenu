@@ -42,7 +42,7 @@ contract is a single shared reference**, reducing to 43 distinct reference
 and arity keys. The constructor repeats value-text preparation for each of
 those rows. Option-level source notes accounted for about 2 ms in a separate
 probe.
-[Browser construction](../cli_help/ui.py#L128) · [Presentation](../cli_help/presentation.py#L444) · [Shared-reference validation](../cli_help/value_semantics.py#L484)
+[Browser construction](../cli_help/ui.py#L141) · [Presentation](../cli_help/presentation.py#L444) · [Shared-reference validation](../cli_help/value_semantics.py#L484)
 
 ## Earlier prototype results
 

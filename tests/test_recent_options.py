@@ -53,6 +53,87 @@ class RecentOptionsTests(unittest.TestCase):
         self.assertNotIn(MARKER, err.getvalue())
         return code, out.getvalue()
 
+    def privacy(self, *args, expected=0):
+        """Capture both streams with discovery, profiles and private paths unavailable."""
+        out, err = io.StringIO(), io.StringIO()
+        with patch.dict(os.environ, CLI_HELP_LINE=MARKER, CLI_HELP_PROFILES="/" + MARKER,
+                        CLI_HELP_DISCOVERY=MARKER), patch.object(main, "load_profiles", side_effect=AssertionError), \
+                patch.object(sys, "argv", ["cli-help", *args]), patch.object(sys, "stdout", out), \
+                patch.object(sys, "stderr", err):
+            try:
+                result = main.main()
+            except SystemExit as exit_status:
+                result = exit_status.code
+        self.assertEqual(result, expected, err.getvalue())
+        for sensitive in (MARKER, str(self.home)):
+            self.assertNotIn(sensitive, out.getvalue() + err.getvalue())
+        if expected:
+            self.assertFalse(out.getvalue())
+        return json.loads(out.getvalue()) if out.getvalue() else None
+
+    def test_passive_policy_does_not_probe_either_store(self):
+        with patch.object(favourites, "_directory", side_effect=AssertionError):
+            for setting in ("1", "0", "true"):
+                with patch.dict(os.environ, CLI_HELP_RECENT_OPTIONS=setting):
+                    report = self.privacy("--privacy-status")
+                    self.assertEqual(report["availability"], "unchecked")
+                    self.assertEqual(report["recent_options"]["recording"], setting == "1")
+                    self.assertTrue(report["recent_options"]["retained_when_disabled"])
+                    self.assertEqual(report["favourites"]["recording"], "manual")
+                    self.assertNotIn("git", json.dumps(report))
+        for target in ("favourites", "recent-options"):
+            self.assertEqual(self.privacy("--list-" + target), [])
+            self.privacy("--clear-" + target, *LOG)
+            self.privacy("--clear-all-" + target)
+        self.assertFalse(list(self.home.iterdir()))
+
+    def test_explicit_inspection_and_erase_are_exact_and_independent(self):
+        for spelling in ("--out", "--out=", "-o"):
+            favourites.change(LOG, spelling, save=True)
+            favourites.record_recent(LOG, spelling)
+        for target, recent in (("favourites", False), ("recent-options", True)):
+            favourites.change(["git"], "--out", save=True)
+            favourites.record_recent(["git"], "--out")
+            os.environ["CLI_HELP_RECENT_OPTIONS"] = "0"
+            show, clear = "--list-" + target, "--clear-" + target
+            other = favourites.identities(recent=not recent)
+            with patch.object(favourites, "_read", wraps=favourites._read) as read:
+                self.assertEqual(self.privacy(show, *LOG, "--flag=--out="), [{"command": LOG, "flag": "--out="}])
+                self.assertEqual(read.call_count, 1)
+            self.assertEqual(len(self.privacy(show)), 4)
+            for invalid in ((clear,), (show, "--flag=-o"), (clear, *LOG, "--flag="),
+                            (clear, *LOG, "--flag=-o", "--flag=--out"), (clear, *LOG, clear, "git"),
+                            ("--clear-all-" + target, "--flag=--out"), ("--clear-all-" + target[:-1],),
+                            ("--privacy-status", "--flag=" + MARKER), (clear, *LOG, "--" + MARKER)):
+                self.privacy(*invalid, expected=2)
+            self.assertEqual(len(self.privacy(show)), 4)
+            self.privacy(clear, *LOG, "--flag=--out")
+            self.assertEqual({row["flag"] for row in self.privacy(show, *LOG)}, {"--out=", "-o"})
+            self.privacy(clear, *LOG)
+            self.assertEqual(self.privacy(show), [{"command": ["git"], "flag": "--out"}])
+            self.privacy("--clear-all-" + target)
+            self.assertFalse(self.privacy(show))
+            self.assertEqual(favourites.identities(recent=not recent), other)
+
+    def test_unreadable_favourites_and_failed_removal_keep_original(self):
+        favourites.change(LOG, "--out", save=True)
+        favourites.change(LOG, "-o", save=True)
+        path = self.home / ".local/share/cli-interactive-help-user/favourites.json"
+        before = path.read_bytes()
+        for failure in (favourites._directory(True), patch.object(favourites.os, "replace", side_effect=FileNotFoundError)):
+            with failure:
+                self.privacy("--clear-favourites", *LOG, "--flag=-o", expected=1)
+            self.assertEqual(path.read_bytes(), before)
+        path.chmod(0o644)
+        self.privacy("--clear-all-favourites", expected=1)
+        path.chmod(0o600)
+        path.write_text(MARKER)
+        self.privacy("--list-favourites", expected=1)
+        self.privacy("--clear-favourites", *LOG, expected=1)
+        self.assertEqual(path.read_text(), MARKER)
+        self.privacy("--clear-all-favourites")
+        self.assertFalse(path.exists())
+
     def test_emission_is_required_and_only_bundled_identities_survive(self):
         self.assertEqual(self.invoke("--bash"), (0, b""))
         self.assertIn("show_recent", self.keys)
@@ -195,6 +276,47 @@ class RecentOptionsTests(unittest.TestCase):
                 self.assertNotIn("jump", frame.lower())
                 self.assertNotIn("remove", frame.lower())
             self.assertIn("enter jump", frames[7])
+
+    def test_list_scope_uses_live_text_and_only_spelling_for_stale_rows(self):
+        document = {"command": LOG, "categories": [{"name": "rates", "options": [
+            {"flag": "--video", "summary": "Video in bits per second"},
+            {"flag": "--audio", "summary": "Audio", "detail": "Output in bits per second"},
+            {"flag": "--unlisted", "summary": "Audio in bits per second"}]}]}
+        browser = ui.Browser(document, "audio")
+        for flag in ("--video", "--gone", "--audio", "--bps-stale"):
+            favourites.change(LOG, flag, save=True)
+            favourites.record_recent(LOG, flag)
+        for recent in (False, True):
+            with self.subTest(recent=recent):
+                panel = ui.OptionListPanel.open(document, recent=recent)
+                with patch.object(favourites, "_directory", side_effect=AssertionError):
+                    panel.handle(browser, "search", "/", 11)
+                    for ch in "bps\n":
+                        panel.handle(browser, None, ch, 11)
+                    self.assertEqual(panel.visible, ["--bps-stale"])
+                    panel.handle(browser, "toggle_scope", "s", 11)
+                    hits = ["--video", "--audio", "--bps-stale"]
+                    self.assertEqual(panel.visible, hits[::-1] if recent else hits)
+                    self.assertEqual(panel.selected_flag, "--bps-stale")
+                    panel.handle(browser, "accept", "\n", 11)
+                    self.assertIn("Stale entry", panel.notice)
+                    panel.handle(browser, "down" if recent else "up", None, 11)
+                    self.assertEqual(panel.selected_flag, "--audio")
+                    screen = CellScreen(16, 60)
+                    panel.draw(screen, browser, load_keys())
+                    self.assertIn("Matches unit", screen.text())
+                    self.assertIn("All fields", screen.text())
+                    panel.handle(browser, "search", "/", 11)
+                    for ch in "s&J\x1b":
+                        panel.handle(browser, "toggle_scope", ch, 11)
+                    self.assertEqual((panel.query, panel.selected_flag), ("bps", "--audio"))
+                    self.assertEqual(browser.query, "audio")
+                panel.handle(browser, "toggle_favourite", "f", 11)
+                self.assertNotIn("--audio", panel.visible)
+                self.assertNotIn("--gone", panel.visible)
+                panel.handle(browser, "clear_search", "\x15", 11)
+                self.assertFalse(panel.all_fields)
+                self.assertIn("--gone", panel.visible)
 
     def test_recent_review_distinguishes_saving_from_removing(self):
         """Drawing guidance uses the existing snapshots and never saves on a jump."""

@@ -4,6 +4,49 @@
 
 These records describe specific revisions, fixtures and environments. The newest local audits appear first. Earlier results establish the scope checked at the time.
 
+## Search, ordering and privacy
+
+U8–U10, H1b.1, H1b.2 and S5 changed the checkout based on `ddd822c`. They postdate the local v0.7.0-alpha candidate. [Controls](usage.md#narrow-a-search) · [Pipe and storage boundaries](runtime-architecture.md#1-one-alt-h-request) · [Timing comparison](menu-cost-measurements.md#search-and-private-list-comparison)
+
+- [Search tests](../tests/test_menu_levels.py) compared the ordered intersection on FFmpeg. The `audio` phrase kept 207 candidates and adding `bps` left six. The 18 `bp` and nine `bps` matches across the full profile were disjoint. Editing, backspacing, switching scope and restoring a previous filter preserved the appropriate jump positions. [List tests](../tests/test_recent_options.py) checked spelling-only stale matches, live units, selection, removal and no storage reads during filtering.
+- [Placement tests](../tests/test_favourites.py) covered endpoint and unchanged moves, one write per confirmed change, dismissal, conflict refresh, interleaved writes to other commands, stale removal and failed writes. [Privacy checks](../tests/test_recent_options.py) used isolated stores, redacted markers, disabled recency, exact spelling selectors, malformed inputs, absent data and lock contention.
+- [Pipe tests](../tests/test_context_diagnostics.py) exercised the 65,536-byte limit, malformed UTF-8, character offsets, EOF, timeout, mixed inputs and descriptor closure. [Terminal tests](../tests/test_zsh.py) checked the helper's initial Linux process arguments and environment, an actual discovery child, preserved quoted suffixes, Bash-to-Zsh ordering and 60/79/80-column changes. An initial Zsh run exposed `MULTIOS` combining the input redirects. Disabling it inside the widget restored the dedicated descriptor. The corrected shell tests passed. A locally compiled [native launcher](../native/cli_help.c) also passed a synthetic pipe to `--explain` and returned the redacted privacy report.
+
+The first sandbox preflight passed. The focused suite's numerical check then stopped on five stale source fingerprints before unittest execution. Review found the same 10,086 inventory identities and empty candidate hints in the three changed Python modules and two adapters. After [reconciliation](numerical-inventory/review.json), strict coverage passed 4,426 required records with 93 warnings and 11 informational diagnostics. Both collections validated 76 profiles, with 7 or 55 drivers. No Ubuntu inventory inputs changed.
+
+The corrected focused runs passed the same **298 tests per target** without skips. Elapsed times including preflight were 280.27 seconds on host, 300.26 on Noble Python 3.10 and 283.19 on Noble Python 3.12. The [prepared runner](development.md#prepared-offline-audits) used `test_favourites`, `test_recent_options`, `test_git_choices`, `test_git_commit_log_packaged`, `test_menu_levels`, `test_bash_pty`, `test_zsh`, `test_core`, `test_discovery`, `test_context_diagnostics`, `test_argument_syntax`, `test_installation`, `test_release_terminal` and `test_expansion_development`. Local evidence stays under `tests/reports/u10/`. These are scripted tests with synthetic inputs. They do not measure reader preferences.
+
+### Final search and privacy runs
+
+On December 20, 2026 UTC the three unsharded suites ran in parallel. Each
+target included the new [comparison data](menu-cost-comparison.csv) in the
+working-tree snapshot. All used Linux Zsh 5.9. Times include preflight.
+
+| Target | Snapshot prefix | Passed | Skipped | Failed | Wall seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ubuntu 26.04.1, Bash 5.3.9, Python 3.14.4 | `b2a96e360acd` | 2,250 | 3 | 0 | 2,953.11 |
+| Ubuntu 24.04.5, Bash 5.2.21, Python 3.10.20 | `b797994bee32` | 2,252 | 1 | 0 | 3,289.66 |
+| Ubuntu 24.04.5, Bash 5.2.21, Python 3.12.3 | `b797994bee32` | 2,252 | 1 | 0 | 2,980.34 |
+
+All 2,253 IDs ran once per target in matching order. The 14 additions passed
+on all three. The [2,239 preceding cases](#final-u7-offline-runs) retained their
+relative order, outcomes and exact skip reasons. All targets skipped the
+Windows-only probe. The host also lacked a matching rsync 3.5.2 help capture
+and had a different APT edition from the recorded package. The event streams
+matched the verbose logs and summaries. Suite and runner exits were zero.
+Fresh `--compare` checks matched the source, fixture identities, environments
+and applicable container images before these results were added.
+
+Separate synthetic Bash and Zsh writer checks exercised 65,535, 65,536,
+65,537 and 131,072 bytes with a multibyte prefix and an early reader exit
+at every size. Only the first two sizes were accepted by the helper. The
+[paired measurements](menu-cost-measurements.md#search-and-private-list-comparison)
+kept the completed short cases when the long-line controller initially
+blocked on its own terminal echo. Draining echo during the untimed buffer
+check allowed all long-line pairs to run. The [keyboard guide capture](assets/README.md#capture-evidence)
+was reproduced twice. No release was built for publication or qualified by
+these checkout results.
+
 ## U7 list guidance
 
 The [H1a routes](recent-option-usability.md#repeating-the-comparison) ran against `2aa6566` and the development checkout in disposable homes. All 180 selections per version returned identical spellings in the same number of actions, with the same store reads and no writes before emission. Each version covered 36 selections at five screen configurations. In private Bash and Zsh sessions all 12 rsync edits through search, recent options and favourites preserved the quoted suffix and expected cursor. Neither shell executed the command.

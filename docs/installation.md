@@ -8,6 +8,14 @@ are required. Run the scripts as the account that will use the browser, without
 `sudo`. No packages are downloaded or installed by these scripts.
 Bash resize recovery also uses the standard Linux `stty` utility.
 
+When updating to the development checkout, install the helper and shell
+adapter together and start a fresh interactive shell. Already loaded widgets
+retain the older environment transport until reloaded. The new widgets
+require a helper that accepts [pipe requests](runtime-architecture.md#1-one-alt-h-request).
+Before a downgrade or uninstall, use the newer helper to [clear private
+lists](usage.md#inspect-or-clear-saved-options) if desired. Neither operation
+erases those files.
+
 These procedures apply to the checkout and the [v0.7.0-alpha candidate](release-notes-v0.7.0-alpha.md). Linux Zsh and favourites require a newer build than v0.6.0-alpha. The installer copies the Noble and Resolute command references into `config/ubuntu-reference/` inside the prefix. Optional command packages remain a separate installation choice. [Ubuntu coverage](compatibility.md#ubuntu-default-coverage)
 
 The earlier

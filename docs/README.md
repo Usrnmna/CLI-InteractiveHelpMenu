@@ -16,7 +16,7 @@ The operating guides describe the v0.7.0-alpha candidate. They cover [exact sear
 
 The [five Bash scenarios](menu-demo-storyboards.md) show both layouts, three detail levels and the resulting command lines. The [resize review](terminal-resize-results.md) shows the accepted behavior at layout boundaries. [Release notes](release-notes-v0.7.0-alpha.md)
 
-The [terminal gallery](assets/README.md) shows the candidate checkout. The [Ubuntu coverage audit](ubuntu-coverage-audit.md) lists shipped commands, builtin editions, kernel companions and ranked optional packages. The [audit history](audit-history.md) follows the development cycle from source review through repairs and terminal verification. The [visual and configuration review](media-and-configuration-review.md) records earlier captures and policy checks.
+The [terminal gallery](assets/README.md) includes the development checkout’s updated keyboard guide and the earlier candidate screenshots. The [Ubuntu coverage audit](ubuntu-coverage-audit.md) lists shipped commands, builtin editions, kernel companions and ranked optional packages. The [audit history](audit-history.md) follows the development cycle from source review through repairs and terminal verification. The [visual and configuration review](media-and-configuration-review.md) records earlier captures and policy checks.
 
 ## Browser use
 
@@ -30,7 +30,7 @@ The [terminal gallery](assets/README.md) shows the candidate checkout. The [Ubun
 | Verify current source provenance, package lifecycles, and installed terminal behavior | [Local release candidate validation](release-candidate.md) |
 | Check GitHub releases, verify downloads, and upgrade with guided conflict review | [Updating from GitHub releases](github-updates.md) |
 | Requirements, loading, navigation, search, and custom shortcuts | [Setup, browser controls, and keybindings](usage.md) |
-| Find saved options or manage opt-in recency in the development checkout | [List filters](usage.md#filter-either-list) · [Recording, retention and clearing](usage.md#recent-options) |
+| Narrow a search or manage saved options in the development checkout | [Two phrases and scopes](usage.md#narrow-a-search) · [Reordering](usage.md#reorder-favourites) · [List filters](usage.md#filter-either-list) · [Recency](usage.md#recent-options) · [Privacy controls](usage.md#inspect-or-clear-saved-options) |
 | Discovery modes, subcommands, cache settings, and insertion limits | [Discovery and execution boundaries](discovery-and-safety.md) |
 | Runtime checks and redacted context explanations in text or JSON | [Passive diagnostics and troubleshooting](diagnostics.md) |
 | Editable option definitions and loadable command adapters | [Help profiles and compatibility drivers](profiles-and-drivers.md) |
@@ -100,6 +100,7 @@ Start with the [project roadmap](../ROADMAP.md#remaining-work) for remaining tas
 | Which changes need a decision? | [Current recommendations and security defaults](development-recommendations.md) |
 | What was completed and how was it verified? | [Phase and milestone summaries](completed-development.md) · [Reproduction procedures](milestone-checks.md) · [Audit results](audit-history.md) |
 | How can a change be tested locally? | [Development guide and verification recipes](development.md#verification-recipes) |
+| Did a change increase latency, RAM or I/O? | [Resource review and reporting](development.md#reviewing-runtime-costs) · [Storage and search measurements](menu-cost-measurements.md#storage-and-search-costs) |
 | What happens between Alt-H and the return to the shell? | [Runtime data flow](runtime-architecture.md) |
 | What enters a sandbox, source archive or Git diff? | [Repository configuration](development.md#repository-configuration) and [source package contents](releases.md#build-from-source) |
 | How should a family audit be verified? | [Batch procedure](development.md#auditing-command-help) and [fixture provenance](../tests/fixtures/help/README.md) |

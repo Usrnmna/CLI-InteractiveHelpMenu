@@ -143,6 +143,98 @@ class ShellFavouritesTests(unittest.TestCase):
             self.assertEqual(shell.read_buffer(), ("rsync --ar", 10))
             self.assertFalse(shell.executed.exists())
 
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_private_pipe_and_discovery_in_both_widgets(self):
+        """Inspect the helper's initial exec and a real child without saving the request."""
+        helper = self.home / "helper"
+        marker = "operand-DO-NOT-EXPORT"
+        check = (f"#!{sys.executable}\nimport os, sys\nfrom pathlib import Path\n"
+                 "for name in ('cmdline', 'environ'):\n"
+                 "    data = Path('/proc/self', name).read_bytes()\n"
+                 f"    assert {marker.encode()!r} not in data\n"
+                 "    assert b'CLI_HELP_LINE=' not in data and b'CLI_HELP_POINT=' not in data\n")
+        helper.write_text(check +
+                          "assert sys.argv[-2:] == ['--request-fd', '3']\n"
+                          "assert os.readlink('/proc/self/fd/3').startswith('pipe:')\n"
+                          "assert not sys.stdin.buffer.read(1)\n"
+                          "os.execv(sys.executable, [sys.executable, *sys.argv[1:]])\n")
+        helper.chmod(0o700)
+        probe = self.home / "pipe-check"
+        probe.write_text(check +
+                         "assert sys.argv[1:] == ['--help']\n"
+                         "assert not Path('/proc/self/fd/3').exists()\n"
+                         "print('Options:\\n  --alpha    Select the first item.')\n")
+        probe.chmod(0o700)
+        for zle in (False, True):
+            with self.subTest(zle=zle):
+                shell = self.zle() if zle else TmuxShell(self.home)
+                try:
+                    shell.text("export CLI_HELP_LINE=old CLI_HELP_POINT=2 CLI_HELP_DISCOVERY=auto "
+                               'CLI_HELP_PYTHON="$HOME/helper" PATH="$HOME:$PATH" '
+                               f'CLI_HELP_CACHE_DIR="$HOME/cache-{zle}"')
+                    shell.keys("Enter")
+                    prefix, suffix = "pipe-check 'é' --al", " '" + marker + "'"
+                    shell.text(prefix + suffix)
+                    shell.keys(*(["Left"] * len(suffix)))
+                    state = shell.open_menu()
+                    self.assertIn("--alpha", state.selected_row)
+                    self.assertNotIn(marker, "".join(state.cells))
+                    shell.cancel()
+                    self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+                finally:
+                    shell.close()
+
+    @unittest.skipUnless(ZSH, "Linux Zsh required")
+    def test_move_and_narrow_across_shells_and_resize(self):
+        """A confirmed placement survives menu cancellation. Search never executes the line."""
+        self.store.parent.mkdir(mode=0o700, parents=True)
+        rows = [{"command": ["rsync"], "flag": flag} for flag in ("--verbose", "--archive")]
+        self.store.write_text(json.dumps(rows))
+        self.store.chmod(0o600)
+        prefix, suffix = "rsync 'é' --ar", " 'private operand'"
+        for zle in (False, True):
+            with self.subTest(zle=zle):
+                shell = self.zle(extra=("CLI_HELP_NARROW_MENU=1",)) if zle else TmuxShell(self.home)
+                try:
+                    shell.text(prefix + suffix)
+                    shell.keys(*(["Left"] * len(suffix)))
+                    shell.open_menu()
+                    shell.keys("F")
+                    if not zle:
+                        shell.keys("Down", "T")
+                        shell.wait_for(lambda s: "save order" in s.cells[-1])
+                        for width in (79, 80, 60):
+                            state = shell.resize(width, 16)
+                            self.assertIn("Preview placement", state.cells[1])
+                            self.assertTrue(state.cells[2].startswith("> --archive"))
+                        self.assertEqual(json.loads(self.store.read_text()), rows)
+                        shell.keys("Enter")
+                        shell.wait_for(lambda s: "Order saved." in s.cells[-3])
+                        shell.keys("F")
+                        shell.cancel()
+                        self.assertEqual(shell.read_buffer(), (prefix + suffix, len(prefix)))
+                    else:
+                        shell.wait_for(lambda s: s.cells[2].startswith("> --archive"))
+                        shell.keys("/", "t", "r", "e", "e", "Enter", "s")
+                        shell.wait_for(lambda s: "Matches summary" in s.cells[-3])
+                        shell.keys("Enter")
+                        shell.wait_for(lambda s: "--archive" in s.selected_row)
+                        shell.keys("/", "-", "-", "a", "r", "Enter", "s")
+                        shell.wait_for(lambda s: "Names" in s.cells[2])
+                        shell.keys("s", "&", "t", "r", "e", "e")
+                        shell.wait_for(lambda s: "--ar & tree" in s.cells[2])
+                        self.assertIn("--ar & tree", shell.resize(60, 16).cells[2])
+                        shell.keys("Enter")
+                        shell.wait_for(lambda s: "Filter: --ar & tree" in s.cells[2])
+                        shell.keys("Enter")
+                        shell.wait_for(lambda s: not s.alternate)
+                        edited = "rsync 'é' --archive"
+                        self.assertEqual(shell.read_buffer(), (edited + suffix, len(edited) + 1))
+                    self.assertEqual(json.loads(self.store.read_text()), rows[::-1])
+                    self.assertFalse(shell.executed.exists())
+                finally:
+                    shell.close()
+
     def test_bash_favourite_midline(self):
         shell = TmuxShell(self.home)
         self.addCleanup(shell.close)
@@ -299,7 +391,7 @@ class ShellFavouritesTests(unittest.TestCase):
                         shell.keys(key, "/", "c", "o", "l", "?")
                         shell.wait_for(lambda s: "Search: col?" in s.cells[1] and "F1 keys" in s.cells[-1])
                         shell.resize(79, 16)
-                        shell.wait_for(lambda s: "spellings only" in s.cells[2] and "Esc twice" in s.cells[3])
+                        shell.wait_for(lambda s: "spellings only" in s.cells[2] and "Enter, then s" in s.cells[3])
                         shell.keys("F1")
                         shell.wait_for(lambda s: "Keyboard reference" in s.cells[0])
                         shell.resize(60, 16)

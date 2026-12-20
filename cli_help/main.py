@@ -20,6 +20,8 @@ from command_paths import load_driver_registry
 
 
 ROOT = Path(__file__).resolve().parent.parent
+MAX_LINE_BYTES = 65536
+REQUEST_TIMEOUT = 2.0
 
 
 class SafeArgumentParser(argparse.ArgumentParser):
@@ -30,15 +32,54 @@ class SafeArgumentParser(argparse.ArgumentParser):
         self.exit(2, "interactive-help: invalid_arguments: Invalid command-line arguments; use --help for supported forms.\n")
 
 
-def buffer_input():
-    """Read the shared character cursor without including rejected values in errors."""
-    line = os.environ.get("CLI_HELP_LINE", "")
-    raw_point = os.environ.get("CLI_HELP_POINT", "0")
+def read_request(fd):
+    """Consume one bounded cursor-NUL-line-NUL pipe and close it before resolution.
+
+    Require EOF even after the second field. A stalled or malformed producer
+    cannot hold the editor indefinitely or supply a second request.
+    """
+    import select
+    import stat
+    import time
+
+    try:
+        with os.fdopen(fd, "rb", buffering=0) as pipe:
+            if ("CLI_HELP_LINE" in os.environ or "CLI_HELP_POINT" in os.environ
+                    or not stat.S_ISFIFO(os.fstat(fd).st_mode)):
+                raise ValueError
+            limit = MAX_LINE_BYTES + 12 + 2
+            deadline = time.monotonic() + REQUEST_TIMEOUT
+            data = bytearray()
+            while len(data) <= limit:
+                left = deadline - time.monotonic()
+                if left <= 0 or not select.select([pipe], [], [], left)[0]:
+                    raise ValueError
+                block = pipe.read(min(8192, limit + 1 - len(data)))
+                if not block:
+                    break
+                data.extend(block)
+            if len(data) > limit or data.count(0) != 2 or not data.endswith(b"\0"):
+                raise ValueError
+            point, line, _ = data.split(b"\0")
+            if len(line) > MAX_LINE_BYTES or b"\n" in line or b"\r" in line:
+                raise ValueError
+            return point.decode("ascii"), line.decode("utf-8")
+    except (OSError, ValueError) as error:
+        raise HelpError("Invalid or incomplete shell request.", "invalid_request") from error
+
+
+def buffer_input(request_fd=None):
+    """Keep legacy direct callers separate from widgets. Never retry a failed pipe."""
+    if request_fd is not None:
+        raw_point, line = read_request(request_fd)
+    else:
+        line = os.environ.get("CLI_HELP_LINE", "")
+        raw_point = os.environ.get("CLI_HELP_POINT", "0")
     if not raw_point.isascii() or not raw_point.isdecimal() or len(raw_point) > 12:
-        raise HelpError("CLI_HELP_POINT must be a character offset within the pending line.", "invalid_cursor")
+        raise HelpError("Expected a character offset within the pending line.", "invalid_cursor")
     point = int(raw_point)
     if not 0 <= point <= len(line):
-        raise HelpError("CLI_HELP_POINT must be a character offset within the pending line.", "invalid_cursor")
+        raise HelpError("Expected a character offset within the pending line.", "invalid_cursor")
     return line, point
 
 
@@ -77,21 +118,80 @@ def print_report(report, output_format):
         print(json.dumps(report, ensure_ascii=True, indent=2))
 
 
+def private_options(parser, args):
+    """Run passive policy reporting or one explicit, exact store operation.
+
+    Return False for unrelated modes. Refuse duplicate selectors and ambiguous
+    deletions before importing the store or touching a private directory.
+    """
+    if args.privacy_status:
+        if args.flag:
+            parser.error("A flag requires a command.")
+        from favourites import LIMIT, PER_COMMAND, TOTAL
+        print_report({
+            "schema_version": 1, "mode": "privacy_status",
+            "availability": "unchecked", "storage": "private local plaintext",
+            "max_bytes_per_file": LIMIT, "identity": "command path and option spelling",
+            "favourites": {"recording": "manual", "retention": "until removed"},
+            "recent_options": {"recording": os.environ.get("CLI_HELP_RECENT_OPTIONS") == "1",
+                               "scope": "bundled single-option replies",
+                               "per_command": PER_COMMAND, "total": TOTAL, "retained_when_disabled": True},
+            "learning": False, "shell_history": False,
+        }, "json")
+        return True
+    for store in ("favourites", "recent_options"):
+        for operation in ("list", "clear", "clear_all"):
+            action = operation + "_" + store
+            selection = getattr(args, action)
+            if selection is None or selection is False:
+                continue
+            command = None if operation == "clear_all" else selection or None
+            selector = "--" + action.replace("_", "-")
+            if sum(word.partition("=")[0] == selector for word in sys.argv[1:]) != 1:
+                parser.error("Spell out the store operation exactly once.")
+            if args.flag and (not command or len(args.flag) != 1):
+                parser.error("Specify one flag with an exact command.")
+            for word in (command or []) + (args.flag or []):
+                if not word or not word.isascii() or not word.isprintable() or " " in word:
+                    parser.error("Invalid identity.")
+            from favourites import clear, identities
+            flag = args.flag[0] if args.flag else None
+            try:
+                if operation == "list":
+                    print_report(identities(command, flag, recent=store == "recent_options"), "json")
+                else:
+                    clear(command, flag, recent=store == "recent_options")
+            except (OSError, ValueError, RuntimeError) as error:
+                raise HelpError("Cannot access private options. Check private storage and retry.") from error
+            return True
+    if args.flag:
+        parser.error("A flag requires a store operation.")
+    return False
+
+
 def main():
     """Validate inputs, run the selector, and emit edits only after acceptance."""
-    parser = SafeArgumentParser(description="Browse command help without executing the pending command.")
+    parser = SafeArgumentParser(description="Browse command help without executing the pending command.",
+                                allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--bash", action="store_true", help="Read the buffer and character cursor from CLI_HELP_LINE/CLI_HELP_POINT")
-    mode.add_argument("--zsh", action="store_true", help="Read a ZLE buffer and character cursor via CLI_HELP_LINE/CLI_HELP_POINT")
+    mode.add_argument("--bash", action="store_true", help="Edit a pending Readline buffer")
+    mode.add_argument("--zsh", action="store_true", help="Edit a pending ZLE buffer")
+    parser.add_argument("--request-fd", choices=(3,), type=int, action="append",
+                        help="Receive the cursor and line on pipe fd 3 instead of the legacy environment")
     parser.add_argument("--shell", choices=("bash", "zsh"), help="Shell for --doctor or --explain (default: bash)")
-    mode.add_argument("--clear-recent-options", nargs="+", metavar="COMMAND",
-                      help="Forget recent options for an exact command path")
-    mode.add_argument("--clear-all-recent-options", action="store_true",
-                      help="Forget recent options for every command")
+    mode.add_argument("--privacy-status", action="store_true", help="Report policy without reading private lists")
+    for store in ("favourites", "recent-options"):
+        mode.add_argument("--list-" + store, nargs="*", metavar="COMMAND",
+                          help="Show saved identities, optionally for an exact command path")
+        mode.add_argument("--clear-" + store, nargs="+", metavar="COMMAND",
+                          help="Forget entries for an exact command path")
+        mode.add_argument("--clear-all-" + store, action="store_true",
+                          help="Forget entries for every command in this list")
+    parser.add_argument("--flag", action="append", help="Select one exact spelling with --flag=--option")
     mode.add_argument("--list-commands", action="store_true", help="List available command profiles")
     mode.add_argument("--check", action="store_true", help="Validate profiles and key configuration")
     mode.add_argument("--doctor", action="store_true", help="Passively report runtime requirements and configuration")
-    mode.add_argument("--explain", action="store_true", help="Explain CLI_HELP_LINE/CLI_HELP_POINT without disclosing operands")
+    mode.add_argument("--explain", action="store_true", help="Explain the pending buffer without disclosing operands")
     mode.add_argument("--list-drivers", action="store_true", help="List built-in and configured driver paths")
     mode.add_argument("--import-man", metavar="COMMAND", nargs="+", help="Import manual documentation as a profile and manual-only driver")
     mode.add_argument("--scan-installed", action="store_true", help="Bulk import installed commands' manuals without executing the commands")
@@ -118,6 +218,9 @@ def main():
     parser.add_argument("--scan-subcommands", action="store_true", help="Also scan manual paths declared by loaded drivers")
     parser.add_argument("--strict-scan", action="store_true", help="Return failure if the scan reports entries needing adjustment")
     args = parser.parse_args()
+    if args.request_fd and (len(args.request_fd) != 1 or not (args.bash or args.zsh or args.explain)):
+        parser.error("Use one request pipe with --bash, --zsh or --explain")
+    request_fd = 3 if args.request_fd else None
     if args.shell and not (args.doctor or args.explain):
         parser.error("--shell requires --doctor or --explain")
     if args.format and not (args.doctor or args.explain or args.check_collection):
@@ -142,17 +245,7 @@ def main():
     if not args.scan_installed and (any((args.scan_path, args.include, args.exclude, args.scan_subcommands, args.strict_scan)) or args.limit is not None):
         parser.error("Scan options require --scan-installed")
     try:
-        if args.clear_recent_options or args.clear_all_recent_options:
-            # Destructive actions require the full spelling, even though argparse
-            # accepts unique prefixes for the existing inspection commands.
-            action = "--clear-recent-options" if args.clear_recent_options else "--clear-all-recent-options"
-            if action not in sys.argv[1:]:
-                parser.error("Spell out the clear command.")
-            from favourites import clear_recent
-            try:
-                clear_recent(args.clear_recent_options)
-            except (OSError, ValueError, RuntimeError) as error:
-                raise HelpError("Cannot clear recent options. Check private storage and retry.") from error
+        if private_options(parser, args):
             return 0
         if args.check_collection or args.recover_collection:
             from collection import inspect_collection, preview_review_backup, restore_review_backup
@@ -183,7 +276,7 @@ def main():
                 report = doctor(ROOT, shell=args.shell or "bash", include_section=args.format == "text")
             else:
                 try:
-                    line, point = buffer_input()
+                    line, point = buffer_input(request_fd)
                     report = explain(ROOT, line, point, shell=args.shell or "bash", include_section=args.format == "text")
                 except HelpError as error:
                     report = {"schema_version": 1, "mode": "explain", "status": "rejected",
@@ -212,6 +305,8 @@ def main():
                                    args.man_file, Settings.from_environment().timeout, args.replace)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
+        if args.bash or args.zsh:
+            line, point = buffer_input(request_fd)
         custom = os.environ.get("CLI_HELP_PROFILES")
         bundled_commands = set()
         profiles = load_profiles(ROOT / "profiles", Path(custom).expanduser() if custom else None,
@@ -245,7 +340,6 @@ def main():
         locale.setlocale(locale.LC_ALL, "")
         if locale.getpreferredencoding(False).lower().replace("-", "") != "utf8":
             raise HelpError("A UTF-8 shell locale is required.")
-        line, point = buffer_input()
 
         def lookup(command, subcommands=(), **invocation):
             """Load discovery only when resolution needs a probe or cache identity check."""

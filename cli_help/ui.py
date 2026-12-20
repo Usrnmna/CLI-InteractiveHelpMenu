@@ -25,12 +25,18 @@ DEFAULT_KEYS = {
     "previous_category": ["left", "h"], "next_category": ["right", "l"],
     "focus": ["tab"], "accept": ["enter"], "cancel": ["esc", "ctrl-c", "q"],
     "search": ["/"], "clear_search": ["ctrl-u"], "jump_exact": ["e"],
+    "toggle_scope": ["s"], "refine_search": ["&"],
     "detail_up": ["["], "detail_down": ["]"], "detail_page": ["space"], "cycle_detail": ["D"],
     "toggle_summary_scroll": ["m"], "keyboard_help": ["?", "f1"],
     "related_option": ["r"], "choose_value": ["v"],
     "mark_option": ["x"], "review_marks": ["X"],
     "toggle_favourite": ["f"], "show_favourites": ["F"], "show_recent": ["R"],
+    "favourite_up": ["K"], "favourite_down": ["J"],
+    "favourite_first": ["T"], "favourite_last": ["B"],
 }
+
+FAVOURITE_MOVES = {"favourite_up": "up", "favourite_down": "down",
+                   "favourite_first": "first", "favourite_last": "last"}
 
 NAMED_KEYS = {
     "up": curses.KEY_UP, "down": curses.KEY_DOWN,
@@ -61,7 +67,8 @@ def load_keys(path: Path | None = None) -> dict:
             ]
         # Keep older configurations that already use a new optional shortcut.
         for action in ("toggle_summary_scroll", "related_option", "choose_value", "mark_option", "review_marks",
-                       "toggle_favourite", "show_favourites", "show_recent", "jump_exact"):
+                       "toggle_favourite", "show_favourites", "show_recent", "jump_exact",
+                       "toggle_scope", "refine_search", *FAVOURITE_MOVES):
             if action not in document["keys"] and any(
                     isinstance(values, list) and bindings[action][0] in values for values in document["keys"].values()):
                 del bindings[action]
@@ -122,7 +129,9 @@ class Browser:
     marks: tuple[str, ...] = ()
     saved: set[str] | None = field(default=None, init=False, repr=False)
     _exact: tuple[int, int] | None = field(default=None, init=False, repr=False)
-    _resolved_query: str = field(default="", init=False, repr=False)
+    names_only: bool = field(default=False, init=False)
+    fixed_query: str = field(default="", init=False)
+    _resolved_query: tuple | None = field(default=None, init=False, repr=False)
     next_detail_offset: int = field(default=0, init=False)
     reading_anchor: tuple | None = field(default=None, init=False, repr=False)
     reading_end: bool = field(default=False, init=False, repr=False)
@@ -146,7 +155,7 @@ class Browser:
         Only opening uses prefix and prose fallbacks. Search editing defers
         this scan until the filter is applied. Row indices are filter-relative.
         """
-        self._resolved_query = self.query
+        self._resolved_query = self.query, self.fixed_query, self.names_only
         first_match = prefix = with_equals = None
         equals_spelling = self.query + "="
         spellings = (self.query, equals_spelling)
@@ -173,7 +182,7 @@ class Browser:
     def exact_destination(self):
         """Offer only a distinct literal row, independent of category focus."""
         if self.query:
-            if self.query != self._resolved_query:
+            if (self.query, self.fixed_query, self.names_only) != self._resolved_query:
                 self._resolve_query()
             if self._exact != (self.category, self.selected):
                 return self._exact
@@ -191,19 +200,58 @@ class Browser:
                 self.compact_page = "options"
 
     def options(self, category=None):
-        """Match the existing case-insensitive substring query against display text."""
+        """Recheck the fixed phrase first. Unit aliases can add rows as a term grows."""
         category = self.category if category is None else category
-        query = self.query.casefold()
         rows = self.profile["categories"][category]["options"]
-        if not query:
-            return rows.copy()
-        alias = search_alias(self.query)
+        if self.fixed_query:
+            rows = self.matching(rows, self.fixed_query)
+            if not rows:
+                return rows
+        if self.query:
+            return self.matching(rows, self.query)
+        return rows if self.fixed_query else rows.copy()
+
+    def matching(self, rows, term):
+        """Keep profile order and avoid preparing prose aliases for a names-only scan."""
+        query = term.casefold()
+        if self.names_only:
+            return [option for option in rows if query in option["flag"].casefold()]
+        alias = search_alias(term)
         matches = []
         for option in rows:
             view = self.text(option)
             if query in view.searchable or view.matches_unit(alias):
                 matches.append(option)
         return matches
+
+    def toggle_scope(self):
+        """Switch both terms together and retain a still-visible selection."""
+        current = self.options()
+        selected = current[self.selected] if current else None
+        self.names_only = not self.names_only
+        self.set_query(self.query)
+        if selected:
+            self.selected = next((i for i, row in enumerate(self.options()) if row is selected), 0)
+
+    def clear_filter(self):
+        """Restore ordinary single-phrase search when leaving or clearing the filter."""
+        self.fixed_query = ""
+        self.names_only = False
+        self.set_query("")
+
+    def filter_label(self, searching, width):
+        """Reserve space for the editable phrase even if the fixed phrase is long."""
+        label = "Search: " if searching else "Filter: "
+        if self.names_only:
+            label = "Names · " + label
+        if self.fixed_query:
+            label += ellipsize_cells(self.fixed_query, width // 2) + " & "
+        return ellipsize_cells(label + self.query, width)
+
+    @property
+    def prose_query(self):
+        """Keep summary and detail emphasis within the current search scope."""
+        return "" if self.names_only else self.query
 
     def text(self, option):
         """Return the same derived explanation used by list, details and search."""
@@ -233,7 +281,7 @@ class Browser:
         """Leave the current filter and read the related row without applying it."""
         _, destination = self.relationship(option)
         if destination:
-            self.set_query("")
+            self.clear_filter()
             self.category, self.selected = destination
 
     def load_favourites(self):
@@ -313,12 +361,13 @@ class Browser:
         self.leave_reading_position()
 
     def set_query(self, query):
+        """Edit the active phrase and find the first matching category if needed."""
         self.query = query
         self.selected = self.detail_offset = 0
         self.leave_reading_position()
         if not self.options():
             for index in range(len(self.profile["categories"])):
-                if self.options(index):
+                if index != self.category and self.options(index):
                     self.category = index
                     break
 
@@ -522,8 +571,12 @@ def emphasize_matches(screen, row, column, text, query, attribute=0):
 def draw_match_rule(screen, row, column, width, browser, option):
     """Use the existing divider for a selected match reason without displacing the count."""
     reason = ""
-    if option and browser.query:
-        reason = " Matches " + browser.text(option).match_reason(option, browser.query) + " "
+    if option and (browser.query or browser.fixed_query):
+        view = browser.text(option)
+        fields = [view.match_reason(option, term) for term in (browser.fixed_query, browser.query) if term]
+        reason = " Matches " + " + ".join(fields) + " "
+        if len(reason.strip()) > width and len(fields) == 2:
+            reason = " " + " + ".join(fields) + " "
     if not reason:
         write(screen, row, column, "━" * width, width)
         return
@@ -704,10 +757,21 @@ def keyboard_sections(browser, keys, page, preview, searching, panel=None):
     ]
     if panel:
         if searching:
-            return [("Filter spellings", [("Enter / Esc", "Apply / restore the previous list"),
+            title = "Filter all fields" if panel.all_fields else "Filter spellings"
+            return [(title, [("Enter / Esc", "Apply / restore the previous list"),
                                           ("Backspace / Ctrl-U", "Delete / clear text"),
                                           ("Ctrl-C", "Cancel the entire menu")])]
-        actions = [(labels("search"), "Filter spellings only"), (labels("clear_search"), "Clear filter")]
+        moves = [(labels(action), "Move " + direction) for action, direction in FAVOURITE_MOVES.items()
+                 if action in keys and not panel.recent and not panel.query and len(panel.flags) > 1]
+        if panel.moving:
+            return [("Move favourite", moves + [(labels("accept"), "Save placement once"),
+                                               ("Esc", "Discard placement"),
+                                               ("Ctrl-C", "Cancel the entire menu")])]
+        actions = [(labels("search"), "Filter all fields" if panel.all_fields else "Filter spellings only"),
+                   (labels("clear_search"), "Clear filter")]
+        if "toggle_scope" in keys and panel.flags:
+            actions.append((labels("toggle_scope"), "Search spellings only" if panel.all_fields
+                            else "Include descriptions and units"))
         if panel.selected_flag in panel.locations:
             actions.append((labels("accept"), "Jump to the option for review"))
         if panel.visible and "toggle_favourite" in keys:
@@ -719,6 +783,8 @@ def keyboard_sections(browser, keys, page, preview, searching, panel=None):
         sections = [(panel.title, actions)]
         if len(panel.visible) > 1:
             sections.append(("Navigation", navigation))
+        if moves:
+            sections.append(("Preview placement", moves))
         return sections
     if page == "details":
         navigation = [(pair("previous_category", "focus"), "Back to Options")]
@@ -759,6 +825,13 @@ def keyboard_sections(browser, keys, page, preview, searching, panel=None):
     move = ("Navigation", navigation)
     sections = [filters, move] if searching else [move, filters]
     sections.extend([("Reading", reading), ("Accept or cancel", finish)])
+    narrowing = []
+    if "toggle_scope" in keys:
+        narrowing.append((labels("toggle_scope"), "Search all fields" if browser.names_only else "Search names only"))
+    if "refine_search" in keys and not browser.fixed_query:
+        narrowing.append((labels("refine_search"), "Add a second phrase after applying"))
+    if narrowing:
+        sections.append(("After applying a filter", narrowing))
     if not preview:
         favourites = [(labels(action), label) for action, label in (
             ("toggle_favourite", "Save or remove the highlighted option"),
@@ -1203,8 +1276,11 @@ def draw_option_row(screen, browser, item, row, column, width, fw, selected, sea
     flag_attr = attr if selected else curses.A_BOLD | browser.accent
     if not selected:
         write(screen, row, column + 2, flag, fw, flag_attr)
-    emphasize_matches(screen, row, column + 2, flag.removesuffix("…"), browser.query, flag_attr)
-    emphasize_matches(screen, row, summary_column, summary.removesuffix("…"), browser.query, attr)
+    declaration = flag.removesuffix("…")
+    if browser.names_only:
+        declaration = declaration[:len(item["flag"])]
+    emphasize_matches(screen, row, column + 2, declaration, browser.query, flag_attr)
+    emphasize_matches(screen, row, summary_column, summary.removesuffix("…"), browser.prose_query, attr)
 
 
 def draw_detail_line(screen, row, line, width, query):
@@ -1254,10 +1330,9 @@ def draw_compact(screen, browser, keys, searching, preview):
     draw_compact_path(screen, browser, width, options)
     # Align the editor with split view. Keep the divider between the two
     # reverse-video fields without moving the first option or Details line.
-    show_query = page != "details" and (searching or browser.query)
+    show_query = page != "details" and (searching or browser.query or browser.names_only)
     if show_query:
-        label = "Search: " if searching else "Filter: "
-        write(screen, 2, 0, ellipsize_cells(label + browser.query, width), width,
+        write(screen, 2, 0, browser.filter_label(searching, width), width,
               curses.A_REVERSE if searching else 0)
     draw_match_rule(screen, 3 if show_query else 2, 0, width, browser,
                     selected if page != "categories" else None)
@@ -1295,7 +1370,7 @@ def draw_compact(screen, browser, keys, searching, preview):
             if sum(map(cell_width, visible)) + 2 + len(counter) <= width:
                 write(screen, start - 1, width - len(counter), counter, len(counter))
         for row, line in enumerate(lines[offset:offset + body], start):
-            draw_detail_line(screen, row, line, width, browser.query if selected else "")
+            draw_detail_line(screen, row, line, width, browser.prose_query if selected else "")
         hints = [(back, "back")]
         if last:
             hints.append(detail_page_hint(browser, keys))
@@ -1312,10 +1387,12 @@ def draw_compact(screen, browser, keys, searching, preview):
             if not picking:
                 draw_option_row(screen, browser, item, row, 0, width, fw, i == index, searching)
                 continue
-            text = ("> " if i == index else "  ") + item["name"]
-            write(screen, row, 0, ellipsize_cells(text, width), width, curses.A_REVERSE if i == index else 0)
+            count = f" ({len(browser.options(i))})" if browser.query or browser.fixed_query else ""
+            name = ellipsize_cells(item["name"], width - 2 - len(count))
+            text = ("> " if i == index else "  ") + name + count
+            write(screen, row, 0, text, width, curses.A_REVERSE if i == index else 0)
             if i != index:
-                write(screen, row, 2, item["name"], width - 2, curses.A_BOLD | browser.section_color)
+                write(screen, row, 2, name, width - 2, curses.A_BOLD | browser.section_color)
         if not entries:
             write(screen, start, 0, "No matches. Clear the filter or go back.", width)
         hints = [(move, "move" if picking or width >= 65 else "")]
@@ -1394,6 +1471,8 @@ class OptionListPanel:
     notice: str = ""
     query: str = ""
     origin: tuple[str, int] | None = None
+    all_fields: bool = False
+    move_origin: int | None = None
     visible: list[str] = field(init=False)
 
     def __post_init__(self):
@@ -1407,6 +1486,10 @@ class OptionListPanel:
     def selected_flag(self):
         """Return the highlighted spelling, including stale rows, or None for an empty view."""
         return self.visible[self.index] if self.visible else None
+
+    @property
+    def moving(self):
+        return self.move_origin is not None
 
     def can_save_after_jump(self, browser, keys):
         """Use the browser's existing snapshot without reading either store during redraw."""
@@ -1422,30 +1505,86 @@ class OptionListPanel:
         command = profile["command"]
         return cls(flags(command, recent=True) if recent else flags(command), locations, recent)
 
-    def filter_rows(self, query, preferred=None):
+    def option(self, browser, flag):
+        """Resolve only a current spelling, independent of the browser's own filter."""
+        ci, oi = self.locations[flag]
+        return browser.profile["categories"][ci]["options"][oi]
+
+    def filter_rows(self, browser, query, preferred=None):
         """Preserve the selected spelling if visible and otherwise select the first match."""
         if preferred is None and self.visible:
             preferred = self.visible[self.index]
         self.query = query
         needle = query.casefold()
-        self.visible = [flag for flag in self.flags if needle in flag.casefold()] if query else self.flags
+        if not query:
+            self.visible = self.flags
+        elif not self.all_fields:
+            self.visible = [flag for flag in self.flags if needle in flag.casefold()]
+        else:
+            alias = search_alias(query)
+            self.visible = []
+            for flag in self.flags:
+                if needle in flag.casefold():
+                    self.visible.append(flag)
+                elif flag in self.locations:
+                    view = browser.text(self.option(browser, flag))
+                    if needle in view.searchable or view.matches_unit(alias):
+                        self.visible.append(flag)
         self.index = self.visible.index(preferred) if preferred in self.visible else 0
 
-    def edit_filter(self, key):
+    def edit_filter(self, browser, key):
         """Treat printable shortcuts as text. Escape restores the exact pre-edit selection."""
         if key in ("\n", "\r", curses.KEY_ENTER):
             self.origin = None
         elif key == "\x1b":
             query, index = self.origin
-            self.filter_rows(query)
+            self.filter_rows(browser, query)
             self.index = index
             self.origin = None
         elif key in ("\x7f", "\b", curses.KEY_BACKSPACE):
-            self.filter_rows(self.query[:-1])
+            self.filter_rows(browser, self.query[:-1])
         elif key == "\x15":
-            self.filter_rows("")
+            self.filter_rows(browser, "")
         elif isinstance(key, str) and key.isprintable():
-            self.filter_rows(self.query + key)
+            self.filter_rows(browser, self.query + key)
+
+    def preview_move(self, action):
+        """Reorder a copy only on the first real movement. Never hold a lock in the UI."""
+        if self.query:
+            self.notice = "Clear the filter before moving a favourite."
+            return
+        if len(self.flags) < 2:
+            return
+        last = len(self.flags) - 1
+        target = {"favourite_up": max(0, self.index - 1), "favourite_down": min(last, self.index + 1),
+                  "favourite_first": 0, "favourite_last": last}[action]
+        if target != self.index:
+            if not self.moving:
+                self.move_origin = self.index
+                self.visible = self.flags.copy()
+            self.visible.insert(target, self.visible.pop(self.index))
+            self.index = target
+
+    def finish_move(self, browser, save):
+        """Save a placement once or discard it. Refresh conflicts by spelling, never by row."""
+        from favourites import move
+        flag = self.selected_flag
+        origin = self.move_origin
+        self.move_origin = None
+        self.visible = self.flags
+        if not save or self.index == origin:
+            self.index = origin
+            return
+        try:
+            self.flags, matched = move(browser.profile["command"], flag, self.index, self.flags)
+        except (OSError, ValueError, RuntimeError):
+            self.index = origin
+            self.notice = "Move failed. Check storage or retry."
+            return
+        self.visible = self.flags
+        browser.saved = set(self.flags)
+        self.index = self.flags.index(flag) if flag in self.flags else 0
+        self.notice = "Order saved." if matched else "List changed. Refreshed without moving."
 
     def remove(self, browser, flag):
         """Refresh from the locked update so concurrent changes cannot reverse the requested removal."""
@@ -1465,27 +1604,36 @@ class OptionListPanel:
         # Prefer the next surviving neighbour, even if earlier rows disappeared.
         candidates = self.visible[self.index + 1:] + self.visible[:self.index][::-1]
         retained = set(self.flags)
-        self.filter_rows(self.query, next((name for name in candidates if name in retained), None))
+        self.filter_rows(browser, self.query, next((name for name in candidates if name in retained), None))
         self.notice = "Removed recent option." if self.recent else "Removed favourite."
 
     def handle(self, browser, action, key, rows):
         """Return True to stay in the list. Jump only to a live row and never insert here."""
         self.notice = ""
         if self.origin is not None:
-            self.edit_filter(key)
+            self.edit_filter(browser, key)
+        elif action in FAVOURITE_MOVES and not self.recent:
+            self.preview_move(action)
+        elif self.moving:
+            if key == "\x1b" or action in ("cancel", "accept"):
+                self.finish_move(browser, action == "accept")
         elif key == "\x1b" or action in ("cancel", "show_recent" if self.recent else "show_favourites"):
             return False
         elif action == "search":
             self.origin = (self.query, self.index)
+        elif action == "toggle_scope" and self.flags:
+            self.all_fields = not self.all_fields
+            self.filter_rows(browser, self.query)
         elif action == "clear_search":
-            self.filter_rows("")
+            self.all_fields = False
+            self.filter_rows(browser, "")
         elif self.visible:
             flag = self.selected_flag
             if action == "accept":
                 if flag not in self.locations:
                     self.notice = "Stale entry. This spelling is absent from the current menu."
                     return True
-                browser.set_query("")
+                browser.clear_filter()
                 browser.category, browser.selected = self.locations[flag]
                 browser.focus = "options"
                 browser.compact_page = "options" if browser.guided else None
@@ -1502,6 +1650,8 @@ class OptionListPanel:
         """Prioritize recovery on narrow screens and offer edits only for visible rows."""
         if self.origin is not None:
             return [("Enter", "apply"), ("Esc", "restore"), ("Ctrl-U", "clear")]
+        if self.moving:
+            return [(reference_label(keys["accept"][0]), "save order"), ("Esc", "discard")]
         hints = [("Esc", "back")]
         if self.query:
             hints.append((reference_label(keys["clear_search"][0]), "clear"))
@@ -1511,6 +1661,8 @@ class OptionListPanel:
             hints.append((key_label(keys, "toggle_favourite"), "remove" if self.query else "remove here"))
         if self.flags:
             hints.append((key_label(keys, "search"), "filter"))
+            if "toggle_scope" in keys:
+                hints.append((key_label(keys, "toggle_scope"), "names" if self.all_fields else "all fields"))
         if len(self.visible) > 1:
             hints.append((key_pair(keys, "up", "down"), "move"))
         return hints
@@ -1527,8 +1679,10 @@ class OptionListPanel:
         title = self.title + " | " + " ".join(browser.profile["command"])
         write(screen, 0, 0, ellipsize_cells(title, width), width, curses.A_BOLD | browser.section_color)
         editing = self.origin is not None
-        if editing or self.query:
-            label = "Search: " if editing else "Filter: "
+        if self.moving:
+            write(screen, 1, 0, "Preview placement · order not yet saved", width, curses.A_BOLD)
+        elif editing or self.query or self.all_fields:
+            label = ("All fields · " if self.all_fields else "") + ("Search: " if editing else "Filter: ")
             write(screen, 1, 0, ellipsize_cells(label + self.query, width), width, curses.A_BOLD)
         else:
             write(screen, 1, 0, "━" * width, width)
@@ -1537,8 +1691,7 @@ class OptionListPanel:
         for index in range(start, min(start + rows, len(self.visible))):
             flag = self.visible[index]
             if flag in self.locations:
-                ci, oi = self.locations[flag]
-                item = browser.profile["categories"][ci]["options"][oi]
+                item = self.option(browser, flag)
                 label = flag + "  " + display_text(item["summary"])
             else:
                 label = "[stale] " + flag
@@ -1555,18 +1708,37 @@ class OptionListPanel:
                 key = key_label(keys, "toggle_favourite")
                 write(screen, 3, 0, f"Go back and press {key} on an option to save it.", width)
         elif not self.visible:
-            write(screen, 2, 0, "No matches. This filter checks spellings only.", width)
-            back = "Esc twice" if editing else "Esc"
-            search = key_label(keys, "search")
-            write(screen, 3, 0, f"{back}, then {search} to search descriptions and units.", width)
+            if self.all_fields:
+                write(screen, 2, 0, "No matches in this list. Stale rows match by name only.", width)
+            else:
+                write(screen, 2, 0, "No matches. This filter checks spellings only.", width)
+                if "toggle_scope" in keys:
+                    prefix = "Enter, then " if editing else ""
+                    key = key_label(keys, "toggle_scope")
+                    recovery = f"{prefix}{key} to include descriptions and units here."
+                else:
+                    back = "Esc twice" if editing else "Esc"
+                    recovery = f"{back}, then {key_label(keys, 'search')} to search descriptions and units."
+                write(screen, 3, 0, recovery, width)
         count = f"{self.index + 1 if self.visible else 0} of {len(self.visible)}"
         if self.query or editing:
             count += f" · {len(self.flags)} total"
+        if self.query and self.all_fields and self.visible:
+            reason = "spelling"
+            if self.selected_flag in self.locations:
+                option = self.option(browser, self.selected_flag)
+                reason = browser.text(option).match_reason(option, self.query)
+            count += " · Matches " + reason
         status = f"{self.notice}  {count}" if self.notice else count
         write(screen, height - 3, 0, ellipsize_cells(status, width), width, curses.A_BOLD)
         # Reuse the divider so guidance never reduces list or page capacity.
         if editing:
-            guidance = "Filter by spelling. Printable shortcuts enter text."
+            scope = "all fields" if self.all_fields else "spelling"
+            guidance = f"Filter by {scope}. Printable shortcuts enter text."
+        elif not self.recent and not self.query and len(self.flags) > 1:
+            moves = [f"{key_label(keys, action)} {direction}" for action, direction in FAVOURITE_MOVES.items()
+                     if action in keys]
+            guidance = "Move favourite · " + "  ".join(moves) if moves else "━" * width
         elif self.can_save_after_jump(browser, keys):
             accept = reference_label(keys["accept"][0])
             toggle = key_label(keys, "toggle_favourite")
@@ -1653,7 +1825,7 @@ def draw(screen, browser: Browser, keys, searching=False, preview=False, scroll=
         scroll.paint(screen)
     screen.refresh()
     if scroll:
-        scroll.select(browser.summary_field, time.monotonic(), browser.query)
+        scroll.select(browser.summary_field, time.monotonic(), browser.prose_query)
     return capacity
 
 
@@ -1736,8 +1908,8 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
 
     draw_title(screen, browser, keys, preview, width - 1)
     write(screen, 1, 0, ellipsize_cells(category_title, width - 1), width - 1)
-    if searching or browser.query:
-        write(screen, 2, 0, ("Search: " if searching else "Filter: ") + browser.query,
+    if searching or browser.query or browser.names_only:
+        write(screen, 2, 0, browser.filter_label(searching, width - 1),
               width - 1, curses.A_REVERSE if searching else 0)
     count = f"{browser.selected + 1 if options else 0}/{len(options)}"
     for x, pane, span in ((0, "categories", left - 3), (left, "options", budget - len(count) - 1)):
@@ -1748,13 +1920,13 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
     write(screen, 3, width - len(count) - 1, count, len(count))
     if note:
         write(screen, 4, left, note, budget)
-        emphasize_matches(screen, 4, left, note, browser.query)
+        emphasize_matches(screen, 4, left, note, browser.prose_query)
     start = max(0, browser.category - capacity + 1)
     for index, c in enumerate(browser.profile["categories"][start:start + capacity], start):
         y = top + (index - start) * 2
         selected = index == browser.category
         name = c["name"]
-        count = f" ({len(browser.options(index))})" if browser.query else ""
+        count = f" ({len(browser.options(index))})" if browser.query or browser.fixed_query else ""
         name_budget = left - 5 - len(count)
         text = ("> " if selected else "  ") + category_label(name, name_budget) + count
         write(screen, y, 0, text, left - 3, (curses.A_BOLD | browser.section_color) if selected else 0)
@@ -1783,7 +1955,7 @@ def draw_frame(screen, browser: Browser, keys, searching, preview):
         if counter:
             write(screen, end, width - 1 - len(counter), counter, len(counter))
         for y, line in enumerate(page, end + 1):
-            draw_detail_line(screen, y, line, width - 1, browser.query if browser.focus == "options" and option else "")
+            draw_detail_line(screen, y, line, width - 1, browser.prose_query if browser.focus == "options" and option else "")
     write(screen, height - 2, 0, "━" * (width - 1), width - 1)
     draw_controls(screen, height - 1, width - 1, browser, keys, searching, preview, body < len(lines))
     for y in range(3, end):
@@ -1891,6 +2063,8 @@ def run_browser(screen, profile, query, keys, preview=False, *, choices=None, re
             continue
         if search_origin is not None:
             if key in ("\n", "\r", curses.KEY_ENTER):
+                if browser.fixed_query and not browser.query:
+                    browser.query, browser.fixed_query = browser.fixed_query, ""
                 search_origin = None
             elif key == "\x1b":
                 # Redraw at the current size using the original reading anchor.
@@ -2005,12 +2179,20 @@ def run_browser(screen, profile, query, keys, preview=False, *, choices=None, re
             else:
                 browser.detail_offset += 1 if action == "detail_down" else -1
         elif action == "clear_search":
-            browser.set_query("")
-        elif action == "search":
+            browser.clear_filter()
+        elif action == "toggle_scope":
+            browser.toggle_scope()
+            browser.notice = "Names only." if browser.names_only else "All fields."
+        elif action in ("search", "refine_search"):
+            if action == "refine_search" and (not browser.query or browser.fixed_query):
+                browser.notice = "Apply one phrase first." if not browser.query else "Two phrases already applied."
+                continue
             # Edit a copy before changing focus. Navigation values are immutable,
             # so the read-only profile and prepared option text can stay shared.
             search_origin = browser, scroll
             browser = copy(browser)
+            if action == "refine_search":
+                browser.fixed_query, browser.query = browser.query, ""
             scroll = SummaryScroll()
             if page:
                 browser.compact_page = "options"
